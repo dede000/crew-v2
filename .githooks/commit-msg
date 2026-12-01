@@ -1,0 +1,4 @@
+#!/bin/sh
+# Privacy check: see README.md. Installed with: git config core.hooksPath .githooks
+set -eu
+exec uv run --no-project --quiet python scripts/privacy_check.py message "$1"
