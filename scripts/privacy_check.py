@@ -35,7 +35,11 @@ ZERO_SHA = "0" * 40
 NOREPLY_RE = re.compile(r"^(?:\d+\+)?[A-Za-z0-9-]+(?:\[bot\])?@users\.noreply\.github\.com$")
 GITHUB_WEB_FLOW = "noreply@github.com"
 
-EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})")
+# The local part must hold a letter or digit: "+@pytest.mark.parametrize" in a patch is a decorator.
+EMAIL_RE = re.compile(
+    r"(?=[A-Za-z0-9._%+-]*[A-Za-z0-9])[A-Za-z0-9._%+-]+"
+    r"@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})"
+)
 # Domains reserved for examples (RFC 2606, RFC 6761) and GitHub's noreply domains.
 ALLOWED_EMAIL_DOMAINS = ("example.com", "example.org", "example.net", "users.noreply.github.com")
 ALLOWED_EMAIL_SUFFIXES = (".example", ".invalid", ".test", ".localhost")

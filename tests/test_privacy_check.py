@@ -37,6 +37,8 @@ def rules(text: str, terms: pc.Terms = NO_TERMS) -> list[str]:
         "plain prose about a consumer repository",
         "state = threading.local()",
         "plant .claude/settings" + ".local.json on the branch",
+        "+" + AT + "pytest.mark.parametrize",
+        "-" + AT + "dataclass(frozen=True)",
     ],
 )
 def test_clean_text_passes(text: str) -> None:
@@ -47,6 +49,8 @@ def test_clean_text_passes(text: str) -> None:
     ("text", "rule"),
     [
         (f"mail me at {BAD_EMAIL}", "e-mail address outside the allowed domains"),
+        (f"+{BAD_EMAIL}", "e-mail address outside the allowed domains"),
+        ("x+" + AT + "mail-provider.de", "e-mail address outside the allowed domains"),
         ("key sk-" + "ant-" + "a" * 30, "secret shape (anthropic-key)"),
         ("token gh" + "p_" + "A" * 36, "secret shape (github-token)"),
         ("-----BEGIN RSA " + "PRIVATE KEY-----", "secret shape (private-key)"),
