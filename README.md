@@ -22,7 +22,7 @@ uv run pytest
 
 ## Privacy check
 
-The repository is public, and the service works for private repositories. `scripts/privacy_check.py` keeps their data and personal details out. Its rules: commit identities must be GitHub `noreply` addresses; any other e-mail address may appear only on a reserved domain (`example.com`, `.invalid`, …); no token or private-key shapes; no private network addresses or local hostnames; and no private term from a list kept outside the repository (locally a file named by `CREW_V2_PRIVATE_TERMS`, by default `~/.config/crew-v2/private-terms.txt`; in CI the `PRIVACY_TERMS` secret). A finding names the place and the rule, never the matched text, since CI logs are public.
+The repository is public, and the service works for private repositories. `scripts/privacy_check.py` keeps their data and personal details out. Its rules: commit identities must be GitHub `noreply` addresses; any other e-mail address may appear only on a reserved domain (`example.com`, `.invalid`, …); no token or private-key shapes; no private network addresses or local hostnames; and no private term from a list kept outside the repository (locally a file named by `CREW_V2_PRIVATE_TERMS`, by default `~/.config/crew-v2/private-terms.txt`; in CI the `PRIVACY_TERMS` secret of the `privacy-main` environment, which only runs on `main` can read). A finding names the place and the rule, never the matched text, since CI logs are public.
 
 **Only the local steps prevent a leak; CI only detects one** ([0013](docs/decisions/0013-privacy-local-gates-prevent-ci-detects.md)). Anything pushed or posted to a public repository is visible at once.
 
@@ -32,8 +32,8 @@ The repository is public, and the service works for private repositories. `scrip
 | `commit-msg` hook | the message and its trailers | yes |
 | `pre-push` hook | every outgoing commit and blob | yes |
 | `scripts/pr.py create\|edit` | pull request title, body, branch name and commits, before posting | yes |
-| CI, every pull request | its commits, title, body and branch name | no, it reports |
-| CI, every push to `main` | the full history | no, it reports |
+| CI, every pull request | its commits, title, body and branch name, without the private terms | no, it reports |
+| CI, every push to `main` | the full history, with the private terms | no, it reports |
 
 The hooks work only in a copy where `git config core.hooksPath .githooks` has run; outside CI, `pytest` fails until it has. `git commit --no-verify` or `git push --no-verify` skips them, and `gh pr create` skips `pr.py`: these are stated limits, not enforced ones.
 
