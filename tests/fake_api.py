@@ -21,8 +21,8 @@ def _tool_names(body: Body) -> list[str]:
     return [str(t.get("name")) for t in tools]
 
 
-def is_main_loop(body: Body) -> bool:
-    return "Read" in _tool_names(body)
+def is_main_loop(body: Body, marker: str = "Read") -> bool:
+    return marker in _tool_names(body)
 
 
 def tool_results(body: Body) -> list[dict[str, Any]]:
@@ -96,7 +96,9 @@ class FakeAPI:
         status: int = 200,
         error: str = "stub",
         usage: dict[str, int] | None = None,
+        main_tool: str = "Read",
     ) -> None:
+        self.main_tool = main_tool  # a tool only the main loop is offered
         self.script = script or []
         self.status = status
         self.error = error
@@ -117,7 +119,7 @@ class FakeAPI:
         self.server.server_close()
 
     def main_requests(self) -> list[Body]:
-        return [r for r in self.requests if is_main_loop(r)]
+        return [r for r in self.requests if is_main_loop(r, self.main_tool)]
 
     def last_tool_results(self) -> list[dict[str, Any]]:
         mains = self.main_requests()
@@ -130,7 +132,7 @@ class FakeAPI:
                 "error": {"type": "invalid_request_error", "message": self.error},
             }
             return self.status, "application/json", json.dumps(error).encode()
-        if is_main_loop(body):
+        if is_main_loop(body, self.main_tool):
             done = len(tool_results(body))
             step = self.script[done] if done < len(self.script) else {"text": "done"}
         else:
