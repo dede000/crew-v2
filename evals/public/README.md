@@ -28,11 +28,15 @@ uv run crew-v2 eval run --out results --model claude-sonnet-5-5 --live --max-swe
 uv run crew-v2 eval report --out results
 ```
 
-A live sweep reads its key from a macOS keychain item, `crew-v2-eval` by default (`security add-generic-password -s crew-v2-eval -a eval -w` asks for it). The key is passed to the SDK explicitly and never enters the environment ([0009](../../docs/decisions/0009-two-budgets-hard-stops-and-run-records.md)). Each review is capped at $2.00 and each judgement at $0.25. The sweep does not start a review that could take it past `--max-sweep-usd`, and it ends at the first budget error. The SDK's caps are estimates and can overshoot; the key's own credit is the real stop.
+A live sweep reads its key from a macOS keychain item, `crew-v2-eval` by default (`security add-generic-password -s crew-v2-eval -a eval -w` asks for it). The key is passed to the SDK explicitly and never enters the environment ([0009](../../docs/decisions/0009-two-budgets-hard-stops-and-run-records.md)). Each review is capped at $2.00 and each judgement at $0.25. The sweep does not start a review that could take it past `--max-sweep-usd`, and it ends when a review or the judge cannot run. The SDK's caps are estimates and can overshoot; the key's own credit is the real stop. A live sweep refuses a model without a row in the price table.
 
-Each case's run record and judgement are written as soon as they exist, under `results/<model>/`. A rerun does only what is missing, and the report is computed from those files alone.
+Each case's run record and judgement are written as soon as they exist, under `results/<model>/`. A rerun does only what is missing: a crash, a run that could not start and a judge without a verdict are retried, and their earlier attempts stay in `attempts/` and count against the budget. The report is computed from those files alone.
 
-**What a sweep costs** is not measured yet. 0009 models a first review on Sonnet 5.5 at $0.24 to $0.40 on real changes. These changes are smaller, so 25 reviews should cost under $10, plus about $0.01 to $0.03 per judgement on Opus 5.5.
+**What a sweep costs** is not measured yet. 0009 models a first review on Sonnet 5.5 at $0.24 to $0.40 on real changes. These changes are smaller, so 25 reviews should cost under $10, plus about $0.01 to $0.03 per judgement on Opus 5.5. The first live run is a pilot that measures this:
+
+```sh
+uv run crew-v2 eval run --out results --live --max-sweep-usd 3 --cases s07-refund-limit,c02-money-neg
+```
 
 ## What the numbers mean
 
@@ -43,13 +47,13 @@ Each case's run record and judgement are written as soon as they exist, under `r
 | Clean changes failed | finished clean cases | Wilson 95% |
 | False alarms per clean review: must-fix and should-fix findings | finished clean cases | bootstrap 95% |
 | Other alarms per seeded review: findings that are not the seeded bug | finished, judged seeded cases | bootstrap 95% |
-| Cost per review, recomputed from tokens | every run with a cost | bootstrap 95% |
+| Cost per finished review, recomputed from tokens | finished runs | bootstrap 95% |
 
 - **A catch** is decided by a judge model. A finding on the bug's file within three lines is only a hint. A finding on the right line about a different problem is not a catch; one that reaches the bug through its effect is.
 - **The hand-check sample.** About one judgement in five is flagged for a check by hand, and so is every one where the judge and the line hint disagree. The report lists them.
 - **Unfinished runs** hit a turn, budget or read cap, or produced no valid output. They are counted apart, never as misses.
 - **Other alarms on seeded cases** are not counted as false alarms, because nobody has checked whether they are real.
-- **Small numbers.** With 20 seeded cases a catch rate is known to about ±20 points, and with five clean cases the false-alarm figures say little. The intervals are printed with every number for that reason. Small differences between models cannot be told apart here.
+- **Small numbers.** With 20 seeded cases a catch rate is known to about ±22 points, and with five clean cases the false-alarm figures say little. The intervals are printed with every number for that reason. Small differences between models cannot be told apart here.
 - **Contamination.** The bugs and their descriptions are public, so a model trained after today may have seen them. The private set ([0010](../../docs/decisions/0010-two-eval-sets.md)) does not have this problem.
 
 ## Adding a case
