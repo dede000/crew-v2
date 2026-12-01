@@ -56,8 +56,9 @@ ALLOWED_NETWORKS = tuple(
     for n in ("127.0.0.0/8", "0.0.0.0/32", "192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24")
 )
 LOCAL_HOST_RE = re.compile(
-    # Not followed by a call or a longer name, so Python's threading.local() passes.
-    r"\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:local|lan|internal|home\.arpa|ts\.net)(?![\w(-])",
+    # Not followed by a call or a longer name, so Python's threading.local() and
+    # file names such as settings.local.json pass.
+    r"\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:local|lan|internal|home\.arpa|ts\.net)(?![\w(-]|\.\w)",
     re.IGNORECASE,
 )
 

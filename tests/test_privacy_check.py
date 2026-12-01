@@ -36,6 +36,7 @@ def rules(text: str, terms: pc.Terms = NO_TERMS) -> list[str]:
         "listen on 127.0.0.1 or 192.0.2.10",
         "plain prose about a consumer repository",
         "state = threading.local()",
+        "plant .claude/settings" + ".local.json on the branch",
     ],
 )
 def test_clean_text_passes(text: str) -> None:
@@ -51,6 +52,7 @@ def test_clean_text_passes(text: str) -> None:
         ("-----BEGIN RSA " + "PRIVATE KEY-----", "secret shape (private-key)"),
         ("server at 10.1" + ".2.3", "IP address outside the documentation ranges"),
         ("ssh mini-box" + ".local", "local hostname"),
+        ("it runs on mini-box" + ".local.", "local hostname"),
     ],
 )
 def test_bad_text_is_found(text: str, rule: str) -> None:
