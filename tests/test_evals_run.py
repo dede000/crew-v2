@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from crew_v2.evals.cases import Case
 from crew_v2.evals.fakes import fake_reviewer
-from crew_v2.evals.judge import LineJudge
+from crew_v2.evals.judge import Judgement, LineJudge, start
 from crew_v2.evals.run import Sweep, read_json, run_sweep, spent
 from crew_v2.reviewer.guard import OUTPUT_TOOL
 from crew_v2.reviewer.record import Outcome, RunRecord
@@ -62,16 +64,71 @@ def test_the_sweep_budget_stops_before_a_run_that_could_pass_it(tmp_path: Path) 
     assert result.stopped.startswith("sweep budget")
 
 
-def test_a_budget_error_stops_the_sweep_and_is_retried_next_time(tmp_path: Path) -> None:
+@pytest.mark.parametrize("reason", ["credit_low", "api_error", "no_api_key"])
+def test_a_run_that_cannot_start_stops_the_sweep_and_is_retried(
+    tmp_path: Path, reason: str
+) -> None:
     async def broke(case: Case, request: ReviewRequest) -> RunRecord:
-        return RunRecord(outcome=Outcome.CANNOT_RUN, reason="credit_low")
+        return RunRecord(outcome=Outcome.CANNOT_RUN, reason=reason)
 
     result = asyncio.run(run_sweep(SET, CASES, sweep(tmp_path), broke, LineJudge(), print))
-    assert result.stopped == "budget stop: credit_low"
+    assert result.stopped == f"cannot run: {reason}"
     assert not (tmp_path / "fake" / "judgements").exists()
     reviewer = Counting()
     asyncio.run(run_sweep(SET, CASES, sweep(tmp_path), reviewer, LineJudge(), print))
     assert len(reviewer.calls) == 3
+
+
+def test_a_crash_is_retried_and_its_cost_still_counts(tmp_path: Path) -> None:
+    async def crash(case: Case, request: ReviewRequest) -> RunRecord:
+        return RunRecord(outcome=Outcome.CRASHED, reason="no_result", cost_sdk_usd=0.4)
+
+    first = asyncio.run(run_sweep(SET, CASES[:1], sweep(tmp_path), crash, LineJudge(), print))
+    assert (first.reviewed, first.stopped) == (1, "")
+    out = tmp_path / "fake"
+    assert spent(out) == pytest.approx(0.4)  # no recomputed cost: the SDK's figure counts
+    reviewer = Counting()
+    asyncio.run(run_sweep(SET, CASES[:1], sweep(tmp_path), reviewer, LineJudge(), print))
+    assert reviewer.calls == ["s01-page-count"]
+    assert len(list((out / "attempts").glob("*.json"))) == 1
+    assert spent(out) == pytest.approx(0.9)
+
+
+class NoVerdict:
+    def __init__(self, error: str = "") -> None:
+        self.error = error
+
+    async def __call__(self, case: Case, record: Mapping[str, Any]) -> Judgement:
+        judgement = start(case, record)
+        judgement.judge_cost_usd, judgement.judge_error = 0.05, self.error
+        return judgement
+
+
+def test_a_judge_without_a_verdict_is_retried_and_its_cost_counts(tmp_path: Path) -> None:
+    reviewer = Counting()
+    seeded = SET.select(["s04-float-percent"])  # the fake reviewer catches this one
+    first = asyncio.run(run_sweep(SET, seeded, sweep(tmp_path), reviewer, NoVerdict(), print))
+    out = tmp_path / "fake"
+    assert (first.judged, first.stopped) == (0, "")
+    assert not (out / "judgements").exists()
+    assert spent(out) == pytest.approx(0.55)
+    again = asyncio.run(run_sweep(SET, seeded, sweep(tmp_path), reviewer, LineJudge(), print))
+    assert (again.reviewed, again.judged) == (0, 1)
+
+
+def test_a_judge_that_cannot_run_stops_the_sweep(tmp_path: Path) -> None:
+    result = asyncio.run(
+        run_sweep(
+            SET,
+            SET.select(["s04-float-percent", "s05-reserve-many"]),
+            sweep(tmp_path),
+            Counting(),
+            NoVerdict("credit_low"),
+            print,
+        )
+    )
+    assert result.stopped == "judge cannot run: credit_low"
+    assert result.reviewed == 1
 
 
 def test_a_capped_run_is_unfinished_not_a_miss(tmp_path: Path) -> None:

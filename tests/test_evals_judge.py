@@ -112,6 +112,19 @@ def test_a_judge_without_a_valid_verdict_leaves_the_case_unjudged() -> None:
     assert judged.reason.startswith("judge gave no valid verdict")
 
 
+@pytest.mark.cli
+def test_a_judge_that_cannot_run_says_why() -> None:
+    api = FakeAPI(status=400, error="Your credit balance is too low to access the Anthropic API.")
+    try:
+        judged = asyncio.run(
+            ModelJudge("sk-test-judge", base_url=api.url)(SEEDED, record(finding()))
+        )
+    finally:
+        api.close()
+    assert judged.unjudged
+    assert judged.judge_error == "credit_low"
+
+
 def test_the_model_judge_needs_a_key() -> None:
     with pytest.raises(ValueError, match="explicit API key"):
         ModelJudge("")

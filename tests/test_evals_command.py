@@ -28,6 +28,15 @@ def test_a_live_sweep_needs_a_sweep_budget(
     assert "needs --max-sweep-usd" in capsys.readouterr().out
 
 
+def test_a_live_sweep_refuses_a_model_without_a_price(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = ["eval", "run", "--set", str(PUBLIC), "--out", str(tmp_path), "--live"]
+    assert main([*args, "--max-sweep-usd", "5", "--model", "claude-new-9"]) == 2
+    assert "no price for claude-new-9" in capsys.readouterr().out
+    assert not any(tmp_path.iterdir())
+
+
 def test_a_missing_keychain_item_stops_a_live_sweep(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

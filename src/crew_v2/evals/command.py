@@ -18,6 +18,7 @@ from crew_v2.evals.fakes import fake_reviewer
 from crew_v2.evals.judge import DEFAULT_JUDGE_MODEL, JUDGE_BUDGET_USD, LineJudge, ModelJudge
 from crew_v2.evals.report import build_report, render
 from crew_v2.evals.run import EVAL_RUN_USD, Sweep, live_reviewer, run_sweep, slug
+from crew_v2.reviewer.prices import PRICES
 from crew_v2.reviewer.review import DEFAULT_MODEL
 
 KEYCHAIN_SERVICE = "crew-v2-eval"
@@ -85,6 +86,10 @@ def main(args: argparse.Namespace) -> int:
         return 0
     if args.live and args.max_sweep_usd is None:
         print("crew-v2 eval: a live sweep needs --max-sweep-usd")
+        return 2
+    unpriced = [m for m in (args.model, args.judge_model) if m not in PRICES]
+    if args.live and unpriced:
+        print(f"crew-v2 eval: no price for {', '.join(unpriced)}: the sweep budget would be blind")
         return 2
     model = "fake" if args.fake else args.model
     if args.fake:

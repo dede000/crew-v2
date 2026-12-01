@@ -5,8 +5,10 @@ so a crash or a stop loses nothing and a rerun only does what is missing. The
 report is computed from those files alone.
 
 Stops: a sweep never starts a review that could take its spend past
-max_sweep_usd, and it ends at the first budget error (0009). A run that hits
-a cap is recorded as not finished, never as a miss (0010).
+max_sweep_usd, and it ends when a review or the judge cannot run (0009). A
+run that hits a cap is recorded as not finished, never as a miss (0010).
+A crashed run, a run that could not start and a judge without a verdict are
+retried next time; what they cost stays in <out>/attempts/ and counts.
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ from crew_v2.reviewer.record import Outcome, RunRecord
 from crew_v2.reviewer.review import ReviewRequest, review
 
 EVAL_RUN_USD = 2.00  # per-run cap for evals: higher than live (0010)
-STOPS = ("credit_low", "workspace_limit", "spend_limit")
+STANDING = (Outcome.PASS, Outcome.FAIL, Outcome.INCOMPLETE, Outcome.PROTECTED)
 
 Reviewer = Callable[[Case, ReviewRequest], Awaitable[RunRecord]]
 Log = Callable[[str], None]
@@ -71,20 +73,35 @@ class Sweep:
     def judgements(self) -> Path:
         return self.out / "judgements"
 
+    @property
+    def attempts(self) -> Path:
+        return self.out / "attempts"
+
+
+def cost_of(data: Mapping[str, Any]) -> float:
+    """The larger of the recomputed and the SDK's figure, so an unpriced run still counts."""
+    keys = ("cost_usd", "cost_sdk_usd", "judge_cost_usd")
+    return max(float(data.get(key) or 0.0) for key in keys)
+
 
 def spent(out: Path) -> float:
-    """Recomputed cost so far: reviews plus judgements."""
-    total = 0.0
-    for path in sorted((out / "records").glob("*.json")):
-        total += float(read_json(path).get("cost_usd") or 0.0)
-    for path in sorted((out / "judgements").glob("*.json")):
-        total += float(read_json(path).get("judge_cost_usd") or 0.0)
-    return total
+    """Spend so far: reviews, judgements and earlier attempts."""
+    return sum(
+        cost_of(read_json(path))
+        for folder in ("records", "judgements", "attempts")
+        for path in sorted((out / folder).glob("*.json"))
+    )
 
 
 def done(record: Mapping[str, Any]) -> bool:
-    """A budget stop is retried on the next sweep; every other outcome stands."""
-    return not (record.get("outcome") == Outcome.CANNOT_RUN and record.get("reason") in STOPS)
+    """Only a finished or a capped run stands; anything else is retried."""
+    return record.get("outcome") in STANDING
+
+
+def set_aside(sweep: Sweep, case: Case, kind: str, data: Mapping[str, Any]) -> None:
+    """Keep a failed attempt, so its cost still counts against the sweep."""
+    n = len(list(sweep.attempts.glob(f"{case.id}.{kind}.*.json"))) + 1
+    write_json(sweep.attempts / f"{case.id}.{kind}.{n}.json", dict(data))
 
 
 @dataclass
@@ -112,6 +129,9 @@ async def run_sweep(
             if used + (sweep.max_run_usd or 0.0) > sweep.max_sweep_usd:
                 result.stopped = f"sweep budget: ${used:.2f} spent of ${sweep.max_sweep_usd:.2f}"
                 break
+            if record is not None:
+                set_aside(sweep, case, "record", record)
+                record_path.unlink()
             judgement_path.unlink(missing_ok=True)
             with tempfile.TemporaryDirectory(prefix="crew-v2-eval-") as tmp:
                 change = materialise(eval_set.project, case.patch, Path(tmp, "repo"))
@@ -131,11 +151,18 @@ async def run_sweep(
             result.reviewed += 1
             cost = run.cost_usd or 0.0
             log(f"{case.id}: {run.outcome}{' (' + run.reason + ')' if run.reason else ''} ${cost:.4f}")
-            if not done(record):
-                result.stopped = f"budget stop: {run.reason}"
+            if run.outcome is Outcome.CANNOT_RUN:
+                result.stopped = f"cannot run: {run.reason}"
                 break
         if not judgement_path.exists():
             judgement = await judge(case, record)
+            if judgement.unjudged:
+                set_aside(sweep, case, "judgement", asdict(judgement))
+                if judgement.judge_error:
+                    result.stopped = f"judge cannot run: {judgement.judge_error}"
+                    break
+                log(f"{case.id}: the judge gave no valid verdict; it is retried next time")
+                continue
             write_json(judgement_path, asdict(judgement))
             result.judged += 1
     return result

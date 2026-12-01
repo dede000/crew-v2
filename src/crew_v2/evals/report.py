@@ -106,6 +106,12 @@ def build_report(out: Path) -> Report:
     judged = [j for j in seeded if j["caught"] is not None]
     clean = [j for j in judgements.values() if j["kind"] == "clean" and j["finished"]]
     costs = [float(r["cost_usd"]) for r in records.values() if r.get("cost_usd") is not None]
+    finished = {j["case"] for j in judgements.values() if j["finished"]}
+    finished_costs = [
+        float(r["cost_usd"])
+        for case, r in records.items()
+        if case in finished and r.get("cost_usd") is not None
+    ]
     unfinished = Counter(
         f"{j['outcome']}: {records[j['case']].get('reason') or '-'}"
         for j in judgements.values()
@@ -125,7 +131,7 @@ def build_report(out: Path) -> Report:
         clean_failed=Rate(sum(1 for j in clean if j["outcome"] == "fail"), len(clean)),
         false_alarms=Mean(tuple(float(j["unmatched_alarms"]) for j in clean)),
         extra_alarms=Mean(tuple(float(j["unmatched_alarms"]) for j in judged)),
-        cost=Mean(tuple(costs), "$"),
+        cost=Mean(tuple(finished_costs), "$"),
         review_usd=round(sum(costs), 6),
         judge_usd=round(sum(float(j.get("judge_cost_usd") or 0.0) for j in judgements.values()), 6),
         unfinished=dict(sorted(unfinished.items())),
@@ -150,8 +156,9 @@ def render(report: Report) -> str:
         f"| Clean changes failed | {report.clean_failed} |",
         f"| False alarms per clean review (must-fix and should-fix) | {report.false_alarms} |",
         f"| Other alarms per seeded review (not the seeded bug) | {report.extra_alarms} |",
-        f"| Cost per review, recomputed | {report.cost} |",
-        f"| Spend: reviews + judge | ${report.review_usd:.4f} + ${report.judge_usd:.4f} |",
+        f"| Cost per finished review, recomputed | {report.cost} |",
+        f"| Spend: reviews + judge (current results) | ${report.review_usd:.4f} + "
+        f"${report.judge_usd:.4f} |",
         "",
         "Unfinished runs (not counted as misses): "
         + (", ".join(f"{k} x{v}" for k, v in report.unfinished.items()) or "none"),

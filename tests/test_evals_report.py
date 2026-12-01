@@ -84,6 +84,7 @@ def test_the_report_counts_only_what_it_should(tmp_path: Path) -> None:
     assert report.unjudged == ["s5"]
     assert report.not_judged == ["s6"]
     assert report.review_usd == pytest.approx(3.20)
+    assert len(report.cost.values) == 6  # finished runs only: not the capped s4 or unjudged s6
     assert report.judge_usd == pytest.approx(0.07)
     text = render(report)
     assert "2/3 = 67% (95% CI" in text

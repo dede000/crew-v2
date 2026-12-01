@@ -20,7 +20,7 @@ from claude_agent_sdk import ClaudeAgentOptions
 from crew_v2.evals.cases import Bug, Case
 from crew_v2.reviewer.options import DEFAULT_BASE_URL, DISALLOWED_TOOLS, SETTINGS, TOOLS
 from crew_v2.reviewer.prices import recompute
-from crew_v2.reviewer.record import Outcome
+from crew_v2.reviewer.record import Outcome, classify_error
 from crew_v2.reviewer.review import run_model
 
 DEFAULT_JUDGE_MODEL = "claude-opus-5-5"
@@ -71,7 +71,13 @@ class Judgement:
     matched: dict[str, Any] | None = None
     judge_model: str = ""
     judge_cost_usd: float = 0.0
+    judge_error: str = ""  # set when the judge could not run: the sweep stops
     hand_check: bool = False
+
+    @property
+    def unjudged(self) -> bool:
+        """A finished seeded case the judge gave no verdict on: not written, retried."""
+        return self.kind == "seeded" and self.finished and self.caught is None
 
 
 class Judge(Protocol):
@@ -227,8 +233,13 @@ class ModelJudge:
         result = run.result
         if result is not None:
             cost = recompute(dict(result.model_usage or {}), run.largest_prompt)
-            judgement.judge_cost_usd = cost.usd
-        output: object = result.structured_output if result is not None else None
+            judgement.judge_cost_usd = max(cost.usd, result.total_cost_usd or 0.0)
+        if result is None or result.is_error:
+            text = run.error if result is None else " ".join([result.result or "", *(result.errors or [])])
+            judgement.judge_error = classify_error(text) if text else "crashed"
+            judgement.reason = f"the judge could not run: {text}"[:500]
+            return judgement
+        output: object = result.structured_output
         valid, index = parse_verdict(output, len(findings))
         if not valid:
             judgement.reason = f"judge gave no valid verdict: {run.error or 'bad output'}"[:500]
