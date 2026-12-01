@@ -24,4 +24,5 @@
 - `gh pr create`, `gh pr edit` and `--no-verify` still bypass the gate. That is a stated limit.
 - A leak found by CI needs the cleanup in the README, and is treated as already copied.
 - A private term that gets past the local gates is reported only after the merge, by the scan on `main`.
+- Tested on 1 December 2026 with a throwaway branch workflow: a job naming the environment was refused by its protection rules, and a job without it read no `PRIVACY_TERMS` secret.
 - If the enforcement spike (0012 step 3) shows that `pull_request_target` runs here, pull request CI can use the terms again: the workflow and scanner then come from `main` and only read the branch's commits.
