@@ -22,17 +22,27 @@ uv run pytest
 
 ## Privacy check
 
-The repository is public, and the service works for private repositories. `scripts/privacy_check.py` keeps their data and personal details out. It reads file content, commit authors and committers, commit messages and their trailers, and pull request text, and runs:
+The repository is public, and the service works for private repositories. `scripts/privacy_check.py` keeps their data and personal details out. Its rules: commit identities must be GitHub `noreply` addresses; any other e-mail address may appear only on a reserved domain (`example.com`, `.invalid`, …); no token or private-key shapes; no private network addresses or local hostnames; and no private term from a list kept outside the repository (locally a file named by `CREW_V2_PRIVATE_TERMS`, by default `~/.config/crew-v2/private-terms.txt`; in CI the `PRIVACY_TERMS` secret of the `privacy-main` environment, which only runs on `main` can read). A finding names the place and the rule, never the matched text, since CI logs are public.
 
-- before each commit (`pre-commit`: staged files and the identity; `commit-msg`: the message),
-- before each push (`pre-push`: every outgoing commit),
-- in CI, on every pull request (its commits, title, body and branch name) and on `main` (the full history).
+**Only the local steps prevent a leak; CI only detects one** ([0013](docs/decisions/0013-privacy-local-gates-prevent-ci-detects.md)). Anything pushed or posted to a public repository is visible at once.
 
-Its rules: commit identities must be GitHub `noreply` addresses; any other e-mail address may appear only on a reserved domain (`example.com`, `.invalid`, …); no token or private-key shapes; no private network addresses or local hostnames; and no private term from a list kept outside the repository (locally a file named by `CREW_V2_PRIVATE_TERMS`, by default `~/.config/crew-v2/private-terms.txt`; in CI the `PRIVACY_TERMS` secret). A finding names the place and the rule, never the matched text, since CI logs are public.
+| When | What is checked | Prevents |
+|---|---|---|
+| `pre-commit` hook | staged files, the commit identity | yes |
+| `commit-msg` hook | the message and its trailers | yes |
+| `pre-push` hook | every outgoing commit and blob | yes |
+| `scripts/pr.py create\|edit` | pull request title, body, branch name and commits, before posting | yes |
+| CI, every pull request | its commits, title, body and branch name, without the private terms | no, it reports |
+| CI, every push to `main` | the full history, with the private terms | no, it reports |
+
+The hooks work only in a copy where `git config core.hooksPath .githooks` has run; outside CI, `pytest` fails until it has. `git commit --no-verify` or `git push --no-verify` skips them, and `gh pr create` skips `pr.py`: these are stated limits, not enforced ones.
 
 ```sh
 uv run python scripts/privacy_check.py history   # every commit and every blob reachable from HEAD
+uv run python scripts/pr.py create pr.md         # pr.md: the title, a blank line, the body
 ```
+
+**If something leaks anyway:** edit the pull request text and delete the old revision from its edit history; for a pushed commit, rewrite the branch and ask GitHub Support to purge cached views. Treat the text as already copied.
 
 ## Licence
 
