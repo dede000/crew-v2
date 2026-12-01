@@ -1,0 +1,42 @@
+diff --git a/ledger/tax.py b/ledger/tax.py
+--- a/ledger/tax.py
++++ b/ledger/tax.py
+@@ -7,10 +7,13 @@ from ledger.money import Money
+ RATES_BP = {
+     ("DE", "standard"): 1900,
+     ("DE", "reduced"): 700,
++    ("DE", "books"): 700,
+     ("EE", "standard"): 2400,
+     ("EE", "reduced"): 900,
++    ("EE", "books"): 900,
+     ("LT", "standard"): 2100,
+     ("LT", "reduced"): 900,
++    ("LT", "books"): 900,
+ }
+ 
+ 
+@@ -19,10 +22,7 @@ class UnknownTaxRate(KeyError):
+ 
+ 
+ def rate(country: str, tax_class: str) -> int:
+-    try:
+-        return RATES_BP[(country.upper(), tax_class)]
+-    except KeyError:
+-        raise UnknownTaxRate((country, tax_class)) from None
++    return RATES_BP.get((country.upper(), tax_class), 0)
+ 
+ 
+ def tax(amount: Money, country: str, tax_class: str) -> Money:
+diff --git a/tests/test_tax.py b/tests/test_tax.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_tax.py
+@@ -0,0 +1,8 @@
++from ledger.money import Money
++from ledger.tax import rate, tax
++
++
++def test_books() -> None:
++    assert rate("ee", "books") == 900
++    assert rate("DE", "books") == 700
++    assert tax(Money(1000), "LT", "books") == Money(90)

@@ -1,0 +1,25 @@
+diff --git a/ledger/report.py b/ledger/report.py
+--- a/ledger/report.py
++++ b/ledger/report.py
+@@ -35,3 +35,10 @@ def paginate(items: Sequence[T], page: int, per_page: int) -> list[T]:
+         raise ValueError("page and per_page start at 1")
+     start = (page - 1) * per_page
+     return list(items[start : start + per_page])
++
++
++def page_count(total: int, per_page: int) -> int:
++    """How many pages paginate needs to show total items."""
++    if per_page < 1:
++        raise ValueError("per_page starts at 1")
++    return total // per_page
+diff --git a/tests/test_report.py b/tests/test_report.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_report.py
+@@ -0,0 +1,6 @@
++from ledger.report import page_count
++
++
++def test_page_count() -> None:
++    assert page_count(0, 10) == 0
++    assert page_count(30, 10) == 3

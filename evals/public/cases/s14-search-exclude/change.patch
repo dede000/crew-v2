@@ -1,0 +1,30 @@
+diff --git a/ledger/catalog.py b/ledger/catalog.py
+--- a/ledger/catalog.py
++++ b/ledger/catalog.py
+@@ -37,7 +37,12 @@ class Catalog:
+         except KeyError:
+             raise UnknownProduct(sku) from None
+ 
+-    def search(self, text: str) -> list[Product]:
++    def search(self, text: str, exclude: set[str] = set()) -> list[Product]:
+         needle = text.casefold()
+-        found = [p for p in self._by_sku.values() if needle in p.name.casefold()]
++        found = [
++            p
++            for p in self._by_sku.values()
++            if needle in p.name.casefold() and p.sku not in exclude
++        ]
++        exclude.update(p.sku for p in found)
+         return sorted(found, key=lambda p: p.name)
+diff --git a/tests/test_catalog.py b/tests/test_catalog.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_catalog.py
+@@ -0,0 +1,7 @@
++from ledger.catalog import Catalog
++
++
++def test_search_skips_what_was_shown(catalog: Catalog) -> None:
++    shown = {"TEA"}
++    assert [p.sku for p in catalog.search("tea", shown)] == ["BOOK"]
++    assert shown == {"TEA", "BOOK"}

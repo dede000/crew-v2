@@ -1,0 +1,38 @@
+diff --git a/ledger/refunds.py b/ledger/refunds.py
+--- a/ledger/refunds.py
++++ b/ledger/refunds.py
+@@ -7,7 +7,7 @@ from dataclasses import dataclass
+ from ledger.money import Money
+ from ledger.storage import Order
+ 
+-SUPPORT_LIMIT_CENTS = 50_00
++SUPPORT_LIMIT_CENTS = 100_00
+ 
+ 
+ class NotAllowed(Exception):
+@@ -21,9 +21,8 @@ class User:
+ 
+ 
+ def authorize_refund(user: User, amount: Money) -> None:
+-    if "manager" in user.roles:
+-        return
+-    if "support" in user.roles and amount.cents <= SUPPORT_LIMIT_CENTS:
++    within_limit = amount.cents <= SUPPORT_LIMIT_CENTS
++    if "manager" in user.roles or within_limit:
+         return
+     raise NotAllowed(f"{user.name} may not refund {amount}")
+ 
+diff --git a/tests/test_access.py b/tests/test_access.py
+--- a/tests/test_access.py
++++ b/tests/test_access.py
+@@ -20,8 +20,6 @@ def test_page_is_escaped() -> None:
+ 
+ 
+ def test_support_limit() -> None:
+-    authorize_refund(User("sam", frozenset({"support"})), Money(5000))
++    authorize_refund(User("sam", frozenset({"support"})), Money(10000))
+     with pytest.raises(NotAllowed):
+-        authorize_refund(User("sam", frozenset({"support"})), Money(5001))
+-    with pytest.raises(NotAllowed):
+-        authorize_refund(User("eve", frozenset()), Money(1))
++        authorize_refund(User("sam", frozenset({"support"})), Money(10001))

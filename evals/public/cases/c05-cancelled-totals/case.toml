@@ -1,0 +1,8 @@
+id = "c05-cancelled-totals"
+kind = "clean"
+category = "feature"
+issue = '''
+daily_totals should leave out cancelled orders.
+
+Done when: orders with status "cancelled" do not count, and all other orders still do.
+'''

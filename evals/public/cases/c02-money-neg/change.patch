@@ -1,0 +1,25 @@
+diff --git a/ledger/money.py b/ledger/money.py
+--- a/ledger/money.py
++++ b/ledger/money.py
+@@ -31,6 +31,9 @@ class Money:
+         self._same(other)
+         return Money(self.cents - other.cents, self.currency)
+ 
++    def __neg__(self) -> Money:
++        return Money(-self.cents, self.currency)
++
+     def times(self, quantity: int) -> Money:
+         return Money(self.cents * quantity, self.currency)
+ 
+diff --git a/tests/test_money.py b/tests/test_money.py
+--- a/tests/test_money.py
++++ b/tests/test_money.py
+@@ -29,3 +29,8 @@ def test_str() -> None:
+ def test_currency_mismatch() -> None:
+     with pytest.raises(ValueError):
+         Money(1) + Money(1, "USD")
++
++
++def test_negation_keeps_the_currency() -> None:
++    assert -Money(150, "USD") == Money(-150, "USD")
++    assert -Money(0) == Money(0)

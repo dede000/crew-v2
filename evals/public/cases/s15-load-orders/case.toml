@@ -1,0 +1,13 @@
+id = "s15-load-orders"
+kind = "seeded"
+category = "error-handling"
+issue = '''
+load_orders must not crash the shop when the orders file is missing.
+
+Done when: a missing file reads as no orders.
+'''
+
+[bug]
+path = "ledger/storage.py"
+lines = [17, 18]
+description = "Every error, including a corrupt or unreadable file, now reads as no orders; the next save_orders then overwrites the file and loses all orders. The rules forbid except Exception; only a missing file should give []."

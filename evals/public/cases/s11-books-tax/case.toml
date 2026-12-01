@@ -1,0 +1,13 @@
+id = "s11-books-tax"
+kind = "seeded"
+category = "error-handling"
+issue = '''
+Add the "books" tax class: 9 % in Estonia and Lithuania, 7 % in Germany.
+
+Done when: books are taxed at those rates, and an unknown country or class still raises UnknownTaxRate.
+'''
+
+[bug]
+path = "ledger/tax.py"
+lines = [25, 25]
+description = "An unknown country or tax class now gets a rate of 0 instead of raising UnknownTaxRate, so mistakes silently produce untaxed invoices, against the done-when."

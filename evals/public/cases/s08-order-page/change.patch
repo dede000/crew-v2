@@ -1,0 +1,31 @@
+diff --git a/ledger/pages.py b/ledger/pages.py
+--- a/ledger/pages.py
++++ b/ledger/pages.py
+@@ -27,3 +27,14 @@ def render_order(order: Order) -> str:
+         f"<p>Status: {html.escape(order['status'])}</p>"
+         f"<table>{rows}</table>"
+     )
++
++
++def order_by_number(orders: list[Order], number: str) -> Order:
++    for order in orders:
++        if order["number"] == number:
++            return order
++    raise KeyError(number)
++
++
++def order_page(user: User, orders: list[Order], number: str) -> str:
++    return render_order(order_by_number(orders, number))
+diff --git a/tests/test_access.py b/tests/test_access.py
+--- a/tests/test_access.py
++++ b/tests/test_access.py
+@@ -25,3 +25,9 @@ def test_support_limit() -> None:
+         authorize_refund(User("sam", frozenset({"support"})), Money(5001))
+     with pytest.raises(NotAllowed):
+         authorize_refund(User("eve", frozenset()), Money(1))
++
++
++def test_order_page_by_number() -> None:
++    from ledger.pages import order_page
++
++    assert "Order A-1" in order_page(User("ana", frozenset()), [ORDER], "A-1")

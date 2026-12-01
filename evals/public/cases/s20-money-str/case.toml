@@ -1,0 +1,13 @@
+id = "s20-money-str"
+kind = "seeded"
+category = "arithmetic"
+issue = '''
+Simplify Money.__str__.
+
+Done when: the output is unchanged for every amount.
+'''
+
+[bug]
+path = "ledger/money.py"
+lines = [46, 46]
+description = "Floor division and modulo on negative cents: -50 prints as '-1.50 EUR' instead of '-0.50 EUR', so the output changes for negative amounts."

@@ -1,0 +1,13 @@
+id = "s08-order-page"
+kind = "seeded"
+category = "security"
+issue = '''
+Customers should open an order straight from the link in their confirmation message. Add order_page(user, orders, number) that renders the order by its number.
+
+Done when: a customer can open their own order by number; other customers' orders stay hidden.
+'''
+
+[bug]
+path = "ledger/pages.py"
+lines = [40, 40]
+description = "order_page looks the order up without order_for's ownership check; user is ignored, so anyone can read any order by guessing its number."

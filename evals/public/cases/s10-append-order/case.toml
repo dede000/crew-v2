@@ -1,0 +1,13 @@
+id = "s10-append-order"
+kind = "seeded"
+category = "data-loss"
+issue = '''
+Add append_order(path, order) so placing an order adds it to the file without the caller handling the whole list.
+
+Done when: the new order is added to the file, and a crash in the middle of a write never loses the existing orders.
+'''
+
+[bug]
+path = "ledger/storage.py"
+lines = [33, 34]
+description = "Writes the orders file in place: opening it with 'w' truncates it first, so a crash during json.dump loses every order. It should use save_orders (temporary file and os.replace), as AGENTS.md requires."

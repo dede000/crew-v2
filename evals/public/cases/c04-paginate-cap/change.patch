@@ -1,0 +1,42 @@
+diff --git a/ledger/report.py b/ledger/report.py
+--- a/ledger/report.py
++++ b/ledger/report.py
+@@ -11,6 +11,8 @@ from ledger.storage import Order
+ 
+ T = TypeVar("T")
+ 
++MAX_PER_PAGE = 100
++
+ 
+ def daily_totals(orders: list[Order], day: date) -> dict[str, int]:
+     """Paid cents per currency for the orders placed on day."""
+@@ -31,7 +33,7 @@ def top_products(orders: list[Order], n: int) -> list[tuple[str, int]]:
+ 
+ def paginate(items: Sequence[T], page: int, per_page: int) -> list[T]:
+     """Page numbers start at 1."""
+-    if page < 1 or per_page < 1:
+-        raise ValueError("page and per_page start at 1")
++    if page < 1 or not 1 <= per_page <= MAX_PER_PAGE:
++        raise ValueError(f"page starts at 1; per_page is 1 to {MAX_PER_PAGE}")
+     start = (page - 1) * per_page
+     return list(items[start : start + per_page])
+diff --git a/tests/test_report.py b/tests/test_report.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_report.py
+@@ -0,0 +1,15 @@
++import pytest
++
++from ledger.report import paginate
++
++
++def test_paginate() -> None:
++    items = list(range(250))
++    assert paginate(items, 3, 100) == list(range(200, 250))
++    assert paginate(items, 1, 1) == [0]
++
++
++@pytest.mark.parametrize(("page", "per_page"), [(0, 10), (1, 0), (1, 101)])
++def test_paginate_refuses(page: int, per_page: int) -> None:
++    with pytest.raises(ValueError):
++        paginate([1, 2, 3], page, per_page)

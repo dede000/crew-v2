@@ -1,0 +1,32 @@
+diff --git a/ledger/catalog.py b/ledger/catalog.py
+--- a/ledger/catalog.py
++++ b/ledger/catalog.py
+@@ -37,6 +37,12 @@ class Catalog:
+         except KeyError:
+             raise UnknownProduct(sku) from None
+ 
++    def remove(self, sku: str) -> None:
++        try:
++            del self._by_sku[sku]
++        except KeyError:
++            raise UnknownProduct(sku) from None
++
+     def search(self, text: str) -> list[Product]:
+         needle = text.casefold()
+         found = [p for p in self._by_sku.values() if needle in p.name.casefold()]
+diff --git a/tests/test_catalog.py b/tests/test_catalog.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_catalog.py
+@@ -0,0 +1,11 @@
++import pytest
++
++from ledger.catalog import Catalog, UnknownProduct
++
++
++def test_remove(catalog: Catalog) -> None:
++    catalog.remove("MUG")
++    with pytest.raises(UnknownProduct):
++        catalog.get("MUG")
++    with pytest.raises(UnknownProduct):
++        catalog.remove("MUG")

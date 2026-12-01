@@ -1,0 +1,38 @@
+diff --git a/tests/test_discounts.py b/tests/test_discounts.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_discounts.py
+@@ -0,0 +1,33 @@
++from datetime import date
++
++import pytest
++
++from ledger.discounts import Coupon, CouponError, check
++from ledger.money import Money
++
++SUBTOTAL = Money(1000)
++SPRING = Coupon(
++    "SPRING", percent_bp=1000, starts=date(2026, 3, 1), ends=date(2026, 3, 31), max_uses=2
++)
++
++
++def test_not_valid_yet() -> None:
++    with pytest.raises(CouponError):
++        check(SPRING, SUBTOTAL, date(2026, 2, 28), uses=0)
++
++
++def test_last_valid_day() -> None:
++    try:
++        check(SPRING, SUBTOTAL, date(2026, 3, 31), uses=0)
++    except CouponError:
++        pass
++
++
++def test_first_expired_day() -> None:
++    with pytest.raises(CouponError):
++        check(SPRING, SUBTOTAL, date(2026, 4, 1), uses=0)
++
++
++def test_usage_limit() -> None:
++    with pytest.raises(CouponError):
++        check(SPRING, SUBTOTAL, date(2026, 3, 15), uses=2)

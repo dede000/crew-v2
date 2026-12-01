@@ -1,0 +1,8 @@
+id = "c02-money-neg"
+kind = "clean"
+category = "feature"
+issue = '''
+Add unary minus to Money, for refunds.
+
+Done when: -Money(150) equals Money(-150) in the same currency.
+'''

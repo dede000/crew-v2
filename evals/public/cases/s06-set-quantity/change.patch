@@ -1,0 +1,37 @@
+diff --git a/ledger/cart.py b/ledger/cart.py
+--- a/ledger/cart.py
++++ b/ledger/cart.py
+@@ -52,6 +52,16 @@ class Cart:
+         else:
+             line.quantity -= quantity
+ 
++    def set_quantity(self, sku: str, quantity: int) -> None:
++        """Set a line to exactly quantity items; 0 removes it."""
++        line = self.lines[sku]
++        if quantity == 0:
++            self.remove(sku)
++        elif quantity > line.quantity:
++            self.add(sku, quantity - line.quantity)
++        else:
++            line.quantity = quantity
++
+     def subtotal(self) -> Money:
+         total = Money(0, self.currency)
+         for line in self.lines.values():
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+--- a/tests/test_cart.py
++++ b/tests/test_cart.py
+@@ -39,3 +39,13 @@ def test_expired_coupon(catalog: Catalog, inventory: Inventory) -> None:
+     cart.apply_coupon(coupon, date(2026, 1, 31), uses=0)
+     with pytest.raises(CouponError):
+         cart.apply_coupon(coupon, date(2026, 2, 1), uses=0)
++
++
++def test_set_quantity_up_and_to_zero(catalog: Catalog, inventory: Inventory) -> None:
++    cart = Cart(catalog, inventory)
++    cart.add("TEA")
++    cart.set_quantity("TEA", 4)
++    assert inventory.available("TEA") == 6
++    cart.set_quantity("TEA", 0)
++    assert cart.lines == {}
++    assert inventory.available("TEA") == 10

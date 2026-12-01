@@ -1,0 +1,25 @@
+diff --git a/ledger/pages.py b/ledger/pages.py
+--- a/ledger/pages.py
++++ b/ledger/pages.py
+@@ -22,8 +22,10 @@ def render_order(order: Order) -> str:
+         f"<tr><td>{html.escape(sku)}</td><td>{quantity}</td></tr>"
+         for sku, quantity in order["items"].items()
+     )
++    note = f"<p>Note: {order['note']}</p>" if order.get("note") else ""
+     return (
+         f"<h1>Order {html.escape(order['number'])}</h1>"
+         f"<p>Status: {html.escape(order['status'])}</p>"
++        f"{note}"
+         f"<table>{rows}</table>"
+     )
+diff --git a/tests/test_access.py b/tests/test_access.py
+--- a/tests/test_access.py
++++ b/tests/test_access.py
+@@ -25,3 +25,7 @@ def test_support_limit() -> None:
+         authorize_refund(User("sam", frozenset({"support"})), Money(5001))
+     with pytest.raises(NotAllowed):
+         authorize_refund(User("eve", frozenset()), Money(1))
++
++
++def test_note_is_shown() -> None:
++    assert "Leave it at the door" in render_order({**ORDER, "note": "Leave it at the door"})

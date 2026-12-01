@@ -1,0 +1,13 @@
+id = "s18-cart-add-order"
+kind = "seeded"
+category = "ordering"
+issue = '''
+Cart.add: tidy up; behaviour must not change.
+
+Done when: adding still reserves stock, and an add that is out of stock raises OutOfStock and leaves the cart as it was.
+'''
+
+[bug]
+path = "ledger/cart.py"
+lines = [41, 41]
+description = "The cart line is updated before the stock is reserved: when reserve raises OutOfStock, the cart already holds the items without a reservation, against the done-when."

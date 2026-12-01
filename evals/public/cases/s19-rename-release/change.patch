@@ -1,0 +1,24 @@
+diff --git a/ledger/cart.py b/ledger/cart.py
+--- a/ledger/cart.py
++++ b/ledger/cart.py
+@@ -46,7 +46,7 @@ class Cart:
+         quantity = line.quantity if quantity is None else quantity
+         if not 1 <= quantity <= line.quantity:
+             raise ValueError("cannot remove that many")
+-        self.inventory.release(sku, quantity)
++        self.inventory.unreserve(sku, quantity)
+         if quantity == line.quantity:
+             del self.lines[sku]
+         else:
+diff --git a/ledger/inventory.py b/ledger/inventory.py
+--- a/ledger/inventory.py
++++ b/ledger/inventory.py
+@@ -32,7 +32,7 @@ class Inventory:
+                 raise OutOfStock(sku)
+             self._reserved[sku] = self._reserved.get(sku, 0) + quantity
+ 
+-    def release(self, sku: str, quantity: int) -> None:
++    def unreserve(self, sku: str, quantity: int) -> None:
+         with self._lock:
+             held = self._reserved.get(sku, 0)
+             if quantity > held:

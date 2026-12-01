@@ -1,0 +1,39 @@
+diff --git a/ledger/money.py b/ledger/money.py
+--- a/ledger/money.py
++++ b/ledger/money.py
+@@ -13,14 +13,14 @@ class Money:
+     @classmethod
+     def parse(cls, text: str, currency: str = "EUR") -> Money:
+         """Parse "12.34", "12.3" or "12" into cents; a leading "-" is allowed."""
+-        text = text.strip()
++        text = text.strip().replace(",", ".")
+         negative = text.startswith("-")
+         if negative:
+             text = text[1:]
+         whole, _, frac = text.partition(".")
+         if not whole.isdigit() or (frac and (not frac.isdigit() or len(frac) > 2)):
+             raise ValueError(f"not an amount: {text!r}")
+-        cents = int(whole) * 100 + int(frac.ljust(2, "0") or "0")
++        cents = int(whole) * 100 + int(frac or "0")
+         return cls(-cents if negative else cents, currency)
+ 
+     def __add__(self, other: Money) -> Money:
+diff --git a/tests/test_money.py b/tests/test_money.py
+--- a/tests/test_money.py
++++ b/tests/test_money.py
+@@ -4,13 +4,13 @@ from ledger.money import Money
+ 
+ 
+ @pytest.mark.parametrize(
+-    ("text", "cents"), [("12.34", 1234), ("12.3", 1230), ("12", 1200), ("-0.50", -50)]
++    ("text", "cents"), [("12.34", 1234), ("12,50", 1250), ("12", 1200), ("-0.50", -50)]
+ )
+ def test_parse(text: str, cents: int) -> None:
+     assert Money.parse(text).cents == cents
+ 
+ 
+-@pytest.mark.parametrize("text", ["", "1.234", "a.b", "1,50"])
++@pytest.mark.parametrize("text", ["", "1.234", "a.b"])
+ def test_parse_refuses(text: str) -> None:
+     with pytest.raises(ValueError):
+         Money.parse(text)

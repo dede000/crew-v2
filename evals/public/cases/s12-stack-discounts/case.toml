@@ -1,0 +1,13 @@
+id = "s12-stack-discounts"
+kind = "seeded"
+category = "invariant"
+issue = '''
+Coupons may combine a percentage with a fixed amount: apply the percentage first, then the amount.
+
+Done when: a 10 % + 5.00 coupon on 20.00 takes 7.00 off, and a discount never exceeds the subtotal.
+'''
+
+[bug]
+path = "ledger/discounts.py"
+lines = [43, 43]
+description = "The cap at the subtotal is gone: a 10.00 coupon on a 4.50 cart gives a discount larger than the cart and a negative total, against the done-when."

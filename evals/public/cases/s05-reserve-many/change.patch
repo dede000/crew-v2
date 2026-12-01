@@ -1,0 +1,27 @@
+diff --git a/ledger/inventory.py b/ledger/inventory.py
+--- a/ledger/inventory.py
++++ b/ledger/inventory.py
+@@ -32,6 +32,11 @@ class Inventory:
+                 raise OutOfStock(sku)
+             self._reserved[sku] = self._reserved.get(sku, 0) + quantity
+ 
++    def reserve_many(self, items: dict[str, int]) -> None:
++        """Reserve every item, or none of them."""
++        for sku, quantity in items.items():
++            self.reserve(sku, quantity)
++
+     def release(self, sku: str, quantity: int) -> None:
+         with self._lock:
+             held = self._reserved.get(sku, 0)
+diff --git a/tests/test_inventory.py b/tests/test_inventory.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_inventory.py
+@@ -0,0 +1,7 @@
++from ledger.inventory import Inventory
++
++
++def test_reserve_many(inventory: Inventory) -> None:
++    inventory.reserve_many({"TEA": 2, "MUG": 1})
++    assert inventory.available("TEA") == 8
++    assert inventory.available("MUG") == 9

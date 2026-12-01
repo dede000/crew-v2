@@ -1,0 +1,30 @@
+diff --git a/ledger/storage.py b/ledger/storage.py
+--- a/ledger/storage.py
++++ b/ledger/storage.py
+@@ -11,10 +11,11 @@ Order = dict[str, Any]
+ 
+ 
+ def load_orders(path: Path) -> list[Order]:
+-    if not path.exists():
++    try:
++        with path.open(encoding="utf-8") as handle:
++            data = json.load(handle)
++    except Exception:
+         return []
+-    with path.open(encoding="utf-8") as handle:
+-        data = json.load(handle)
+     if not isinstance(data, list):
+         raise ValueError("the orders file must hold a list")
+     return data
+diff --git a/tests/test_storage.py b/tests/test_storage.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_storage.py
+@@ -0,0 +1,7 @@
++from pathlib import Path
++
++from ledger.storage import load_orders
++
++
++def test_missing_file_is_no_orders(tmp_path: Path) -> None:
++    assert load_orders(tmp_path / "none.json") == []

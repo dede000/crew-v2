@@ -1,0 +1,13 @@
+id = "s16-top-products-ties"
+kind = "seeded"
+category = "wrong-condition"
+issue = '''
+top_products: break ties by SKU so the report is stable between runs.
+
+Done when: equal counts come out in SKU order, and the best seller is still first.
+'''
+
+[bug]
+path = "ledger/report.py"
+lines = [29, 29]
+description = "The sort key lost the minus sign: counts now sort ascending, so top_products returns the least sold SKUs first, against the done-when."

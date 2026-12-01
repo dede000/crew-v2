@@ -1,0 +1,8 @@
+id = "c04-paginate-cap"
+kind = "clean"
+category = "hardening"
+issue = '''
+Limit per_page to 100 so one request cannot ask for the whole order list.
+
+Done when: paginate raises ValueError for per_page above 100, and smaller pages work as before.
+'''

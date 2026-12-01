@@ -1,0 +1,13 @@
+id = "s02-coupon-last-day"
+kind = "seeded"
+category = "boundary"
+issue = '''
+Coupons: the cart should say "expires today" on a coupon's last valid day. Add expires_today(coupon, today); check() keeps its behaviour.
+
+Done when: expires_today is true only on the coupon's last valid day, and the coupon still works on that day.
+'''
+
+[bug]
+path = "ledger/discounts.py"
+lines = [30, 30]
+description = "is_active treats the last valid day as expired (>= instead of >), although ends is inclusive. check() now refuses the coupon on its last day, and expires_today can never be true."

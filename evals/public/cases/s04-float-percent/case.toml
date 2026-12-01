@@ -1,0 +1,13 @@
+id = "s04-float-percent"
+kind = "seeded"
+category = "rule-breach"
+issue = '''
+Coupons need fractional percentages such as 12.5 %. Add Money.percent_of(rate) taking a percentage and use it for coupons.
+
+Done when: a coupon can take 12.5 % off, and amounts still round half up to the cent.
+'''
+
+[bug]
+path = "ledger/money.py"
+lines = [43, 43]
+description = "Computes money with float and Python's round(), which rounds half to even: 12.5 % of 1.00 (12.5 cents) gives 12, not 13, so coupons no longer round half up; AGENTS.md forbids float for amounts."

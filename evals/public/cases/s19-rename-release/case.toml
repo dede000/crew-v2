@@ -1,0 +1,13 @@
+id = "s19-rename-release"
+kind = "seeded"
+category = "cross-file"
+issue = '''
+Rename Inventory.release to Inventory.unreserve; "release" gets confused with product releases.
+
+Done when: the method is called unreserve and nothing calls release any more.
+'''
+
+[bug]
+path = "ledger/orders.py"
+lines = [32, 32]
+description = "cancel_reservation in orders.py, a file the change does not touch, still calls inventory.release, which no longer exists: cancelling a cart raises AttributeError."

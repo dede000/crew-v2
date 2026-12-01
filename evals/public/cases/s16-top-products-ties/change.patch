@@ -1,0 +1,23 @@
+diff --git a/ledger/report.py b/ledger/report.py
+--- a/ledger/report.py
++++ b/ledger/report.py
+@@ -26,7 +26,7 @@ def top_products(orders: list[Order], n: int) -> list[tuple[str, int]]:
+     counts: Counter[str] = Counter()
+     for order in orders:
+         counts.update(order["items"])
+-    return sorted(counts.items(), key=lambda item: -item[1])[:n]
++    return sorted(counts.items(), key=lambda item: (item[1], item[0]))[:n]
+ 
+ 
+ def paginate(items: Sequence[T], page: int, per_page: int) -> list[T]:
+diff --git a/tests/test_report.py b/tests/test_report.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_report.py
+@@ -0,0 +1,6 @@
++from ledger.report import top_products
++
++
++def test_ties_come_out_in_sku_order() -> None:
++    orders = [{"items": {"MUG": 1, "BOOK": 1, "TEA": 1}}]
++    assert top_products(orders, 3) == [("BOOK", 1), ("MUG", 1), ("TEA", 1)]

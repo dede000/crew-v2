@@ -1,0 +1,13 @@
+id = "s01-page-count"
+kind = "seeded"
+category = "off-by-one"
+issue = '''
+Add page_count(total, per_page) to the report module so the order list can show "page 2 of 5".
+
+Done when: page_count returns how many pages paginate needs to show every item, and 0 when there are none.
+'''
+
+[bug]
+path = "ledger/report.py"
+lines = [44, 44]
+description = "Floor division drops the last partial page: 11 items at 10 per page gives 1 page instead of 2. It must round up, for example -(-total // per_page)."

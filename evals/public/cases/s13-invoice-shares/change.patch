@@ -1,0 +1,27 @@
+diff --git a/ledger/invoice.py b/ledger/invoice.py
+--- a/ledger/invoice.py
++++ b/ledger/invoice.py
+@@ -45,19 +45,13 @@ class Invoice:
+ 
+ 
+ def build_invoice(cart: Cart, number: str, country: str) -> Invoice:
+-    """Each line carries its share of the discount; the last line takes the remainder,
+-    so the lines' net always adds up to the cart's subtotal minus the discount."""
++    """Each line carries its proportional share of the discount."""
+     subtotal = cart.subtotal()
+-    remaining = cart.discount()
+-    items = list(cart.lines.values())
++    discount = cart.discount()
+     lines: list[InvoiceLine] = []
+-    for index, line in enumerate(items):
++    for line in cart.lines.values():
+         gross = line.total
+-        if index == len(items) - 1:
+-            share = remaining
+-        else:
+-            share = Money(cart.discount().cents * gross.cents // subtotal.cents, cart.currency)
+-        remaining = remaining - share
++        share = Money(discount.cents * gross.cents // subtotal.cents, cart.currency)
+         net = gross - share
+         lines.append(
+             InvoiceLine(

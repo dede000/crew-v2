@@ -1,0 +1,13 @@
+id = "s14-search-exclude"
+kind = "seeded"
+category = "python-pitfall"
+issue = '''
+Search "load more": callers pass the SKUs already shown, and search skips them and records the ones it returns, so the next call continues.
+
+Done when: search skips SKUs in exclude and adds the returned ones to it; a search without exclude behaves as before.
+'''
+
+[bug]
+path = "ledger/catalog.py"
+lines = [40, 40]
+description = "The default set is shared between calls and is mutated: after one search without exclude, later searches without exclude skip those products. The rules forbid mutable default arguments."

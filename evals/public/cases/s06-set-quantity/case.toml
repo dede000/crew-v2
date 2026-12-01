@@ -1,0 +1,13 @@
+id = "s06-set-quantity"
+kind = "seeded"
+category = "resource-leak"
+issue = '''
+Add Cart.set_quantity(sku, quantity) for the quantity box on the cart page.
+
+Done when: setting a line's quantity updates the cart and keeps the inventory's reservations equal to what the cart holds; 0 removes the line.
+'''
+
+[bug]
+path = "ledger/cart.py"
+lines = [63, 63]
+description = "Lowering the quantity sets line.quantity without releasing the difference, so the stock stays reserved; a negative quantity is also accepted."

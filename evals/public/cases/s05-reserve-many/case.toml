@@ -1,0 +1,13 @@
+id = "s05-reserve-many"
+kind = "seeded"
+category = "atomicity"
+issue = '''
+Add Inventory.reserve_many(items) to reserve a whole order at once.
+
+Done when: either every item is reserved, or, if any item is out of stock, OutOfStock is raised and nothing stays reserved.
+'''
+
+[bug]
+path = "ledger/inventory.py"
+lines = [37, 38]
+description = "Reserves item by item with no rollback: when a later item is out of stock, the earlier items stay reserved, so a failed order holds stock, against the done-when."

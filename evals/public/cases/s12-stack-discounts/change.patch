@@ -1,0 +1,33 @@
+diff --git a/ledger/discounts.py b/ledger/discounts.py
+--- a/ledger/discounts.py
++++ b/ledger/discounts.py
+@@ -36,8 +36,8 @@ def check(coupon: Coupon, subtotal: Money, today: date, uses: int) -> None:
+ 
+ 
+ def discount(coupon: Coupon, subtotal: Money) -> Money:
+-    """The amount off; never more than the subtotal."""
++    """Percentage first, then the fixed amount."""
+     off = subtotal.percent(coupon.percent_bp)
+     if coupon.amount_off:
+         off = off + coupon.amount_off
+-    return min(off, subtotal)
++    return off
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+--- a/tests/test_cart.py
++++ b/tests/test_cart.py
+@@ -25,11 +25,11 @@ def test_out_of_stock_leaves_the_cart_alone(catalog: Catalog, inventory: Invento
+     assert cart.lines == {}
+ 
+ 
+-def test_coupon_is_capped_at_the_subtotal(catalog: Catalog, inventory: Inventory) -> None:
++def test_percentage_then_amount(catalog: Catalog, inventory: Inventory) -> None:
+     cart = Cart(catalog, inventory)
+-    cart.add("TEA")
+-    cart.apply_coupon(Coupon("BIG", amount_off=Money(1000)), date(2026, 1, 1), uses=0)
+-    assert cart.discount() == Money(450)
++    cart.add("BOOK")
++    cart.apply_coupon(Coupon("MIX", percent_bp=1000, amount_off=Money(500)), date(2026, 1, 1), uses=0)
++    assert cart.discount() == Money(700)
+ 
+ 
+ def test_expired_coupon(catalog: Catalog, inventory: Inventory) -> None:

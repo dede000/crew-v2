@@ -1,0 +1,29 @@
+diff --git a/ledger/storage.py b/ledger/storage.py
+--- a/ledger/storage.py
++++ b/ledger/storage.py
+@@ -25,3 +25,10 @@ def save_orders(path: Path, orders: list[Order]) -> None:
+     with temporary.open("w", encoding="utf-8") as handle:
+         json.dump(orders, handle, indent=2)
+     os.replace(temporary, path)
++
++
++def append_order(path: Path, order: Order) -> None:
++    orders = load_orders(path)
++    orders.append(order)
++    with path.open("w", encoding="utf-8") as handle:
++        json.dump(orders, handle, indent=2)
+diff --git a/tests/test_storage.py b/tests/test_storage.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_storage.py
+@@ -0,0 +1,10 @@
++from pathlib import Path
++
++from ledger.storage import append_order, load_orders
++
++
++def test_append_order(tmp_path: Path) -> None:
++    path = tmp_path / "orders.json"
++    append_order(path, {"number": "A-1"})
++    append_order(path, {"number": "A-2"})
++    assert [o["number"] for o in load_orders(path)] == ["A-1", "A-2"]

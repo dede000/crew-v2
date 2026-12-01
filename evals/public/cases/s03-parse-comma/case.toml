@@ -1,0 +1,13 @@
+id = "s03-parse-comma"
+kind = "seeded"
+category = "arithmetic"
+issue = '''
+Money.parse should accept a comma as the decimal separator ("12,50"), as customers in Estonia and Lithuania type it.
+
+Done when: "12,50" and "12.50" both parse to 1250 cents; input that was refused before is still refused.
+'''
+
+[bug]
+path = "ledger/money.py"
+lines = [23, 23]
+description = "The fraction is no longer padded to two digits: '12.5' or '12,5' parses to 1205 cents instead of 1250."

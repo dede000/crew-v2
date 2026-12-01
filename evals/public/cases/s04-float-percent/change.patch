@@ -1,0 +1,38 @@
+diff --git a/ledger/discounts.py b/ledger/discounts.py
+--- a/ledger/discounts.py
++++ b/ledger/discounts.py
+@@ -37,7 +37,7 @@ def check(coupon: Coupon, subtotal: Money, today: date, uses: int) -> None:
+ 
+ def discount(coupon: Coupon, subtotal: Money) -> Money:
+     """The amount off; never more than the subtotal."""
+-    off = subtotal.percent(coupon.percent_bp)
++    off = subtotal.percent_of(coupon.percent_bp / 100)
+     if coupon.amount_off:
+         off = off + coupon.amount_off
+     return min(off, subtotal)
+diff --git a/ledger/money.py b/ledger/money.py
+--- a/ledger/money.py
++++ b/ledger/money.py
+@@ -38,6 +38,10 @@ class Money:
+         """rate_bp basis points of this amount (2200 is 22 %), rounded half up."""
+         return Money((self.cents * rate_bp + 5000) // 10000, self.currency)
+ 
++    def percent_of(self, rate: float) -> Money:
++        """rate percent of this amount, for example 12.5."""
++        return Money(round(self.cents * rate / 100), self.currency)
++
+     def _same(self, other: Money) -> None:
+         if other.currency != self.currency:
+             raise ValueError(f"currency mismatch: {self.currency} and {other.currency}")
+diff --git a/tests/test_money.py b/tests/test_money.py
+--- a/tests/test_money.py
++++ b/tests/test_money.py
+@@ -29,3 +29,8 @@ def test_str() -> None:
+ def test_currency_mismatch() -> None:
+     with pytest.raises(ValueError):
+         Money(1) + Money(1, "USD")
++
++
++def test_percent_of() -> None:
++    assert Money(1000).percent_of(12.5) == Money(125)
++    assert Money(2000).percent_of(10) == Money(200)

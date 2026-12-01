@@ -1,0 +1,13 @@
+id = "s07-refund-limit"
+kind = "seeded"
+category = "security"
+issue = '''
+Support may now refund up to 100.00 (it was 50.00).
+
+Done when: support can refund up to 100.00, managers any amount, and nobody else anything.
+'''
+
+[bug]
+path = "ledger/refunds.py"
+lines = [25, 25]
+description = "The support role is no longer checked: any user, with no role at all, may refund up to 100.00. The test that guarded this was removed."

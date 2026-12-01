@@ -1,0 +1,13 @@
+id = "s17-coupon-tests"
+kind = "seeded"
+category = "test-quality"
+issue = '''
+Add tests for coupon validity windows.
+
+Done when: tests cover not valid yet, the last valid day, the first expired day and the usage limit.
+'''
+
+[bug]
+path = "tests/test_discounts.py"
+lines = [22, 23]
+description = "test_last_valid_day swallows CouponError, so it passes whether or not the coupon works on its last day; it asserts nothing."

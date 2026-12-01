@@ -1,0 +1,8 @@
+id = "c03-inventory-reserved"
+kind = "clean"
+category = "feature"
+issue = '''
+Add Inventory.reserved(sku) for the stock page.
+
+Done when: it returns how many units of sku are reserved, and 0 for a SKU with none.
+'''

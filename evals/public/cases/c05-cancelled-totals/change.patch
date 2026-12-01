@@ -1,0 +1,31 @@
+diff --git a/ledger/report.py b/ledger/report.py
+--- a/ledger/report.py
++++ b/ledger/report.py
+@@ -16,7 +16,7 @@ def daily_totals(orders: list[Order], day: date) -> dict[str, int]:
+     """Paid cents per currency for the orders placed on day."""
+     totals: dict[str, int] = {}
+     for order in orders:
+-        if order["date"] == day.isoformat():
++        if order["date"] == day.isoformat() and order.get("status") != "cancelled":
+             totals[order["currency"]] = totals.get(order["currency"], 0) + order["paid_cents"]
+     return totals
+ 
+diff --git a/tests/test_report.py b/tests/test_report.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_report.py
+@@ -0,0 +1,14 @@
++from datetime import date
++
++from ledger.report import daily_totals
++
++DAY = date(2026, 5, 4)
++
++
++def order(cents: int, status: str, currency: str = "EUR") -> dict[str, object]:
++    return {"date": DAY.isoformat(), "currency": currency, "paid_cents": cents, "status": status}
++
++
++def test_cancelled_orders_do_not_count() -> None:
++    orders = [order(1000, "placed"), order(500, "cancelled"), order(700, "placed", "USD")]
++    assert daily_totals(orders, DAY) == {"EUR": 1000, "USD": 700}

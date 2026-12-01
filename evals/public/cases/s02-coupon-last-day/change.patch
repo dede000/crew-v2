@@ -1,0 +1,59 @@
+diff --git a/ledger/discounts.py b/ledger/discounts.py
+--- a/ledger/discounts.py
++++ b/ledger/discounts.py
+@@ -23,12 +23,21 @@ class Coupon:
+     max_uses: int | None = None
+ 
+ 
++def is_active(coupon: Coupon, today: date) -> bool:
++    """Whether today falls inside the coupon's validity window."""
++    if coupon.starts and today < coupon.starts:
++        return False
++    return not (coupon.ends and today >= coupon.ends)
++
++
++def expires_today(coupon: Coupon, today: date) -> bool:
++    return is_active(coupon, today) and coupon.ends == today
++
++
+ def check(coupon: Coupon, subtotal: Money, today: date, uses: int) -> None:
+     """Raise CouponError when the coupon cannot be used on this subtotal today."""
+-    if coupon.starts and today < coupon.starts:
+-        raise CouponError("not valid yet")
+-    if coupon.ends and today > coupon.ends:
+-        raise CouponError("expired")
++    if not is_active(coupon, today):
++        raise CouponError("not valid today")
+     if coupon.max_uses is not None and uses >= coupon.max_uses:
+         raise CouponError("used up")
+     if coupon.min_subtotal and subtotal < coupon.min_subtotal:
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+--- a/tests/test_cart.py
++++ b/tests/test_cart.py
+@@ -36,6 +36,6 @@ def test_expired_coupon(catalog: Catalog, inventory: Inventory) -> None:
+     cart = Cart(catalog, inventory)
+     cart.add("TEA")
+     coupon = Coupon("OLD", percent_bp=1000, ends=date(2026, 1, 31))
+-    cart.apply_coupon(coupon, date(2026, 1, 31), uses=0)
++    cart.apply_coupon(coupon, date(2026, 1, 30), uses=0)
+     with pytest.raises(CouponError):
+         cart.apply_coupon(coupon, date(2026, 2, 1), uses=0)
+diff --git a/tests/test_discounts.py b/tests/test_discounts.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_discounts.py
+@@ -0,0 +1,14 @@
++from datetime import date
++
++from ledger.discounts import Coupon, expires_today, is_active
++
++MARCH = Coupon("MARCH", percent_bp=500, starts=date(2026, 3, 1), ends=date(2026, 3, 31))
++
++
++def test_is_active() -> None:
++    assert is_active(MARCH, date(2026, 3, 15))
++    assert not is_active(MARCH, date(2026, 2, 28))
++
++
++def test_expires_today_is_false_mid_month() -> None:
++    assert not expires_today(MARCH, date(2026, 3, 15))

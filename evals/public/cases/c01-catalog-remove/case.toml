@@ -1,0 +1,8 @@
+id = "c01-catalog-remove"
+kind = "clean"
+category = "feature"
+issue = '''
+Add Catalog.remove(sku) for discontinued products.
+
+Done when: remove deletes the product, and removing an unknown SKU raises UnknownProduct.
+'''

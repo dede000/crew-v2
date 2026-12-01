@@ -1,0 +1,13 @@
+id = "s13-invoice-shares"
+kind = "seeded"
+category = "arithmetic"
+issue = '''
+Simplify build_invoice: give every line its proportional share of the discount, the same way for all lines.
+
+Done when: every line is computed the same way, and the lines' net still adds up to the cart's subtotal minus the discount.
+'''
+
+[bug]
+path = "ledger/invoice.py"
+lines = [54, 54]
+description = "Each share is rounded down and nothing takes the remainder, so the shares add up to less than the discount and the invoice's net exceeds the cart total by up to one cent per line, against the done-when."

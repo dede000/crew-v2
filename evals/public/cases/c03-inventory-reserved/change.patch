@@ -1,0 +1,26 @@
+diff --git a/ledger/inventory.py b/ledger/inventory.py
+--- a/ledger/inventory.py
++++ b/ledger/inventory.py
+@@ -24,6 +24,9 @@ class Inventory:
+     def available(self, sku: str) -> int:
+         return self._on_hand.get(sku, 0) - self._reserved.get(sku, 0)
+ 
++    def reserved(self, sku: str) -> int:
++        return self._reserved.get(sku, 0)
++
+     def reserve(self, sku: str, quantity: int) -> None:
+         if quantity <= 0:
+             raise ValueError("quantity must be positive")
+diff --git a/tests/test_inventory.py b/tests/test_inventory.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_inventory.py
+@@ -0,0 +1,8 @@
++from ledger.inventory import Inventory
++
++
++def test_reserved(inventory: Inventory) -> None:
++    assert inventory.reserved("TEA") == 0
++    inventory.reserve("TEA", 3)
++    assert inventory.reserved("TEA") == 3
++    assert inventory.reserved("NONE") == 0
