@@ -135,7 +135,16 @@ class Guard:
             if self.reads >= self.read_budget:
                 self.budget_hit = True
                 call.reason = "read budget spent"
-                return {"continue_": False, "stopReason": "read budget spent"}
+                # Refuse this call and end the run: no verdict without the reads (0007).
+                return {
+                    "continue_": False,
+                    "stopReason": "read budget spent",
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "permissionDecision": "deny",
+                        "permissionDecisionReason": "read budget spent",
+                    },
+                }
             self.reads += 1
         call.allowed = True
         return {}

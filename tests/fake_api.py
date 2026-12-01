@@ -102,6 +102,7 @@ class FakeAPI:
         self.error = error
         self.usage = usage or {"input": 100, "output": 10}
         self.requests: list[Body] = []
+        self.headers: list[dict[str, str]] = []
         self._lock = threading.Lock()
         self._count = 0
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
@@ -151,6 +152,7 @@ class FakeAPI:
                 except ValueError:
                     body = {}
                 api.requests.append(body)
+                api.headers.append({k.lower(): v for k, v in self.headers.items()})
                 status, kind, data = api._respond(body)  # pyright: ignore[reportPrivateUsage]
                 self.send_response(status)
                 self.send_header("content-type", kind)

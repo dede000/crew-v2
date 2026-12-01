@@ -10,11 +10,15 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-SOURCE = (
-    "platform.claude.com/docs/en/about-claude/pricing, checked 2026-12-01: base rates; "
-    "cache writes 1.25x (5 min) and 2x (1 h); cache reads 0.05x on Opus 5.5 and "
-    "Sonnet 5.5, 0.1x otherwise; Haiku 5.5 rates x5 above a 100K-token prompt"
-)
+# Where the numbers come from, and how far they were checked (2026-12-01).
+# Base input and output rates: the model table of Anthropic's API reference
+# (cached 2026-11-03). Cache multipliers (writes 1.25x for 5 min, 2x for 1 h;
+# reads 0.05x on Opus 5.5 and Sonnet 5.5, 0.1x otherwise): a search summary of
+# platform.claude.com/docs/en/about-claude/pricing, not the page itself. Haiku
+# 5.5's cache rates and its x5 tier above a 100K-token prompt are derived, not
+# read. Sonnet 5.5's input and output rates match the bundled CLI's own cost.
+# Verify against the pricing page before the first live run.
+SOURCE = "see the comment above PRICES; unverified rows: Haiku 5.5 cache and long-prompt"
 
 
 @dataclass(frozen=True)
@@ -94,7 +98,8 @@ def recompute(
             cost.priced_at_list = False
             cost.notes.append(f"{model}: not billed at first-party list price")
         rates = price.base
-        if price.long and price.long_above and largest_prompt.get(name, 0) > price.long_above:
+        largest = max(largest_prompt.get(name, 0), largest_prompt.get(model, 0))
+        if price.long and price.long_above and largest > price.long_above:
             rates = price.long
             cost.notes.append(f"{model}: long-prompt rates applied to all its tokens (upper bound)")
         cost.usd += (

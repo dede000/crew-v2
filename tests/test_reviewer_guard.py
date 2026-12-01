@@ -111,6 +111,7 @@ def test_read_budget_stops_the_run(guard: Guard) -> None:
         assert asyncio.run(call) == {}
     final = asyncio.run(guard.pre_tool_use(_pre("Grep", {"pattern": "x"}), "4", CONTEXT))
     assert cast(dict[str, Any], final)["continue_"] is False
+    assert cast(dict[str, Any], final)["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert guard.budget_hit
     # The structured result is not a read and is never counted.
     assert asyncio.run(guard.pre_tool_use(_pre(OUTPUT_TOOL, {}), "5", CONTEXT)) == {}
