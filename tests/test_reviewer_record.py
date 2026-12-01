@@ -1,0 +1,134 @@
+import json
+from typing import Any
+
+import pytest
+from claude_agent_sdk import ResultMessage
+
+from crew_v2.reviewer.record import Outcome, RunRecord, classify_error
+from crew_v2.reviewer.review import ModelRun, settle
+
+GOOD: dict[str, Any] = {
+    "summary": "ok",
+    "done_when": {"met": "yes", "reason": "done"},
+    "findings": [],
+}
+
+
+def result(**fields: Any) -> ResultMessage:
+    base: dict[str, Any] = {
+        "subtype": "success",
+        "duration_ms": 1,
+        "duration_api_ms": 1,
+        "is_error": False,
+        "num_turns": 2,
+        "session_id": "s",
+        "total_cost_usd": 0.01,
+        "model_usage": {},
+        "structured_output": GOOD,
+    }
+    return ResultMessage(**{**base, **fields})
+
+
+def settled(run: ModelRun, budget_hit: bool = False) -> RunRecord:
+    record = RunRecord()
+    settle(record, run, budget_hit)
+    return record
+
+
+def test_pass_and_fail() -> None:
+    assert settled(ModelRun(result=result())).outcome is Outcome.PASS
+    finding = {
+        "path": "a.py",
+        "line": 1,
+        "severity": "must_fix",
+        "title": "t",
+        "body": "b",
+        "rule": None,
+    }
+    failing = settled(ModelRun(result=result(structured_output={**GOOD, "findings": [finding]})))
+    assert failing.outcome is Outcome.FAIL
+    assert failing.findings[0]["severity"] == "must_fix"
+    assert failing.conclusion == "failure"
+
+
+@pytest.mark.parametrize(
+    ("fields", "outcome", "reason"),
+    [
+        ({"subtype": "error_max_turns", "is_error": True}, Outcome.INCOMPLETE, "max_turns"),
+        ({"subtype": "error_max_budget_usd", "is_error": True}, Outcome.INCOMPLETE, "max_budget"),
+        (
+            {"subtype": "error_max_structured_output_retries", "is_error": True},
+            Outcome.INCOMPLETE,
+            "no_structured_output",
+        ),
+        ({"structured_output": None}, Outcome.INCOMPLETE, "no_structured_output"),
+        ({"structured_output": {"summary": "x"}}, Outcome.INCOMPLETE, "no_structured_output"),
+        (
+            {"is_error": True, "api_error_status": 400, "result": "Your credit balance is too low"},
+            Outcome.CANNOT_RUN,
+            "credit_low",
+        ),
+        (
+            {"is_error": True, "api_error_status": 500, "result": "API Error: 500"},
+            Outcome.CANNOT_RUN,
+            "api_error",
+        ),
+        ({"subtype": "error_during_execution", "is_error": True}, Outcome.CRASHED, None),
+    ],
+)
+def test_no_verdict_without_valid_output(
+    fields: dict[str, Any], outcome: Outcome, reason: str | None
+) -> None:
+    record = settled(ModelRun(result=result(**fields)))
+    assert record.outcome is outcome
+    if reason:
+        assert record.reason == reason
+    assert record.conclusion == "failure"
+
+
+def test_budget_hit_wins_over_a_result() -> None:
+    record = settled(ModelRun(result=result()), budget_hit=True)
+    assert (record.outcome, record.reason) == (Outcome.INCOMPLETE, "read_budget")
+
+
+def test_no_result_is_a_crash_with_unknown_cost() -> None:
+    record = settled(ModelRun(error="ProcessError: boom"))
+    assert record.outcome is Outcome.CRASHED
+    assert record.cost_usd is None
+    assert record.cost_notes
+
+
+def test_cost_is_recomputed_next_to_the_sdk_figure() -> None:
+    usage = {
+        "claude-sonnet-5-5": {
+            "inputTokens": 600,
+            "outputTokens": 60,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0,
+            "provider": "firstParty",
+            "costBasis": "list",
+        }
+    }
+    record = settled(ModelRun(result=result(model_usage=usage, total_cost_usd=0.0018)))
+    assert record.cost_usd == pytest.approx(0.0018)
+    assert record.cost_sdk_usd == pytest.approx(0.0018)
+    assert record.priced_at_list
+
+
+@pytest.mark.parametrize(
+    ("text", "kind"),
+    [
+        ("Your credit balance is too low to access the Anthropic API.", "credit_low"),
+        ("You have reached your specified workspace API usage limits.", "workspace_limit"),
+        ('{"type": "enforced_spend_limit_reached"}', "spend_limit"),
+        ("Overloaded", "api_error"),
+    ],
+)
+def test_budget_errors(text: str, kind: str) -> None:
+    assert classify_error(text) == kind
+
+
+def test_record_is_json() -> None:
+    data = json.loads(RunRecord(outcome=Outcome.PASS).to_json())
+    assert data["outcome"] == "pass"
+    assert data["record_version"] == 1

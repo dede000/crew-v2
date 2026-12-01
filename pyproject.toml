@@ -9,6 +9,9 @@ dependencies = [
     "claude-agent-sdk>=0.2.177",
 ]
 
+[project.scripts]
+crew-v2 = "crew_v2.cli:main"
+
 [dependency-groups]
 dev = [
     "pyright>=1.1.414",
@@ -30,9 +33,10 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 [tool.pyright]
 include = ["src", "scripts", "tests"]
 typeCheckingMode = "strict"
-extraPaths = ["scripts"]
+extraPaths = ["scripts", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["scripts"]
 addopts = "-ra --strict-markers"
+markers = ["cli: runs the bundled Claude Code CLI against a loopback fake API (no network, no key)"]
