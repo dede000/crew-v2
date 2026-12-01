@@ -2,7 +2,7 @@
 
 A service built on the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python) that works beside an AI coding crew. Its first job is an independent code reviewer whose verdict GitHub requires before `main` moves. A groomer and an on-call agent may follow.
 
-**Status:** milestone 1a, step 2: the reviewer core runs end to end against a local fake of the API. It has not reviewed a real pull request yet, and nothing posts a verdict. The plan and its reasons are in [`docs/decisions/`](docs/decisions/README.md); [0012](docs/decisions/0012-milestone-1-the-reviewer.md) has the build order.
+**Status:** milestone 1a, step 2: the reviewer core and the public eval set run end to end against a local fake of the API. No live review or eval sweep has run yet, and nothing posts a verdict. The plan and its reasons are in [`docs/decisions/`](docs/decisions/README.md); [0012](docs/decisions/0012-milestone-1-the-reviewer.md) has the build order.
 
 ## Who wrote what
 
@@ -34,6 +34,16 @@ ANTHROPIC_API_KEY=... uv run crew-v2 review --base main --head HEAD --issue-file
 ```
 
 The tests run the bundled Claude Code CLI against a scripted fake of the API on 127.0.0.1, so they need no key and no network. `tests/test_reviewer_isolation.py` checks the isolation. It plants hooks, an `env` redirect, an MCP server, a symlink and a CLAUDE.md canary on a branch, and checks that none of them takes effect.
+
+## The public eval set
+
+[`evals/public/`](evals/public/README.md) holds 25 small changes to a synthetic Python project: 20 seed one bug each and 5 are clean ([0010](docs/decisions/0010-two-eval-sets.md), [0015](docs/decisions/0015-the-public-eval-set-as-built.md)). `crew-v2 eval run` reviews each change, has a judge model decide whether the seeded bug was found, and reports the following, each with its interval and case count:
+- the catch rate;
+- clean changes failed;
+- false alarms per clean review;
+- cost per review.
+
+Without `--live` it spends nothing: it prints the worst-case cost, or runs offline with `--fake`.
 
 ## Privacy check
 

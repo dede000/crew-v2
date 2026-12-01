@@ -22,3 +22,4 @@ These decisions were made by the project's owner in a design interview on 1 Dece
 | [0012](0012-milestone-1-the-reviewer.md) | Milestone 1: the reviewer |
 | [0013](0013-privacy-local-gates-prevent-ci-detects.md) | Privacy: local gates prevent, CI detects |
 | [0014](0014-the-reviewer-core-as-built.md) | The reviewer core as built |
+| [0015](0015-the-public-eval-set-as-built.md) | The public eval set as built |
