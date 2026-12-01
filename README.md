@@ -2,7 +2,7 @@
 
 A service built on the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python) that works beside an AI coding crew. Its first job is an independent code reviewer whose verdict GitHub requires before `main` moves. A groomer and an on-call agent may follow.
 
-**Status:** milestone 1a, step 1: the repository skeleton, CI and the privacy check. Nothing reviews anything yet. The plan and its reasons are in [`docs/decisions/`](docs/decisions/README.md); [0012](docs/decisions/0012-milestone-1-the-reviewer.md) has the build order.
+**Status:** milestone 1a, step 2: the reviewer core runs end to end against a local fake of the API. It has not reviewed a real pull request yet, and nothing posts a verdict. The plan and its reasons are in [`docs/decisions/`](docs/decisions/README.md); [0012](docs/decisions/0012-milestone-1-the-reviewer.md) has the build order.
 
 ## Who wrote what
 
@@ -19,6 +19,21 @@ uv run ruff check && uv run ruff format --check
 uv run pyright
 uv run pytest
 ```
+
+## The reviewer core
+
+`src/crew_v2/reviewer/` reviews the change `base...head` of a git repository and writes a run record ([0007](docs/decisions/0007-the-reviewer-reads-and-reports-nothing-else.md), [0014](docs/decisions/0014-the-reviewer-core-as-built.md)). The steps run in this order:
+1. **Config.** It reads `.crew-v2/reviewer.toml` from the base commit.
+2. **Gates, without a model.** A change that touches a protected path fails as "owner push required". One that is too large is "incomplete".
+3. **Checkout.** It writes the head commit's files, without `.git` and symlinks, into a temporary directory.
+4. **Model.** It runs the model through the Agent SDK with Read, Grep and Glob on that directory, plus a tool that returns the linked issue. None of the branch's own settings, hooks or MCP servers load.
+5. **Verdict.** The model returns findings; code checks them and fails the run on any must-fix finding.
+
+```sh
+ANTHROPIC_API_KEY=... uv run crew-v2 review --base main --head HEAD --issue-file issue.md --record run.json
+```
+
+The tests run the bundled Claude Code CLI against a scripted fake of the API on 127.0.0.1, so they need no key and no network. `tests/test_reviewer_isolation.py` checks the isolation. It plants hooks, an `env` redirect, an MCP server, a symlink and a CLAUDE.md canary on a branch, and checks that none of them takes effect.
 
 ## Privacy check
 
