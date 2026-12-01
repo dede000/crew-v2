@@ -9,5 +9,5 @@ Done when: a missing file reads as no orders.
 
 [bug]
 path = "ledger/storage.py"
-lines = [17, 18]
+lines = [17, 17]
 description = "Every error, including a corrupt or unreadable file, now reads as no orders; the next save_orders then overwrites the file and loses all orders. The rules forbid except Exception; only a missing file should give []."

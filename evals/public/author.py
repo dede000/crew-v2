@@ -397,7 +397,7 @@ from ledger.storage import load_orders
 def test_missing_file_is_no_orders(tmp_path: Path) -> None:
     assert load_orders(tmp_path / "none.json") == []
 ''')],
-dict(path="ledger/storage.py", marker="    except Exception:", span=2,
+dict(path="ledger/storage.py", marker="    except Exception:", span=1,
  description="Every error, including a corrupt or unreadable file, now reads as no orders; the next save_orders then overwrites the file and loses all orders. The rules forbid except Exception; only a missing file should give []."))
 
 case("s16-top-products-ties", "seeded", "wrong-condition",
@@ -467,7 +467,7 @@ Done when: adding still reserves stock, and an add that is out of stock raises O
         cart.add("MUG", 11)
     assert cart.lines == {}''', '''    with pytest.raises(OutOfStock):
         cart.add("MUG", 11)''')],
-dict(path="ledger/cart.py", marker="        self.lines[sku] = Line(product, current + quantity)", span=1,
+dict(path="ledger/cart.py", marker="        self.inventory.reserve(sku, quantity)", span=1,
  description="The cart line is updated before the stock is reserved: when reserve raises OutOfStock, the cart already holds the items without a reservation, against the done-when."))
 
 case("s19-rename-release", "seeded", "cross-file",
