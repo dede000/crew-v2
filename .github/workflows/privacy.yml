@@ -1,0 +1,45 @@
+name: Privacy
+
+# Scans commit identities, messages, trailers and content, and the pull request's
+# title, body and branch name. Findings name the place and the rule, never the text.
+# Fork pull requests get no secrets, so they are checked by the generic rules only.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  privacy:
+    name: privacy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - name: Pull request commits and text
+        if: github.event_name == 'pull_request'
+        env:
+          PRIVACY_TERMS: ${{ secrets.PRIVACY_TERMS }}
+          REQUIRE_TERMS: ${{ github.event.pull_request.head.repo.full_name == github.repository && '--require-terms' || '' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          uv run --no-project python scripts/privacy_check.py $REQUIRE_TERMS range "$BASE_SHA..$HEAD_SHA"
+          uv run --no-project python scripts/privacy_check.py $REQUIRE_TERMS text PR_TITLE PR_BODY PR_BRANCH
+      - name: Full history
+        if: github.event_name == 'push'
+        env:
+          PRIVACY_TERMS: ${{ secrets.PRIVACY_TERMS }}
+        run: uv run --no-project python scripts/privacy_check.py --require-terms history
