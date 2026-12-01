@@ -1,0 +1,22 @@
+# Decision records
+
+Each file records one decision: the context, what was decided, the alternatives rejected and the consequences. A reversal is a new record that names the one it replaces; an old record is not rewritten. Before publication, on 1 December 2026, the records were amended in place after a design audit, and each amended record says so.
+
+These decisions were made by the project's owner in a design interview on 1 December 2026. The records were drafted by an AI session (Claude Code) from the owner's answers.
+
+"The consumer" is a repository the service works for. The first consumer is private, and nothing from it is stored here.
+
+| # | Decision |
+|---|---|
+| [0001](0001-an-sdk-service-beside-the-existing-pipeline.md) | An SDK service beside the existing pipeline |
+| [0002](0002-smallest-real-version-of-an-established-practice.md) | The smallest real version of an established practice |
+| [0003](0003-python-and-the-claude-agent-sdk.md) | Python and the Claude Agent SDK |
+| [0004](0004-the-reviewer-runs-as-a-hosted-ci-job.md) | The reviewer runs as a hosted CI job |
+| [0005](0005-pull-request-for-review-fast-forward-for-merge.md) | Pull request for review, fast-forward for merge |
+| [0006](0006-the-reviewer-has-its-own-identity.md) | The reviewer has its own identity |
+| [0007](0007-the-reviewer-reads-and-reports-nothing-else.md) | The reviewer reads and reports, nothing else |
+| [0008](0008-shadow-first-then-required.md) | Shadow first, then required |
+| [0009](0009-two-budgets-hard-stops-and-run-records.md) | Two budgets, hard stops and run records |
+| [0010](0010-two-eval-sets.md) | Two eval sets |
+| [0011](0011-public-from-the-first-commit.md) | Public from the first commit |
+| [0012](0012-milestone-1-the-reviewer.md) | Milestone 1: the reviewer |
