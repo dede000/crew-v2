@@ -10,15 +10,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-# Where the numbers come from, and how far they were checked (2026-12-01).
-# Base input and output rates: the model table of Anthropic's API reference
-# (cached 2026-11-03). Cache multipliers (writes 1.25x for 5 min, 2x for 1 h;
-# reads 0.05x on Opus 5.5 and Sonnet 5.5, 0.1x otherwise): a search summary of
-# platform.claude.com/docs/en/about-claude/pricing, not the page itself. Haiku
-# 5.5's cache rates and its x5 tier above a 100K-token prompt are derived, not
-# read. Sonnet 5.5's input and output rates match the bundled CLI's own cost.
-# Verify against the pricing page before the first live run.
-SOURCE = "see the comment above PRICES; unverified rows: Haiku 5.5 cache and long-prompt"
+# Every rate below was read from the model pricing table at
+# platform.claude.com/docs/en/about-claude/pricing on 2026-12-01, including
+# both Haiku 5.5 rows (prompts up to and over 100,000 tokens). Sonnet 5.5's
+# input and output rates also match the bundled CLI's own cost figure.
+# Re-read the page when a model is added or the table is older than a month.
+SOURCE = "platform.claude.com/docs/en/about-claude/pricing, model pricing table, read 2026-12-01"
 
 
 @dataclass(frozen=True)

@@ -63,7 +63,7 @@
 
 ## Consequences
 - Raising the SDK pin reruns the isolation test in CI.
-- The price table's Haiku 5.5 cache and long-prompt rates are derived from the published multipliers, not read from the pricing page; they are checked before the first live run.
+- The price table was read from the pricing page on 1 December 2026. It is dated in the code and is re-read when a model is added.
 - The guard refuses input keys it does not know. A CLI release that adds one makes the reviewer fail visibly until the list grows.
 - The fake API speaks only the streaming subset the CLI uses. A protocol change shows up as a failing test, not a silent pass.
 - Not built yet: the GitHub issue fetcher, the posting job and a live run. The first live run waits for the owner.
