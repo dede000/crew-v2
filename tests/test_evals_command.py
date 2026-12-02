@@ -65,3 +65,29 @@ def test_unknown_cases_are_refused(tmp_path: Path, capsys: pytest.CaptureFixture
     args = ["eval", "run", "--set", str(PUBLIC), "--out", str(tmp_path), "--cases", "nope"]
     assert main(args) == 2
     assert "unknown case" in capsys.readouterr().out
+
+
+def test_a_sweep_too_small_for_one_review_still_writes_its_report(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def key(service: str) -> str:
+        return "sk-test-unused"
+
+    monkeypatch.setattr(command, "keychain_key", key)
+    args = ["eval", "run", "--set", str(PUBLIC), "--out", str(tmp_path), "--live"]
+    assert main([*args, "--max-sweep-usd", "1"]) == 1  # one review may cost $2.00: none starts
+    assert "stopped: sweep budget" in capsys.readouterr().out
+    assert (tmp_path / "claude-sonnet-5-5" / "report.md").is_file()
+
+
+def test_compare_pairs_two_fake_sweeps(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    cases = "s01-page-count,s02-coupon-last-day,c01-catalog-remove"
+    for run in ("one", "two"):
+        args = ["eval", "run", "--set", str(PUBLIC), "--out", str(tmp_path / run), "--fake"]
+        assert main([*args, "--cases", cases]) == 0
+    capsys.readouterr()
+    one, two = str(tmp_path / "one" / "fake"), str(tmp_path / "two" / "fake")
+    assert main(["eval", "compare", one, two]) == 0
+    text = capsys.readouterr().out
+    assert "Seeded cases judged in both: 2." in text and "p = 1.000" in text
+    assert main(["eval", "compare", one, str(tmp_path / "nope")]) == 2

@@ -77,6 +77,7 @@ def test_the_report_counts_only_what_it_should(tmp_path: Path) -> None:
     report = build_report(tmp_path)
     assert (report.catch.k, report.catch.n) == (2, 3)
     assert (report.catch_must_fix.k, report.catch_must_fix.n) == (1, 3)
+    assert (report.catch_strict.k, report.catch_strict.n) == (2, 4)  # the capped s4 is a miss
     assert (report.clean_failed.k, report.clean_failed.n) == (1, 2)
     assert report.false_alarms.value == 0.5
     assert report.extra_alarms.values == (0.0, 0.0, 2.0)

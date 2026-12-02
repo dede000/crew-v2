@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from crew_v2.evals.cases import CaseError, load_set
+from crew_v2.evals.compare import compare, render_comparison
 from crew_v2.evals.fakes import fake_reviewer
 from crew_v2.evals.judge import DEFAULT_JUDGE_MODEL, JUDGE_BUDGET_USD, LineJudge, ModelJudge
 from crew_v2.evals.report import build_report, render
@@ -60,11 +61,16 @@ def add_parser(commands: Any) -> None:
     mode.add_argument("--fake", action="store_true", help="offline: fake reviewer and judge")
     report = sub.add_parser("report", help="print the report for each model in a directory")
     report.add_argument("--out", type=Path, required=True)
+    compare = sub.add_parser("compare", help="compare two sweeps case by case (paired)")
+    compare.add_argument("a", type=Path, help="one model's results: <out>/<model>")
+    compare.add_argument("b", type=Path, help="another model's, or another run's")
 
 
 def main(args: argparse.Namespace) -> int:
     if args.eval_command == "report":
         return _report(args.out)
+    if args.eval_command == "compare":
+        return _compare(args.a, args.b)
     try:
         eval_set = load_set(args.set_path)
         cases = eval_set.select([c for c in args.cases.split(",") if c])
@@ -112,9 +118,19 @@ def main(args: argparse.Namespace) -> int:
     if result.stopped:
         print(f"stopped: {result.stopped}")
     text = render(build_report(sweep.out))
+    sweep.out.mkdir(parents=True, exist_ok=True)  # a sweep that ran nothing has no folder yet
     (sweep.out / "report.md").write_text(text, encoding="utf-8")
     print(text)
     return 1 if result.stopped else 0
+
+
+def _compare(a: Path, b: Path) -> int:
+    missing = [str(p) for p in (a, b) if not (p / "judgements").is_dir()]
+    if missing:
+        print(f"crew-v2 eval: no judgements under {', '.join(missing)}")
+        return 2
+    print(render_comparison(compare(a, b)))
+    return 0
 
 
 def _report(out: Path) -> int:

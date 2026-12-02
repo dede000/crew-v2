@@ -85,6 +85,7 @@ class Report:
     cases: int
     catch: Rate
     catch_must_fix: Rate
+    catch_strict: Rate  # unfinished seeded runs counted as misses
     clean_failed: Rate
     false_alarms: Mean
     extra_alarms: Mean
@@ -128,6 +129,10 @@ def build_report(out: Path) -> Report:
         cases=len(records),
         catch=Rate(sum(1 for j in judged if j["caught"]), len(judged)),
         catch_must_fix=Rate(sum(1 for j in judged if j["caught_must_fix"]), len(judged)),
+        catch_strict=Rate(
+            sum(1 for j in judged if j["caught"]),
+            len(judged) + sum(1 for j in judgements.values() if j["kind"] == "seeded" and not j["finished"]),
+        ),
         clean_failed=Rate(sum(1 for j in clean if j["outcome"] == "fail"), len(clean)),
         false_alarms=Mean(tuple(float(j["unmatched_alarms"]) for j in clean)),
         extra_alarms=Mean(tuple(float(j["unmatched_alarms"]) for j in judged)),
@@ -153,6 +158,7 @@ def render(report: Report) -> str:
         "|---|---|",
         f"| Catch rate, any severity (finished seeded cases) | {report.catch} |",
         f"| Catch rate, must-fix only (would block) | {report.catch_must_fix} |",
+        f"| Catch rate, unfinished runs counted as misses | {report.catch_strict} |",
         f"| Clean changes failed | {report.clean_failed} |",
         f"| False alarms per clean review (must-fix and should-fix) | {report.false_alarms} |",
         f"| Other alarms per seeded review (findings not on the seeded bug) | {report.extra_alarms} |",
