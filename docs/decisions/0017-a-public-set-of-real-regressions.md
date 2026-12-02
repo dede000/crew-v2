@@ -12,22 +12,24 @@ Real bugs are the next attempt, and they may fail too:
 - **Ready-made sets measure something else.** SWRBench (MIT) labels what human reviewers flagged before merge. Only 278 of its 1,000 pull requests carry a functional issue. Its clean pull requests are only unflagged, and none has a test that proves its bug.
 
 ## Decision
-**A third public set, `evals/real/`, of regressions that got past review in public Python projects, fixed after the models' training cutoff.** The first two sets stay as floors.
+**A third public set, `evals/real/`, of regressions that got past review in public Python projects, made and fixed after the models' training cutoff.** The first two sets stay as floors.
+
+**The cutoff line is 1 August 2026.** Haiku 5.5, Sonnet 5.5 and Opus 5.5 each state a training data cutoff of June 2026, and the line leaves a month's margin. Both pull requests of a seeded case are merged on or after it.
 
 **A seeded case is a pair of merged pull requests in one project:**
 - **the change**, which introduced the bug;
-- **the fix**, merged on or after 1 July 2026, which names the change as the cause (for example "regression from #N", or a bisect) and adds a test.
+- **the fix**, merged later, which names the change as the cause (for example "regression from #N", or a bisect) and adds a test.
 
 The reviewer sees the change, at its own merge commit against its own base, with the change's own description as the issue. It never sees the fix.
 
-**The fix's test is the witness.** It must fail on the change's merge commit and pass once the fix's code is applied there. Before any sweep, a case is dropped if:
+**The fix's test is the witness.** It must fail on the change's merge commit and pass once the fix's code is applied there. It must also pass on the change's base commit, unless it tests code the change adds; that proves the change introduced the bug. Before any sweep, a case is dropped if:
 - the fix does not apply to the change's merge commit;
-- the witness does not behave as above;
+- the witness does not behave as above, on all three commits;
 - the change is outside 20 to 600 diff lines after the reviewer's exclusions.
 
 Those drops depend only on the case, never on a model's result.
 
-**Clean cases have no known defect.** They are merged pull requests from the same projects, of the same size, merged from July to September 2026. Nothing later may fix or revert them, as far as each project's history shows by the time the set is built. They are reported as "no known defect", not proven clean, and every alarm on them is read by hand before it is called false.
+**Clean cases have no known defect.** They are merged pull requests from the same projects, of the same size, merged in August and September 2026. Nothing later may fix or revert them, as far as each project's history shows by the time the set is built. They are reported as "no known defect", not proven clean, and every alarm on them is read by hand before it is called false.
 
 **Projects: a broad mix.** Each must be pure Python with light dependencies, well tested, active, and under a permissive licence:
 - pytest, tox, pip, black and mypy (MIT);
@@ -37,19 +39,31 @@ Those drops depend only on the case, never on a model's result.
 
 At most five seeded cases come from one project, and at most two in the probe. Each case names its project, licence and both pull requests.
 
-**Memory is measured, not assumed away.** The full set adds five seeded cases whose fix was merged before 2026. They are reported apart and not counted in the catch rate. A model that does much better on them than on the post-cutoff cases is recalling, not reviewing.
+**Memory is measured, not assumed away.** The full set adds five seeded cases whose change and fix were both merged before 2026. They are reported apart and not counted in the catch rate. A model that does much better on them than on the post-cutoff cases is recalling, not reviewing.
 
 **The issue text** is the change's title and description, with handles, names, e-mail addresses and links removed. Nothing in it may come from the fix. The bug description the judge grades against is written by hand from the fix.
 
-**Records are published in full,** including the code they quote, with each project's name, licence and links. The trees are fetched from the projects at run time and pinned by commit, and none of their code is copied into this repository. The materialised repository is committed under the eval identity, so no upstream author or e-mail address reaches a record.
+**Records are published in full,** including the code they quote, with each project's name, licence and links. The trees are fetched from the projects at run time and pinned by commit, and none of their code is copied into this repository. The materialised repository is committed under the eval identity, so no upstream commit author or e-mail address reaches a record.
 
-**Selection is frozen before the probe.** The candidate list is committed first: every fix merged since 1 July 2026 in the projects above that a search for regression wording finds. Cases are taken from it in order of fix date, subject to the per-project limits and the drops above, and no case is chosen, kept or dropped because of a sweep.
+Upstream code can still carry what the privacy check refuses (0013): an author's e-mail address in a header, a private address in a test. Records pass `privacy_check.py` before they are committed, like every file. A record that fails has the matched text replaced by `[removed]`, and the results note lists which records were changed and by which rule. A sample of six candidate diffs (49 KB) passed the check unchanged.
 
-**The probe comes first:** 10 seeded cases and 5 with no known defect. Haiku 5.5 runs twice and Opus 5.5 once, each review capped at $1, the probe at $13 in all. The full set is built only if both hold:
-1. Haiku 5.5 and Opus 5.5 differ on at least 3 seeded cases, all one way;
-2. Haiku's two runs differ on fewer seeded cases than Haiku and Opus do.
+**Selection is frozen before the probe.** The candidate list is committed first. It holds every merged pull request in the projects above, merged since the cutoff line, that a search for regression wording finds ("regression", "introduced in", "caused by", "broke", "bisect"), and every pull request it names. A pair is accepted when all of these hold, and each rejected row in the list carries the rule it failed:
+1. the fix's own title or description names the change as the cause of the bug it fixes;
+2. the change was merged before the fix, and both on or after the cutoff line;
+3. the two share at least one changed source file;
+4. the fix adds or changes a test;
+5. the fix is not a backport, a dependency update, a performance fix, a test-only change or a fix for one platform or Python version only.
 
-If the probe misses this, it is published with what it shows and the set stops at the probe.
+Accepted pairs are taken oldest fix first, subject to the per-project limits and the drops above. No case is chosen, kept or dropped because of a sweep.
+
+**A smoke review comes first:** one seeded case on Haiku 5.5, a few cents, to measure cost, turns and reads on a real change before the probe's estimate is trusted. The reviewer's caps for the set (turns, reads, diff lines) are set from it and frozen before the probe.
+
+**Then the probe:** 10 seeded cases and 5 with no known defect. Haiku 5.5 runs twice and Opus 5.5 once, each review capped at $1, the probe at $13 in all. Unfinished runs count as misses (0016). The full set is built only if all three hold:
+1. Opus 5.5 catches at least 3 seeded cases that Haiku 5.5's first run misses, and Haiku catches none that Opus misses;
+2. Haiku's two runs differ on fewer seeded cases than Haiku's first run and Opus do;
+3. no more than 2 of the seeded cases behind the difference in 1 are unfinished runs of Haiku. A gap made of caps is a gap in budget, not in review.
+
+This is a go/no-go gate for spending on the full set, not evidence that one model reviews better: three discordant cases give p = 0.25. If the probe misses it, the probe is published with what it shows and the set stops there.
 
 **The full set** is 30 seeded cases and 20 with no known defect, plus the five memory cases. 0016's rule for "separates models" applies to it unchanged.
 
