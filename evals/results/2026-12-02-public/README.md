@@ -26,7 +26,7 @@ No run was capped or retried, and the guard denied no tool call.
 ## What it shows, and what it does not
 
 - **The set is too easy to rank models.** Every bug was caught as must-fix. The changes are 3 to 33 lines with one bug each, and the reviewer opened a file in only 9 of 25 runs. A perfect score here says the reviewer finds small, local bugs; it cannot tell two models or two prompts apart. Harder cases (larger changes, bugs that only show beyond the diff) are needed for that.
-- **Reviewers report one bug more than once.** 13 of 20 seeded reviews described the bug in two or three findings, usually the code and the test that stopped guarding it. The judge counts all of them as the catch (0015).
+- **Reviewers report one bug more than once.** 12 of 20 seeded reviews described the bug in two or three findings, usually the code and the test that stopped guarding it. The judge counts all of them as the catch (0015).
 - **The four other alarms** on seeded cases are should-fix requests for a missing test. Nobody has checked whether they are fair, so they are not counted as false alarms.
 - **The hand-check sample** (nine judgements, listed in the report) was read after the sweep by the AI session that ran it, and each one matches the seeded bug. The owner has not checked them yet.
 - **Five clean cases** say little about false alarms; the interval shows it.
