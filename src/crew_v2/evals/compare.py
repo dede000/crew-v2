@@ -5,6 +5,10 @@ comparison that can tell two reviewers apart is paired: the cases one caught
 and the other missed. An unfinished run counts as a miss here, so a model that
 gives up does not look better for it. The same code compares two runs of one
 model, which measures run-to-run noise.
+
+A catch can be counted at a minimum severity: at "should_fix", a note that
+only hints at the bug does not count, at "must_fix" only a finding that would
+block the merge does (0017).
 """
 
 from __future__ import annotations
@@ -13,19 +17,37 @@ import math
 import random
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from crew_v2.evals.run import read_json
 
 
-def caught_strictly(judgement: dict[str, Any]) -> bool | None:
-    """True or False for a seeded case; an unfinished run is a miss; None if unjudged."""
+SEVERITIES = ("note", "should_fix", "must_fix")
+LEVELS = ("any", "should_fix", "must_fix")
+
+
+def caught_strictly(
+    judgement: dict[str, Any], record: dict[str, Any] | None = None, at: str = "any"
+) -> bool | None:
+    """True or False for a seeded case; an unfinished run is a miss; None if unjudged.
+
+    At "should_fix" or "must_fix", a catch needs a matched finding of that
+    severity or above; the findings are read from the run record.
+    """
     if judgement.get("kind") != "seeded":
         return None
     if not judgement.get("finished"):
         return False
     caught = judgement.get("caught")
-    return None if caught is None else bool(caught)
+    if caught is None:
+        return None
+    if not caught or at == "any":
+        return bool(caught)
+    findings = cast(list[dict[str, Any]], (record or {}).get("findings") or [])
+    matched = cast(list[int], judgement.get("matched_indices") or [])
+    floor = SEVERITIES.index(at)
+    severities = [str(findings[i].get("severity", "note")) for i in matched if 0 <= i < len(findings)]
+    return any(SEVERITIES.index(s) >= floor for s in severities if s in SEVERITIES)
 
 
 def exact_mcnemar(only_a: int, only_b: int) -> float:
@@ -67,14 +89,22 @@ class Comparison:
     clean_failed_only_a: list[str]
     clean_failed_only_b: list[str]
     missing: list[str]  # cases judged in one sweep only
+    at: str = "any"  # the minimum severity a catch is counted at
 
 
 def _judgements(out: Path) -> dict[str, dict[str, Any]]:
     return {p.stem: read_json(p) for p in sorted((out / "judgements").glob("*.json"))}
 
 
-def compare(a: Path, b: Path) -> Comparison:
+def _record(out: Path, case: str) -> dict[str, Any] | None:
+    path = out / "records" / f"{case}.json"
+    return read_json(path) if path.exists() else None
+
+
+def compare(a: Path, b: Path, at: str = "any") -> Comparison:
     """a and b are one model's directories: <out>/<model>."""
+    if at not in LEVELS:
+        raise ValueError(f"at must be one of {LEVELS}")
     ja, jb = _judgements(a), _judgements(b)
     pairs: list[tuple[bool, bool]] = []
     only_a: list[str] = []
@@ -92,7 +122,8 @@ def compare(a: Path, b: Path) -> Comparison:
             if fb and not fa:
                 clean_b.append(case)
             continue
-        ca, cb = caught_strictly(x), caught_strictly(y)
+        ca = caught_strictly(x, _record(a, case), at)
+        cb = caught_strictly(y, _record(b, case), at)
         if ca is None or cb is None:
             missing.append(case)
             continue
@@ -116,6 +147,7 @@ def compare(a: Path, b: Path) -> Comparison:
         clean_failed_only_a=clean_a,
         clean_failed_only_b=clean_b,
         missing=sorted(missing),
+        at=at,
     )
 
 
@@ -124,7 +156,8 @@ def render_comparison(c: Comparison) -> str:
     lines = [
         f"# Paired comparison: {Path(c.a).name} (a) and {Path(c.b).name} (b)",
         "",
-        f"Seeded cases judged in both: {c.cases}. Unfinished runs count as misses.",
+        f"Seeded cases judged in both: {c.cases}. Unfinished runs count as misses. "
+        f"Catches counted at: {'any severity' if c.at == 'any' else c.at.replace('_', '-') + ' or above'}.",
         "",
         "| | |",
         "|---|---|",

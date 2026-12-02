@@ -83,3 +83,14 @@ def test_compare_counts_discordant_cases(tmp_path: Path) -> None:
     assert c.missing == ["s4", "s9"]
     text = render_comparison(c)
     assert "| Caught by a only | 1: s2 |" in text and "p = 1.000" in text
+
+
+def test_a_catch_can_be_counted_at_a_minimum_severity() -> None:
+    judged = {"kind": "seeded", "finished": True, "caught": True, "matched_indices": [1]}
+    record = {"findings": [{"severity": "must_fix"}, {"severity": "note"}]}
+    assert caught_strictly(judged, record, "any") is True
+    assert caught_strictly(judged, record, "should_fix") is False
+    record["findings"][1]["severity"] = "should_fix"
+    assert caught_strictly(judged, record, "should_fix") is True
+    assert caught_strictly(judged, record, "must_fix") is False
+    assert caught_strictly({**judged, "caught": False}, record, "should_fix") is False

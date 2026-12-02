@@ -64,13 +64,19 @@ def add_parser(commands: Any) -> None:
     compare = sub.add_parser("compare", help="compare two sweeps case by case (paired)")
     compare.add_argument("a", type=Path, help="one model's results: <out>/<model>")
     compare.add_argument("b", type=Path, help="another model's, or another run's")
+    compare.add_argument(
+        "--at",
+        choices=("any", "should-fix", "must-fix"),
+        default="any",
+        help="the minimum severity a catch is counted at (default: any)",
+    )
 
 
 def main(args: argparse.Namespace) -> int:
     if args.eval_command == "report":
         return _report(args.out)
     if args.eval_command == "compare":
-        return _compare(args.a, args.b)
+        return _compare(args.a, args.b, args.at.replace("-", "_"))
     try:
         eval_set = load_set(args.set_path)
         cases = eval_set.select([c for c in args.cases.split(",") if c])
@@ -124,12 +130,12 @@ def main(args: argparse.Namespace) -> int:
     return 1 if result.stopped else 0
 
 
-def _compare(a: Path, b: Path) -> int:
+def _compare(a: Path, b: Path, at: str = "any") -> int:
     missing = [str(p) for p in (a, b) if not (p / "judgements").is_dir()]
     if missing:
         print(f"crew-v2 eval: no judgements under {', '.join(missing)}")
         return 2
-    print(render_comparison(compare(a, b)))
+    print(render_comparison(compare(a, b, at)))
     return 0
 
 

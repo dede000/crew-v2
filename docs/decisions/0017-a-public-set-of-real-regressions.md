@@ -1,6 +1,6 @@
 # 0017 A public set of real regressions
 
-- Status: decided up to the smoke review; the probe's terms are proposed (see Open before the probe)
+- Status: decided
 - Date: 2026-12-02
 
 ## Context
@@ -63,7 +63,7 @@ Accepted pairs are taken oldest fix first, subject to the per-project limits and
 **A smoke review comes first:** one seeded case on Haiku 5.5, a few cents, to measure cost, turns and reads on a real change before the probe's estimate is trusted. The reviewer's caps for the set (turns, reads, diff lines) are set from it and frozen before the probe.
 
 **Then the probe:** 10 seeded cases and 5 with no known defect. Haiku 5.5 runs twice and Opus 5.5 once, each review capped at $1, the probe at $13 in all. Unfinished runs count as misses (0016). The full set is built only if all three hold:
-1. Opus 5.5 catches at least 3 seeded cases that Haiku 5.5's first run misses, and Haiku catches none that Opus misses;
+1. Opus 5.5 catches at least 3 seeded cases that Haiku 5.5's first run misses, and Haiku catches none that Opus misses, a catch counting at should-fix or must-fix;
 2. Haiku's two runs differ on fewer seeded cases than Haiku's first run and Opus do;
 3. no more than 2 of the seeded cases behind the difference in 1 are unfinished runs of Haiku. A gap made of caps is a gap in budget, not in review.
 
@@ -103,11 +103,10 @@ Choices made while building, none of which looks at a model's result:
 
 **Revised cost.** At about $0.005 a review on Haiku, and Opus at forty times Haiku's price per token, the probe (13 cases, Haiku twice and Opus once, judged) is about $2 to $6. Its $13 cap stands.
 
-## Open before the probe
-The owner decides these before the probe is swept:
-1. **The probe has 7 seeded cases, not 10.** The frozen list holds only seven that pass every step. Proposed: run the probe at 7 and keep the gate as written (Opus catches at least 3 that Haiku misses, none the other way). A full set of 30 needs a wider search, such as fixes that name their cause through a linked issue, by its own amendment after the probe.
-2. **Which catch counts for the gate.** `eval compare` pairs on the judge's catch at any severity, so a note that only hints at the bug counts. Proposed: the gate counts a catch only at should-fix or must-fix, and the report shows both.
-3. **`mypy-22203` is a change that broke the project's own tests,** as its fix says. Rule 5 does not exclude it, and a reviewer could catch it, so it stays unless the owner says otherwise.
+## Decided before the probe (the owner, 2 December 2026)
+1. **The probe runs at 7 seeded cases**, which is all the frozen list holds, with the gate as written. A full set of 30 needs a wider search, by its own amendment after the probe.
+2. **The gate counts a catch only at should-fix or must-fix.** A note that only hints at the bug does not count. `crew-v2 eval compare --at should-fix` pairs on that, and the results show the any-severity comparison beside it.
+3. **`mypy-22203` stays.** Its change broke the project's own tests, no rule excludes it, and a reviewer could catch it.
 
 ## Alternatives
 - **SWRBench's functional subset.** Ready-made and MIT-licensed, but old, caught by human reviewers, and without witnesses.
