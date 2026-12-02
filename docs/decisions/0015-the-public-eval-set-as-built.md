@@ -17,7 +17,7 @@
 - every head passes its tests;
 - no issue or patch names the answer.
 
-**A catch** is decided by a judge model; a finding near the bug's lines is only a hint. The judge is Opus 5.5 for now. When Opus 5.5 is itself a reviewer in a sweep, it grades its own findings, and the hand-checked sample matters more. The judge runs with the reviewer's isolation and no tools at all. A judgement records how it was decided. About one judgement in five is flagged for a check by hand, and so is every one where the judge and the line hint disagree. The must-fix catch rate, whether the bug would have blocked a merge, is reported beside the catch rate at any severity.
+**A catch** is decided by a judge model; a finding near the bug's lines is only a hint. The judge is Opus 5.5 for now. When Opus 5.5 is itself a reviewer in a sweep, it grades its own findings, and the hand-checked sample matters more. The judge runs with the reviewer's isolation and no tools at all. The judge names every finding that describes the bug, not only the first, so a second finding on the same defect (often the test that stopped guarding it) is not counted as another alarm; the pilot run showed the need. A judgement records how it was decided. About one judgement in five is flagged for a check by hand, and so is every one where the judge and the line hint disagree. The must-fix catch rate, whether the bug would have blocked a merge, is reported beside the catch rate at any severity.
 
 **False alarms** are counted on clean cases only: must-fix and should-fix findings, not notes. Findings on seeded cases that are not the seeded bug are reported separately, because nobody has checked them.
 

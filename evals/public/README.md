@@ -49,7 +49,7 @@ uv run crew-v2 eval run --out results --live --max-sweep-usd 3 --cases s07-refun
 | Other alarms per seeded review: findings that are not the seeded bug | finished, judged seeded cases | bootstrap 95% |
 | Cost per finished review, recomputed from tokens | finished runs | bootstrap 95% |
 
-- **A catch** is decided by a judge model. A finding on the bug's file within three lines is only a hint. A finding on the right line about a different problem is not a catch; one that reaches the bug through its effect is.
+- **A catch** is decided by a judge model. A finding on the bug's file within three lines is only a hint. A finding on the right line about a different problem is not a catch; one that reaches the bug through its effect is. The judge names every finding that describes the bug, since a reviewer may report one defect twice (the code, and the test that no longer guards it); none of them counts as another alarm.
 - **The hand-check sample.** About one judgement in five is flagged for a check by hand, and so is every one where the judge and the line hint disagree. The report lists them.
 - **Unfinished runs** hit a turn, budget or read cap, or produced no valid output. They are counted apart, never as misses.
 - **Other alarms on seeded cases** are not counted as false alarms, because nobody has checked whether they are real.

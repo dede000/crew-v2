@@ -155,7 +155,7 @@ def render(report: Report) -> str:
         f"| Catch rate, must-fix only (would block) | {report.catch_must_fix} |",
         f"| Clean changes failed | {report.clean_failed} |",
         f"| False alarms per clean review (must-fix and should-fix) | {report.false_alarms} |",
-        f"| Other alarms per seeded review (not the seeded bug) | {report.extra_alarms} |",
+        f"| Other alarms per seeded review (findings not on the seeded bug) | {report.extra_alarms} |",
         f"| Cost per finished review, recomputed | {report.cost} |",
         f"| Spend: reviews + judge (current results) | ${report.review_usd:.4f} + "
         f"${report.judge_usd:.4f} |",
@@ -172,11 +172,13 @@ def render(report: Report) -> str:
         lines.append("None flagged.")
     for j in report.hand_check:
         matched: dict[str, Any] = j.get("matched") or {}
+        more = len(j.get("matched_indices") or []) - 1
+        title = str(matched.get("title", "(none)")) + (f" (and {more} more)" if more > 0 else "")
         lines += [
             f"- **{j['case']}**: caught = {j['caught']} ({j['matched_by']}); "
             f"line hint = {bool(j['line_hints'])}",
             f"  - bug: {j['bug']}",
-            f"  - finding: {matched.get('title', '(none)')}",
+            f"  - finding: {title}",
             f"  - judge: {j['reason']}",
         ]
     return "\n".join(lines) + "\n"
