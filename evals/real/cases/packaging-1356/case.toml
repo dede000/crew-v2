@@ -1,0 +1,18 @@
+id = "packaging-1356"
+kind = "clean"
+category = "real: packaging"
+issue = '''
+fix(metadata): fold every line boundary when writing headers
+
+`header_store_parse` folds `\n` into a continuation line, but the email package ends a header line on every boundary `str.splitlines` recognizes. A value carrying a bare `\r`, `\v`, `\f`, `\x1c`-`\x1e`, `\x85`, U+2028 or U+2029 goes out unfolded, so `Metadata.from_raw({"author": "a\rRequires-Dist: evil"}).as_rfc822()` writes an `author` header and then a `Requires-Dist` header that was never on the metadata object. Values arriving from `pyproject.toml` or a JSON payload reach this path directly, since on the parse side those bytes are already line breaks.
+
+Folding on the whole boundary set keeps this in one place instead of a per-field check across summary, author, keywords, classifier and project-url, and `\n` output stays byte for byte what it was. `Summary` still needs its own check to remain one line, so it now tests the same set.
+'''
+
+[source]
+repo = "https://github.com/pypa/packaging"
+licence = "Apache-2.0 OR BSD-2-Clause"
+base = "413d006fadf5b9b14d78ad444201d8189bff8c64"
+head = "2d873eb6002021a8c007c933fbdab58b37a5079b"
+change = "https://github.com/pypa/packaging/pull/1356"
+fix = ""

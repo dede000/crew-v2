@@ -1,0 +1,36 @@
+{
+ "fix_base": "c39fc6da92fa51054cb48953a741b9f1e3f2d1d5",
+ "fix_head": "69fb348a25ba77602a2f0bd2084f19ba22f855ee",
+ "pytest_args": [
+  "mypyc/test/test_emitclass.py",
+  "mypyc/test/test_emitfunc.py"
+ ],
+ "witness": [
+  "mypyc.test.test_emitclass.TestEmitClass::test_free_threaded_int_attribute_getter_and_setter",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_int_free_threaded",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_int_merged_free_threaded",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_merged",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_non_refcounted",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_nullable_with_tuple",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_ref_free_threaded",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_with_bitmap",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_init_with_bitmap",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_int_free_threaded",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_int_init_free_threaded",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_no_error",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_non_refcounted",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_non_refcounted_no_error",
+  "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_with_bitmap"
+ ],
+ "passes_on_base": false,
+ "tests_code_the_change_adds": true,
+ "changed_lines": 445,
+ "python": "3.13",
+ "authored_place": [
+  "mypyc/codegen/emitclass.py",
+  1402,
+  1482
+ ]
+}

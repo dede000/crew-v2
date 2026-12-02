@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from crew_v2.evals.cases import Case, load_set
-from crew_v2.evals.materialise import materialise
+from crew_v2.evals.materialise import materialise_case
 from crew_v2.reviewer.config import parse_config
 
 HARD = Path(__file__).resolve().parents[1] / "evals" / "hard"
@@ -62,7 +62,7 @@ def test_seeded_cases_have_a_fix_and_every_case_a_witness() -> None:
 @pytest.mark.parametrize("case", SET.cases, ids=lambda c: c.id)
 def test_the_head_is_green_and_the_witness_holds(case: Case, tmp_path: Path) -> None:
     folder = HARD / "cases" / case.id
-    change = materialise(SET.project, case.patch, tmp_path / "repo")
+    change = materialise_case(SET, case, tmp_path / "repo")
     if case.bug is not None:
         target = change.repo / case.bug.path
         assert case.bug.last <= len(target.read_text().splitlines())

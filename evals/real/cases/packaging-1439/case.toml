@@ -1,0 +1,32 @@
+id = "packaging-1439"
+kind = "seeded"
+category = "real: packaging"
+issue = '''
+refactor(dependency-groups): validate includes before resolving
+
+Here's the promised simplification, a two-phase system for the multiple errors.
+
+:robot: _AI text below_ :robot:
+
+Follow-up to #1411. `resolve()` now has two phases:
+
+- **Validate:** one depth-first pass parses each reachable group once and collects all parse errors and include cycles, then raises them together. The pass is skipped if the requested group is already cached.
+- **Resolve:** `_resolve(group)` is a plain cached recursion over data that already passed validation.
+
+This removes `_include_graph_ancestors`, the seen-error set, and the extra `_resolve` parameters. The path for cycle detection is now local to each call. Before, a second `resolve()` call could report a stale cycle path from the first call (`a -> b, b -> a` when resolving `b`). `test_cycle_error_uses_path_of_current_resolve_call` covers this, and I confirmed that it fails on the code from #1411.
+'''
+
+[source]
+repo = "https://github.com/pypa/packaging"
+licence = "Apache-2.0 OR BSD-2-Clause"
+base = "6973aafb53dd00ae0e0bd767f884996bb11d2e99"
+head = "2d57ce2b15a85be2c2b07ad5831ed4921429edcb"
+change = "https://github.com/pypa/packaging/pull/1439"
+fix = "https://github.com/pypa/packaging/pull/1492"
+
+[bug]
+path = "src/packaging/dependency_groups.py"
+lines = [270, 276]
+description = '''
+With the change's two-phase validation, _parse_group returns an empty tuple for any group that had a parse error, discarding that group's valid include-group entries. The validation pass then never visits the groups those entries include, so their errors (a missing group, a malformed child group, a cycle) are hidden: a group holding "invalid requirement" and {"include-group": "missing"} reports only the InvalidRequirement.
+'''

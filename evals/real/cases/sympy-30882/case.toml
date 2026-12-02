@@ -1,0 +1,51 @@
+id = "sympy-30882"
+kind = "seeded"
+category = "real: sympy"
+issue = '''
+better inference with monotonic expressions and additive non-Rational numbers
+
+#### References to other Issues or PRs
+
+
+
+fixes #9154
+
+#### Brief description of what is fixed or changed
+
+The extended sign assumption for Add (is_extended_positive, etc...) did not use end-point analysis on anything but expressions with a Rational additive constant. Now, expressions with additive constants comprised of extended_real numbers are analyzed so `pi - Dummy(integer=True,positive=True) < 3` is recognized as True.
+
+`_monotonic_sign` now analyzes monotonic univariate functions, not only polynomials. This allows endpoint-based sign inference for expressions when the variable range and derivative sign are known (as for `exp(x)` and `log(x)`).
+
+#### Other comments
+
+
+#### AI Generation Disclosure
+
+
+
+This is a collaboration with ChatGPT.
+
+#### Release Notes
+
+
+
+
+* core
+  * the constant portion of Add now analyzed in assumptions includes all extended real terms, not only Rational
+  * improved assumption checking for monotonic univariate expressions (like `log(Dummy(odd=True,prime=True))>1`)
+'''
+
+[source]
+repo = "https://github.com/sympy/sympy"
+licence = "BSD-3-Clause"
+base = "8d955e7ef24b0322e4ae5e168c2b64a881c15f14"
+head = "ccf7f5732b145de0da03db190d1f957aaefb8f9a"
+change = "https://github.com/sympy/sympy/pull/30882"
+fix = "https://github.com/sympy/sympy/pull/30986"
+
+[bug]
+path = "sympy/core/exprtools.py"
+lines = [156, 185]
+description = '''
+_monotonic_sign gains a derivative-based rule for univariate expressions that are not polynomials: when the derivative's sign is known and the value at the variable's bound has a sign, it concludes the whole expression keeps that sign. A derivative whose sign is known pointwise does not make the expression monotonic over the variable's domain when the expression is discontinuous there (for example a pole between consecutive integers, as for t/t**2 with t = 2n - 1 and n a nonnegative integer). The rule then infers wrong signs, so is_positive or is_nonnegative can be wrong.
+'''

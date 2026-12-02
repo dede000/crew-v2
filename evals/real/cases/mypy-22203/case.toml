@@ -1,0 +1,39 @@
+id = "mypy-22203"
+kind = "seeded"
+category = "real: mypy"
+issue = '''
+[mypyc] Make tagged int attributes memory safe under free threading
+
+Previously native tagged `int` attributes used completely unsynchronized
+access, which could result in use after free or double frees. Fix the 
+memory safety issues, but only synchronize if an int has a long value
+(tag bit set and not undefined).
+
+It can still leak memory if there is a race condition involving long
+integers (e.g. 2**62 or larger on a 64-bit platform). This is a compromise
+to avoid slowing down very common (and fast) operations with short
+tagged integers.
+
+The implementation is otherwise similar to attributes with regular
+reference types.
+
+This doesn't have a measurable impact on self check performance
+on Python 3.14t.
+
+Work on
+'''
+
+[source]
+repo = "https://github.com/python/mypy"
+licence = "MIT"
+base = "defbc8d2118ac24506dcde69c55e241e38e72c97"
+head = "c39fc6da92fa51054cb48953a741b9f1e3f2d1d5"
+change = "https://github.com/python/mypy/pull/22203"
+fix = "https://github.com/python/mypy/pull/22217"
+
+[bug]
+path = "mypyc/codegen/emitclass.py"
+lines = [1402, 1482]
+description = '''
+The change picks the free-threaded code paths for int attributes (the getter, the setter, and attribute loads and stores in emitted functions) with the module constant IS_FREE_THREADED, which says whether the Python running mypyc is a free-threaded build, instead of the target Python the code is compiled for (emitter.target_python.free_threaded). The generated C then follows the host interpreter, not the target: compiling for a regular target from a free-threaded host, or the reverse, emits the wrong attribute access code, and mypyc's own code generation tests, which set the target, fail.
+'''

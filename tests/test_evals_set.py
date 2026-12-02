@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from crew_v2.evals.cases import Case, load_set
-from crew_v2.evals.materialise import materialise
+from crew_v2.evals.materialise import materialise_case
 from crew_v2.reviewer.config import parse_config
 
 PUBLIC = Path(__file__).resolve().parents[1] / "evals" / "public"
@@ -56,7 +56,7 @@ def test_nothing_in_the_issue_or_patch_names_the_answer() -> None:
 
 @pytest.mark.parametrize("case", SET.cases, ids=lambda c: c.id)
 def test_the_case_applies_and_its_head_passes_the_project_tests(case: Case, tmp_path: Path) -> None:
-    change = materialise(SET.project, case.patch, tmp_path / "repo")
+    change = materialise_case(SET, case, tmp_path / "repo")
     if case.bug is not None:
         target = change.repo / case.bug.path
         assert target.is_file()

@@ -1,0 +1,21 @@
+{
+ "fix_base": "d16946630ead57eebf0db464c0cf2a58e4df7101",
+ "fix_head": "408211f4ae4ec7f119aae8a773ad14bcc6a17cba",
+ "pytest_args": [
+  "tests/test_format.py",
+  "-k",
+  "fmtskip_consecutive_statements"
+ ],
+ "witness": [
+  "tests.test_format::test_simple_format[fmtskip_consecutive_statements]"
+ ],
+ "passes_on_base": true,
+ "tests_code_the_change_adds": false,
+ "changed_lines": 140,
+ "python": "3.13",
+ "authored_place": [
+  "src/black/linegen.py",
+  2008,
+  2011
+ ]
+}

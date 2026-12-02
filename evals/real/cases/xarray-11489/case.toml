@@ -1,0 +1,33 @@
+id = "xarray-11489"
+kind = "clean"
+category = "real: xarray"
+issue = '''
+Rerun `generate_aggregations.py`
+
+### Description
+
+The aggregations were out of date. Following the usage instructions
+
+
+
+then `pre-commit run --all-files` gave a different result to what was on main.
+
+### Checklist
+
+
+
+### AI Disclosure
+
+
+
+
+None used
+'''
+
+[source]
+repo = "https://github.com/pydata/xarray"
+licence = "Apache-2.0"
+base = "9ba81b6084f956bb5a4cba3ccddd0c757d5a6210"
+head = "b4123b00455f9cf310f663b28125020cf9c60540"
+change = "https://github.com/pydata/xarray/pull/11489"
+fix = ""

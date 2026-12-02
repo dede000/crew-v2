@@ -1,0 +1,145 @@
+{
+ "sympy-30132": {
+  "fix": 30396,
+  "dropped": "1: 2552 changed lines, outside 20 to 600"
+ },
+ "xarray-11556": {
+  "fix": 11686,
+  "dropped": "3: the fix does not apply to the change's merge commit"
+ },
+ "mypy-22203": {
+  "fix": 22217,
+  "case": "mypy-22203",
+  "witness": [
+   "mypyc.test.test_emitclass.TestEmitClass::test_free_threaded_int_attribute_getter_and_setter",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_int_free_threaded",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_int_merged_free_threaded",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_merged",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_non_refcounted",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_nullable_with_tuple",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_ref_free_threaded",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_get_attr_with_bitmap",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_init_with_bitmap",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_int_free_threaded",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_int_init_free_threaded",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_no_error",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_non_refcounted",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_non_refcounted_no_error",
+   "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_with_bitmap"
+  ],
+  "base": "added",
+  "lines": 445,
+  "description": false
+ },
+ "black-5558": {
+  "fix": 5562,
+  "dropped": "4: tests.test_format::test_simple_format[preview_long_strings__overloaded_operators] fails on the change's base too; the bug is older than the change"
+ },
+ "black-5610": {
+  "fix": 5626,
+  "case": "black-5610",
+  "witness": [
+   "tests.test_format::test_simple_format[fmtskip_consecutive_statements]"
+  ],
+  "base": true,
+  "lines": 140,
+  "description": false
+ },
+ "black-5237": {
+  "fix": 5650,
+  "dropped": "3: the fix does not apply to the change's merge commit"
+ },
+ "tox-4281": {
+  "fix": 4367,
+  "case": "tox-4281",
+  "witness": [
+   "tests.plugin.test_plugin::test_builtin_runner_cli_choice",
+   "tests.plugin.test_plugin::test_external_runner_cli_choice"
+  ],
+  "base": true,
+  "lines": 237,
+  "description": false
+ },
+ "sympy-30882": {
+  "fix": 30986,
+  "case": "sympy-30882",
+  "witness": [
+   "sympy.core.tests.test_exprtools::test_linear_coeffs",
+   "sympy.core.tests.test_exprtools::test_monotonic_sign_discontinuous_integer_domain",
+   "sympy.core.tests.test_exprtools::test_monotonic_sign_safe_functions"
+  ],
+  "base": "added",
+  "lines": 100,
+  "description": false
+ },
+ "packaging-1439": {
+  "fix": 1492,
+  "case": "packaging-1439",
+  "witness": [
+   "tests.test_dependency_groups::test_malformed_group_does_not_hide_include_cycle",
+   "tests.test_dependency_groups::test_malformed_group_does_not_hide_included_group_errors"
+  ],
+  "base": "added",
+  "lines": 123,
+  "description": false
+ },
+ "black-5633": {
+  "fix": 5675,
+  "dropped": "4: tests.test_format::test_simple_format[fmtskip_one_liner_later_clause] fails on the change's base too; the bug is older than the change"
+ },
+ "sympy-30983": {
+  "fix": 31021,
+  "dropped": "4: no test fails on the change and passes with the fix"
+ },
+ "xarray-11696": {
+  "fix": 11900,
+  "case": "xarray-11696",
+  "witness": [
+   "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-bool-argmin]",
+   "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-float-argmax]",
+   "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-float-argmin]",
+   "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-int-argmax]",
+   "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-int-argmin]",
+   "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-bool-argmin]",
+   "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-float-argmax]",
+   "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-float-argmin]",
+   "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-int-argmax]",
+   "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-int-argmin]"
+  ],
+  "base": "added",
+  "lines": 98,
+  "description": false
+ },
+ "black-5627": {
+  "fix": 5710,
+  "case": "black-5627",
+  "witness": [
+   "tests.test_format::test_simple_format[preview_long_dict_values]"
+  ],
+  "base": true,
+  "lines": 159,
+  "description": false
+ },
+ "xarray-11868": {
+  "fix": 11833,
+  "dropped": "4: xarray.tests.test_weighted::test_dataset_weighted_dtype_filter[categorical] fails on the change's base too; the bug is older than the change"
+ },
+ "tox-4532": {
+  "fix": 4541,
+  "case": "tox-4532",
+  "witness": [
+   "tests.session.test_env_select::test_undeclared_unreadable_version_env_rejected[3.12.0t]",
+   "tests.session.test_env_select::test_undeclared_unreadable_version_env_rejected[3.12.1]",
+   "tests.session.test_env_select::test_undeclared_unreadable_version_env_rejected[lint-3.12.1]",
+   "tests.session.test_env_select::test_undeclared_unreadable_version_env_rejected[py312-3.12.1]",
+   "tests.tox_env.python.test_python_api::test_extract_base_python[3-dot-12-dot-1-none]",
+   "tests.tox_env.python.test_python_api::test_extract_base_python[django-dash-3-dot-2-dot-25-none]",
+   "tests.tox_env.python.test_python_api::test_extract_base_python[py312-dash-django-dash-3-dot-2-dot-25-py312]"
+  ],
+  "base": "added",
+  "lines": 74,
+  "description": false
+ }
+}

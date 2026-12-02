@@ -1,0 +1,20 @@
+{
+ "fix_base": "1abab12440cf0efc3a2651b24d833978ccaff383",
+ "fix_head": "88ee49e7839fa1e6577384e7aa8d035915c40a95",
+ "pytest_args": [
+  "tests/plugin/test_plugin.py"
+ ],
+ "witness": [
+  "tests.plugin.test_plugin::test_builtin_runner_cli_choice",
+  "tests.plugin.test_plugin::test_external_runner_cli_choice"
+ ],
+ "passes_on_base": true,
+ "tests_code_the_change_adds": false,
+ "changed_lines": 237,
+ "python": "3.13",
+ "authored_place": [
+  "src/tox/plugin/manager.py",
+  134,
+  135
+ ]
+}

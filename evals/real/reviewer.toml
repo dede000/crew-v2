@@ -1,0 +1,6 @@
+# The reviewer config for every case in this set: upstream projects have none (0017).
+# Set from the smoke review and frozen before the probe.
+excluded = ["**/*.lock", "**/*.ipynb"]
+max_diff_lines = 900
+read_budget = 60
+max_turns = 40

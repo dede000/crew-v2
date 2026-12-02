@@ -1,0 +1,21 @@
+{
+ "fix_base": "95986c55b7cb565c89c4f70685c74b40ede574c5",
+ "fix_head": "516c66ba10e08d6224eda1c61dbcdd1d17f54121",
+ "pytest_args": [
+  "tests/test_format.py",
+  "-k",
+  "preview_long_dict_values"
+ ],
+ "witness": [
+  "tests.test_format::test_simple_format[preview_long_dict_values]"
+ ],
+ "passes_on_base": true,
+ "tests_code_the_change_adds": false,
+ "changed_lines": 159,
+ "python": "3.13",
+ "authored_place": [
+  "src/black/linegen.py",
+  302,
+  302
+ ]
+}

@@ -24,7 +24,7 @@ from typing import Any, cast
 
 from crew_v2.evals.cases import Case, EvalSet
 from crew_v2.evals.judge import Judge
-from crew_v2.evals.materialise import materialise
+from crew_v2.evals.materialise import materialise_case
 from crew_v2.reviewer.issue import StaticIssueSource
 from crew_v2.reviewer.options import DEFAULT_BASE_URL
 from crew_v2.reviewer.record import Outcome, RunRecord
@@ -134,7 +134,7 @@ async def run_sweep(
                 record_path.unlink()
             judgement_path.unlink(missing_ok=True)
             with tempfile.TemporaryDirectory(prefix="crew-v2-eval-") as tmp:
-                change = materialise(eval_set.project, case.patch, Path(tmp, "repo"))
+                change = materialise_case(eval_set, case, Path(tmp, "repo"))
                 request = ReviewRequest(
                     repo=change.repo,
                     base=change.base,

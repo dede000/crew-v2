@@ -1,0 +1,22 @@
+{
+ "fix_base": "81a4fafbf9c60c6ef434a495aaa34a03c65118fc",
+ "fix_head": "ceb4071329f097a1d39302e0acc8185cda44d6b7",
+ "pytest_args": [
+  "sympy/core/tests/test_exprtools.py",
+  "sympy/solvers/tests/test_solveset.py"
+ ],
+ "witness": [
+  "sympy.core.tests.test_exprtools::test_linear_coeffs",
+  "sympy.core.tests.test_exprtools::test_monotonic_sign_discontinuous_integer_domain",
+  "sympy.core.tests.test_exprtools::test_monotonic_sign_safe_functions"
+ ],
+ "passes_on_base": false,
+ "tests_code_the_change_adds": true,
+ "changed_lines": 100,
+ "python": "3.13",
+ "authored_place": [
+  "sympy/core/exprtools.py",
+  11,
+  185
+ ]
+}

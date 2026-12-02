@@ -1,0 +1,22 @@
+{
+ "packaging-1356": {
+  "case": "packaging-1356",
+  "lines": 53
+ },
+ "pytest-14791": {
+  "case": "pytest-14791",
+  "lines": 514
+ },
+ "mypy-21764": {
+  "case": "mypy-21764",
+  "lines": 182
+ },
+ "black-5287": {
+  "case": "black-5287",
+  "lines": 66
+ },
+ "xarray-11489": {
+  "case": "xarray-11489",
+  "lines": 174
+ }
+}

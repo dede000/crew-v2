@@ -1,0 +1,33 @@
+id = "black-5627"
+kind = "seeded"
+category = "real: black"
+issue = '''
+wrap_long_dict_values_in_parens: Respect user choice if no delimiters
+
+### Description
+
+Closes #4882
+Instead of requiring no parens when there's no delimiters (as discussed on the issue), I choice to respect users' choice. While this adds a dependency on previous formatting, many of the examples in the test case were formatted worse without the parens.
+
+### Checklist - did you ...
+
+- [y] Implement any code style changes under the `--preview` style, following the stability policy?
+- [y] Add an entry in `CHANGES.md` if necessary?
+- [y] Add / update tests if necessary?
+- [-] Add new / update outdated documentation?
+'''
+
+[source]
+repo = "https://github.com/psf/black"
+licence = "MIT"
+base = "e6928088181fb55872fa9013383a4834002c20bf"
+head = "b10cbe43b8169e688ab86989ddcc8ad2a53ff2cd"
+change = "https://github.com/psf/black/pull/5627"
+fix = "https://github.com/psf/black/pull/5710"
+
+[bug]
+path = "src/black/linegen.py"
+lines = [302, 302]
+description = '''
+In preview style, the loop in visit_dictsetmaker that steps through a dict value's paren layers to wrap the innermost expression in invisible parens also steps through visible parens that the value needs (around a tuple, a walrus or a yield) when the key contains an operator. Those parens are then removed, so Black emits invalid code such as {name + "_range": lo, hi} and fails with an internal error.
+'''

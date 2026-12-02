@@ -1,6 +1,6 @@
 # 0017 A public set of real regressions
 
-- Status: proposed (the owner reads it before the probe is built or swept)
+- Status: decided; built up to the probe (see As built)
 - Date: 2026-12-02
 
 ## Context
@@ -72,6 +72,30 @@ This is a go/no-go gate for spending on the full set, not evidence that one mode
 - **Materialise from a cached clone** with `git archive` of base and head into a fresh repository.
 - **Reviewer config** comes from the set (`evals/real/reviewer.toml`), since the projects have none. Their own `AGENTS.md` or `CLAUDE.md`, where one exists, is read as for any consumer.
 - **Witnesses are checked at authoring time**, in one virtual environment per project. They are too heavy for CI, which checks only the case files.
+
+## As built (2 December 2026)
+**Candidates.** `evals/real/candidates.json` holds 193 pairs from the ten projects. 15 pass the five rules; 156 fail rule 1 (the fix does not name the change as the cause), 14 fail rule 2, 1 fails rule 3, 5 fail rule 4 and 2 fail rule 5.
+
+**Authoring.** `evals/real/author.py` proved 8 of the 15, at most two per project. Seven were dropped before any sweep, with the step they failed:
+- two changes fall outside the size range or have a conflicting fix (`sympy-30132`: 2,552 lines; `xarray-11556`, `black-5237`: the fix conflicts);
+- in three, the witness also fails on the change's base, so the bug is older than the change (`black-5558`, `black-5633`, `xarray-11868`);
+- in one, no fix test fails on the change (`sympy-30983`).
+
+Choices made while building, none of which looks at a model's result:
+- **The fix applies by a three-way merge**, using the fix's own blobs, and a conflict drops the case. Most fixes do not apply as a plain patch a few weeks later.
+- **The fix's documentation and changelog are left out.** The witness is the fix's tests, and the fix is its source code.
+- **Dependencies are installed as they were on the change's merge date** (`uv --exclude-newer`), so the tests meet the tools they were written for. Projects that read their version from `git describe` get a placeholder tag.
+- **A witness test that cannot run on the base**, or fails there with an import, name or attribute error, counts as testing code the change adds.
+- **The bug's place is the fix's first changed lines on the change's head,** unless `descriptions.toml` places it by hand, as for three cases where those lines are a header, an import or a caller. The place is only the judge's hint.
+- **One witness is wider than its bug.** `sympy-30882`'s fix also moves a function, and a test of the moved function is among its witness tests. The judge grades the description, so the case stands.
+
+**No known defect.** `evals/real/clean_candidates.json` holds 641 pull requests, and 274 pass its rules. The probe takes the oldest first, one per project: 5 cases.
+
+**Smoke review.** One seeded case (`tox-4281`, 237 lines) ran on Haiku 5.5. It caught the bug with a note-level finding, in 3 tool calls with no file read, for $0.0049; the judge cost $0.019. No cap came near, so `reviewer.toml` stays as written (900 diff lines, 60 reads, 40 turns).
+
+**Revised cost.** At about $0.005 a review on Haiku, and Opus at forty times Haiku's price per token, the probe (13 cases, Haiku twice and Opus once, judged) is about $2 to $6. Its $13 cap stands.
+
+**The probe has 8 seeded cases, not 10.** The frozen list holds only eight that pass every step. The gate stays as written: Opus catches at least 3 that Haiku misses, and none the other way. A full set of 30 needs a wider search, such as fixes that name their cause through a linked issue. That needs its own amendment, before the full set is built and after the probe.
 
 ## Alternatives
 - **SWRBench's functional subset.** Ready-made and MIT-licensed, but old, caught by human reviewers, and without witnesses.

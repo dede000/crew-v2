@@ -1,0 +1,48 @@
+# Each seeded case's bug, written by hand from its fix (0017): the description the judge grades
+# against and, where the fix's first changed lines miss the defect, its place on the change's head
+# (only a hint for the judge). Upstream names, handles and e-mail addresses stay out.
+
+["tox-4281"]
+description = '''
+After this change, the preliminary plugin pass that runs before the full option parse, Plugin.load_plugins(None), no longer registers tox's built-in and installed environment types: REGISTER._register_tox_env_types is only called when an inline-plugin path is given. The --runner option takes its choices from the registered runners, so during CLI parsing it has no valid choices, and "tox r --runner virtualenv" (or any installed runner) is rejected as an invalid choice.
+'''
+
+["mypy-22203"]
+description = '''
+The change picks the free-threaded code paths for int attributes (the getter, the setter, and attribute loads and stores in emitted functions) with the module constant IS_FREE_THREADED, which says whether the Python running mypyc is a free-threaded build, instead of the target Python the code is compiled for (emitter.target_python.free_threaded). The generated C then follows the host interpreter, not the target: compiling for a regular target from a free-threaded host, or the reverse, emits the wrong attribute access code, and mypyc's own code generation tests, which set the target, fail.
+'''
+
+["black-5610"]
+description = '''
+The change keeps code hidden by "# fmt: skip" on the line where the previous hidden code ends whenever there is no newline in its prefix (_continues_fmt_skip_line). The newline between two statements is in the first statement's NEWLINE token, not in the second's prefix, and it is hidden along with the first statement. Two consecutive statements that each hide code with "# fmt: skip" inside a bracket are therefore joined on one line ("foo(a  # fmt: skip" / ")bar(b  # fmt: skip"), so Black produces invalid code and fails with an internal error.
+'''
+
+["sympy-30882"]
+description = '''
+_monotonic_sign gains a derivative-based rule for univariate expressions that are not polynomials: when the derivative's sign is known and the value at the variable's bound has a sign, it concludes the whole expression keeps that sign. A derivative whose sign is known pointwise does not make the expression monotonic over the variable's domain when the expression is discontinuous there (for example a pole between consecutive integers, as for t/t**2 with t = 2n - 1 and n a nonnegative integer). The rule then infers wrong signs, so is_positive or is_nonnegative can be wrong.
+'''
+path = "sympy/core/exprtools.py"
+lines = [156, 185]
+
+["packaging-1439"]
+description = '''
+With the change's two-phase validation, _parse_group returns an empty tuple for any group that had a parse error, discarding that group's valid include-group entries. The validation pass then never visits the groups those entries include, so their errors (a missing group, a malformed child group, a cycle) are hidden: a group holding "invalid requirement" and {"include-group": "missing"} reports only the InvalidRequirement.
+'''
+lines = [270, 276]
+
+["xarray-11696"]
+description = '''
+Rolling and cumulative argmin and argmax now subtract the number of padding values from the reduced index (_unpad_window_index). Edge windows are padded with a sentinel (True for bool, inf for float, the largest integer for ints). When a real value ties with the sentinel, argmin or argmax picks the padding and the corrected index becomes negative: rolling(t=3, min_periods=1).argmin() of [True, True, False, True] gives [-2, -1, 2, 1] instead of [0, 0, 2, 1].
+'''
+
+["black-5627"]
+description = '''
+In preview style, the loop in visit_dictsetmaker that steps through a dict value's paren layers to wrap the innermost expression in invisible parens also steps through visible parens that the value needs (around a tuple, a walrus or a yield) when the key contains an operator. Those parens are then removed, so Black emits invalid code such as {name + "_range": lo, hi} and fails with an internal error.
+'''
+
+["tox-4532"]
+description = '''
+The change lets an environment factor with a patch version (major.minor.patch) be read as a Python version even without an interpreter prefix. A dependency version in an environment name, such as django-3.2.25, is then taken as Python 3.2.25: "django-3.2.25" fails looking for that interpreter, and "py312-django-3.2.25" crashes with "conflicting factors". A patch version should count only after an interpreter name (py3.12.1, cpython-3.12.1).
+'''
+path = "src/tox/tox_env/python/api.py"
+lines = [122, 122]

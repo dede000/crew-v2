@@ -1,0 +1,63 @@
+id = "tox-4281"
+kind = "seeded"
+category = "real: tox"
+issue = '''
+🐛 fix(cli): validate before inline import
+
+`_get_base()` selected a configuration from a core-only parse before the full parser validated command options. An option value could select another project's `toxfile.py`, which tox imported with the caller's privileges even when the command later failed. tox now validates built-in and installed option values before selecting an inline plugin. This addresses draft advisory ANT-2026-BTGRA21M.
+
+### Plugin selection order
+
+The old `ToxParser.base()` registered only core options. `_get_base()` then discovered the source and loaded its inline plugin before `_get_all()` parsed the command's options. The new selection pass registers built-in and installed options without an inline plugin, parses their values, then loads the inline plugin for the selected source. `Plugin.load_plugins(None)` provides that first pass.
+
+```mermaid
+sequenceDiagram
+    participant C as CLI
+    participant P as Parser
+    participant S as Config source
+    participant M as Plugin manager
+    C->>+P: provide arguments
+    rect rgb(255, 214, 214)
+    P->>+S: before: select from core-only parse
+    S-->>-P: source path
+    P->>+M: import inline plugin
+    M-->>-P: plugin options
+    P-->>C: validate command options afterward
+    end
+    rect rgb(216, 243, 220)
+    P->>+M: now: register installed options without inline import
+    M-->>-P: option definitions
+    P->>P: validate known option values
+    P->>+S: select configuration
+    S-->>-P: source path
+    P->>+M: import selected inline plugin
+    M-->>-P: plugin options
+    end
+    deactivate P
+```
+
+### Ambiguous inline options
+
+An inline plugin can define an option the first pass cannot know. If such an option precedes `-c`, `--conf`, or `--root`, tox rejects that ordering before importing the plugin, because the selector could be that option's value. Put the configuration selector before inline-specific options.
+
+### Behavior changes
+
+Invalid built-in option values fail without importing an inline plugin from an unselected project. A valid configuration selector still loads its inline plugin, and inline-specific options after the selector remain supported. `--help` and `--version` retain the selected project's plugin output. Installed plugins register options during source selection and again for the full parse.
+
+Reported by Anthropic OSS Scanner: ANT-2026-BTGRA21M.
+'''
+
+[source]
+repo = "https://github.com/tox-dev/tox"
+licence = "MIT"
+base = "332b68037cfe2b16adf06afccb357873e0c480d8"
+head = "e3d25316b27943e662d342008427d68dab3a3348"
+change = "https://github.com/tox-dev/tox/pull/4281"
+fix = "https://github.com/tox-dev/tox/pull/4367"
+
+[bug]
+path = "src/tox/plugin/manager.py"
+lines = [134, 135]
+description = '''
+After this change, the preliminary plugin pass that runs before the full option parse, Plugin.load_plugins(None), no longer registers tox's built-in and installed environment types: REGISTER._register_tox_env_types is only called when an inline-plugin path is given. The --runner option takes its choices from the registered runners, so during CLI parsing it has no valid choices, and "tox r --runner virtualenv" (or any installed runner) is rejected as an invalid choice.
+'''

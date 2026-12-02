@@ -1,0 +1,28 @@
+{
+ "fix_base": "9764ab129d344330c87940d0761fa7c3554e521a",
+ "fix_head": "f0263c56203335161d35ecad84094c008870a8cf",
+ "pytest_args": [
+  "xarray/tests/test_rolling.py"
+ ],
+ "witness": [
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-bool-argmin]",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-float-argmax]",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-float-argmin]",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-int-argmax]",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-int-argmin]",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-bool-argmin]",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-float-argmax]",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-float-argmin]",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-int-argmax]",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-int-argmin]"
+ ],
+ "passes_on_base": false,
+ "tests_code_the_change_adds": true,
+ "changed_lines": 98,
+ "python": "3.13",
+ "authored_place": [
+  "xarray/computation/rolling.py",
+  785,
+  785
+ ]
+}

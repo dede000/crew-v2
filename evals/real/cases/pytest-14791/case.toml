@@ -1,0 +1,24 @@
+id = "pytest-14791"
+kind = "clean"
+category = "real: pytest"
+issue = '''
+Validate enum-valued configuration options with Literal types
+
+Follow up to #14751, which added type expressions to `Parser.addini`, and to the review of #14692 which asked for an audit of the other configuration options. Better reviewed commit by commit.
+  
+Register the seven options that have a fixed set of valid values with a `Literal` type, so the accepted values live in the registration, are validated by `config.getini`, and show up in `pytest --help` and the API reference
+
+Invalid values now fail with `ERROR: <inipath>: config option '...' expects one  of ..., got '...'` (exit code 4). Configure-time reads re-raise as `UsageError`  because a raw `ValueError` from a `pytest_configure` hook surfaces as an  INTERNALERROR traceback.
+
+  Minor behavior changes:
+  - `empty_parameter_set_mark` now defaults to `"skip"` explicitly; an empty value is rejected instead of normalized to skip
+  - `junit_duration_report` no longer accepts the undocumented `setup`/`teardown` values that worked by accident
+'''
+
+[source]
+repo = "https://github.com/pytest-dev/pytest"
+licence = "MIT"
+base = "f306da747e70403ca75ae6d9e1dd61f2ad1b8979"
+head = "1d5c40392ea42db38582b096f639eb762a5527c8"
+change = "https://github.com/pytest-dev/pytest/pull/14791"
+fix = ""

@@ -1,0 +1,37 @@
+id = "xarray-11696"
+kind = "seeded"
+category = "real: xarray"
+issue = '''
+Don't count the padding in the indices of rolling argmin/argmax
+
+Rolling `argmin`/`argmax` return the position within the padded window, so windows that extend beyond the array count the padding. This is most visible for `cumulative`, whose windows span the whole dimension: `da.cumulative("time").argmax()` returned `[4, 4, 3, 4, 4]` instead of `[0, 1, 1, 3, 4]` for `[1, 2, 1.5, 3.5, 4]`.
+
+- The indices now start at the first value of the window within the array, which is consistent with the windows of `Rolling.__iter__`. Interior windows are unchanged, and `cumulative` returns absolute indices without needing a special case.
+- Fixed in `DataArrayRolling._array_reduce`, so it applies to the numpy, bottleneck and dask paths, and to `Dataset`.
+- The window-local indices go back to #8552 (GH #8541), which made the bottleneck path consistent with the padded numpy path; padding at the edges wasn't considered there.
+
+Supersedes #11412.
+
+### AI Disclosure
+
+    Tools: Claude Code
+
+[This is Claude Code on behalf of Michael Niklas]
+
+🤖 Generated with Claude Code
+'''
+
+[source]
+repo = "https://github.com/pydata/xarray"
+licence = "Apache-2.0"
+base = "78c171760cfdc10bdbcb640bcff8d4eca16c03e1"
+head = "25ef02edfeb5a8e0480c4485e536646b62b60c97"
+change = "https://github.com/pydata/xarray/pull/11696"
+fix = "https://github.com/pydata/xarray/pull/11900"
+
+[bug]
+path = "xarray/computation/rolling.py"
+lines = [785, 785]
+description = '''
+Rolling and cumulative argmin and argmax now subtract the number of padding values from the reduced index (_unpad_window_index). Edge windows are padded with a sentinel (True for bool, inf for float, the largest integer for ints). When a real value ties with the sentinel, argmin or argmax picks the padding and the corrected index becomes negative: rolling(t=3, min_periods=1).argmin() of [True, True, False, True] gives [-2, -1, 2, 1] instead of [0, 0, 2, 1].
+'''
