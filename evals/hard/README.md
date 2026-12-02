@@ -5,7 +5,7 @@ A second public set for the reviewer ([0016](../../docs/decisions/0016-a-harder-
 **Status: closed at 20 cases, 16 seeded and 4 clean, without meeting 0016's rule.** The set was planned at 30 seeded and 20 clean, and two probe batches were built first to test the levers. Neither batch separated Haiku 5.5, Sonnet 5.5 and Opus 5.5, so the rest was not written. The cases stay, as a second floor that is harder than `evals/public/`. The [results](../results/2026-12-02-hard/README.md) and 0016 say why.
 
 - **First probe** (s01 to s08, c01 to c04): one lever each. Most cases left a pointer to their evidence, and only the omission (s03) separated the models. Five cases (c01, c03, s03, s04, s06) were fixed afterwards because they broke 0016's bar for a clean change.
-- **Second probe** (s09 to s16): built so that nothing in the diff, the issue or AGENTS.md names where the evidence is. Every model caught seven of the eight and missed the same one.
+- **Second probe** (s09 to s16): meant to leave nothing in the diff, the issue or AGENTS.md that names where the evidence is. Read afterwards, five of the eight still left it in the issue, the diff or the file they edit. Every model caught seven of the eight and missed the same one.
 
 ## What is in it
 

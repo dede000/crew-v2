@@ -31,9 +31,20 @@ The per-model intervals are in each report.
 
 ## What it shows
 
-- **The rule in 0016 is not met, and the cases explain why.** On 30 seeded cases, Haiku 5.5 would have to miss at least 10. On these 16 it missed one or two, and on the eight second-probe cases, which were written to leave no pointer to their evidence, it missed one. Every model traced the evidence into files the diff does not touch: a promise in a module docstring, a default role in another module, a generator consumed by every carrier in turn. It took them one to three reads.
+- **The rule in 0016 is not met, and the cases explain why.** On 30 seeded cases, Haiku 5.5 would have to miss at least 10. On these 16 it missed one or two. On the eight second-probe cases, which were meant to leave no pointer to their evidence, it missed one.
 - **These seeded bugs do not separate current models.** The cases are synthetic one-bug changes to a project of about 1,500 lines. The bugs were written by a Claude model, which may favour the kind of bug Claude models look for.
-- **False alarms differ a little,** but four clean cases cannot show it with any confidence.
+- **The second probe left more in view than it was meant to.** Read afterwards, five of its eight cases still carried their evidence near the change:
+  - `s16`'s issue says the window runs from shipping;
+  - `s11`'s diff removes the check it breaks;
+  - both halves of `s15` are in the diff;
+  - `s09` and `s13` break a promise or a convention of the file they edit.
+
+  Only `s10`, `s12` and `s14` needed a file the diff does not touch. Every model traced `s12` and `s14` in one to three reads, and every model missed `s10`.
+- **The alarms on clean cases, read after the sweep:**
+  - Haiku's must-fix on `c01` is wrong. It says a test assertion fails, but the head's tests pass.
+  - The should-fix alarms on `c02` (a sku with no pallet size raises `KeyError`) and `c03` (the carrier's reply is not range-checked) are fair robustness requests, not defects under 0016's bar.
+  - Opus's alarm on `c04` may be a real defect. The pallet carrier prices each box on its own, so the 100 kg and 200 kg brackets on its rate card can never apply. The set is closed, so the case stays as it is; read its false-alarm count with that in mind.
+  - Four clean cases say little about false alarms either way.
 - **The hand-check samples** in the reports have not been read by anyone.
 
 ## Changes to the files

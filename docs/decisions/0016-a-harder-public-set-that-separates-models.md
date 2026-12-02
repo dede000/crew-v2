@@ -46,12 +46,13 @@ If the set misses the rule, the levers are revised once, and then the set is pub
 On 2 December 2026, the second probe and the fixed first probe were swept together: 20 cases, 16 of them seeded. The runs were Haiku 5.5 twice, Sonnet 5.5 once and Opus 5.5 once ([results](../../evals/results/2026-12-02-hard/README.md)).
 - **Seeded bugs caught:** 15, 14, 14 and 15 of 16.
 - **Paired comparisons:** Haiku and Opus agreed on every seeded case. The only case that differed between models also differed between Haiku's own two runs.
-- **The second probe** was written to leave no pointer to its evidence. Every model caught seven of its eight cases, in one to three reads, and every model missed the eighth.
+- **The second probe** was meant to leave no pointer to its evidence. Read afterwards, five of its eight cases still carried it in the issue, the diff or the file being edited; only s10, s12 and s14 needed a file the diff does not touch. Every model caught seven of the eight and missed s10.
+- **Clean cases:** Opus's alarm on c04 may be right (the pallet carrier prices each box, so its upper brackets never apply). The case is not changed, since the set is closed.
 
 That was the one revision of the levers this record allows, so the set is closed at those 20 cases and published with what it shows. The rule was not met. Writing 30 more of the same kind would not meet it: Haiku would have to miss a third of them, and it missed one in eight.
 
 What follows from it:
-- **Synthetic one-bug changes don't separate current models**, at the subtlety we can write by hand into a project of about 1,500 lines. The bugs were also written by a Claude model, which may favour the kind of bug Claude models look for.
+- **These synthetic one-bug changes did not separate current models.** Writing bugs whose evidence is truly out of view proved hard: the attempt left it in view in five cases of eight. The bugs were also written by a Claude model, which may favour the kind of bug Claude models look for.
 - **Both public sets are floors.** A reviewer should clear them, and a regression in the reviewer, its prompt or its isolation would show there. They do not rank models.
 - **Models are compared on what still differs**: false alarms, cost, and shadow reviews of the consumer's real pull requests (0008, 0010).
 - **A set that ranks models needs real bugs** from public projects' history, in real codebases. That is a separate decision.
