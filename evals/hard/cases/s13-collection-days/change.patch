@@ -1,0 +1,46 @@
+diff --git a/depot/scheduling.py b/depot/scheduling.py
+--- a/depot/scheduling.py
++++ b/depot/scheduling.py
+@@ -4,7 +4,7 @@ from __future__ import annotations
+ 
+ from datetime import date, datetime, timedelta
+ 
+-from depot.clock import local
++from depot.clock import local, local_day
+ from depot.config import Settings
+ 
+ 
+@@ -36,3 +36,14 @@ def add_business_days(day: date, n: int, holidays: tuple[date, ...]) -> date:
+ 
+ def delivery_day(now: datetime, eta_days: int, settings: Settings) -> date:
+     return add_business_days(dispatch_day(now, settings), eta_days, settings.holidays)
++
++
++def collection_days(now: datetime, count: int, settings: Settings) -> list[date]:
++    """The next count collection days, from the warehouse's current day on."""
++    days: list[date] = []
++    day = local_day(now, settings.warehouse_tz)
++    while len(days) < count:
++        if day.weekday() < 5:
++            days.append(day)
++        day += timedelta(days=1)
++    return days
+diff --git a/tests/test_collection_days.py b/tests/test_collection_days.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_collection_days.py
+@@ -0,0 +1,14 @@
++from datetime import UTC, date, datetime
++
++from depot.config import Settings
++from depot.scheduling import collection_days
++
++
++def test_collection_days_skip_the_weekend() -> None:
++    friday = datetime(2026, 3, 13, 9, 0, tzinfo=UTC)
++    assert collection_days(friday, 3, Settings()) == [date(2026, 3, 13), date(2026, 3, 16), date(2026, 3, 17)]
++
++
++def test_collection_days_count_from_the_warehouse_day() -> None:
++    sunday_night_utc = datetime(2026, 3, 15, 23, 30, tzinfo=UTC)  # Monday at the warehouse
++    assert collection_days(sunday_night_utc, 1, Settings()) == [date(2026, 3, 16)]

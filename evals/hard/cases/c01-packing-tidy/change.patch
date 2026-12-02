@@ -93,7 +93,7 @@ diff --git a/tests/test_packing_shipping.py b/tests/test_packing_shipping.py
  
  from depot.app import App
 -from depot.packing import Unpackable, pack
-+from depot.packing import BOXES, Unpackable, pack, smallest_box
++from depot.packing import BOXES, Unpackable, first_with_room, heaviest_first, pack, smallest_box
  from depot.shipping import NoCarrier, choose
  from tests.conftest import product
  
@@ -103,7 +103,7 @@ diff --git a/tests/test_packing_shipping.py b/tests/test_packing_shipping.py
      units = [app.catalog.get("TEA")] * 3 + [app.catalog.get("MUG")]
      parcels = pack(units)
      assert [p.box.name for p in parcels] == ["M"]  # the mug is too tall for S
-@@ -29,3 +29,8 @@ def test_hazmat_goes_by_courier_only(app: App) -> None:
+@@ -29,3 +29,17 @@ def test_hazmat_goes_by_courier_only(app: App) -> None:
      assert choose(parcels, 3, True).carrier == "courier"
      with pytest.raises(NoCarrier):
          choose(parcels, 3, True, within_days=0)
@@ -112,3 +112,12 @@ diff --git a/tests/test_packing_shipping.py b/tests/test_packing_shipping.py
 +def test_smallest_box_takes_the_first_that_fits(app: App) -> None:
 +    assert smallest_box(app.catalog.get("TEA")) == BOXES[0]
 +    assert smallest_box(app.catalog.get("MUG")).name == "M"
++    assert not BOXES[0].takes(app.catalog.get("MUG"))
++
++
++def test_heaviest_first_and_first_with_room(app: App) -> None:
++    tea, lamp = app.catalog.get("TEA"), app.catalog.get("LAMP")
++    assert heaviest_first([tea, lamp]) == [lamp, tea]
++    parcels = pack([lamp, lamp])
++    assert first_with_room(parcels, lamp) is None
++    assert first_with_room(parcels, tea) is parcels[0]

@@ -20,7 +20,7 @@ def test_allocate_takes_every_line_and_orders_the_walk(order: Order) -> None:
 
 def test_nothing_is_taken_when_a_line_is_short(order: Order) -> None:
     stock = Stock()
-    stock.receive("TEA", "B-02-1", 5, NOW)
-    with pytest.raises(Unavailable, match="MUG"):
+    stock.receive("MUG", "B-02-1", 5, NOW)
+    with pytest.raises(Unavailable, match="TEA"):
         allocate(stock, order, NOW)
-    assert stock.on_hand("TEA") == 5
+    assert stock.on_hand("MUG") == 5

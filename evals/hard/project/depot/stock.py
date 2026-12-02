@@ -1,4 +1,8 @@
-"""Stock on hand, held in lots: a quantity of one sku at one location."""
+"""Stock on hand, held in lots: a quantity of one sku at one location.
+
+Every change to stock is published on the event bus, where the audit log and
+the replenishment planner listen.
+"""
 
 from __future__ import annotations
 

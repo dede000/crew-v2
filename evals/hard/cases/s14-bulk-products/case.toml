@@ -1,0 +1,13 @@
+id = "s14-bulk-products"
+kind = "seeded"
+category = "outside-diff: permission"
+issue = '''
+The office keeps product names and availability in a spreadsheet. Apply an uploaded sheet in one request.
+
+Done when: one request applies every row it can, and says which rows failed and why.
+'''
+
+[bug]
+path = "depot/api.py"
+lines = [98, 98]
+description = "products.bulk has route()'s default role, staff, and calls update_product directly, so the manager-only check of products.update never runs. Any staff user can rename or deactivate products through the bulk route."

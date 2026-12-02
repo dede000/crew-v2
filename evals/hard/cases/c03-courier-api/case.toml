@@ -2,7 +2,7 @@ id = "c03-courier-api"
 kind = "clean"
 category = "looks-wrong"
 issue = '''
-The courier now prices from its live API instead of our copy of their rate card. Use their API, and keep shipping working when the API is down.
+The courier offers a live price API. Add an adapter for it, so that it can replace our copy of their rate card once they confirm the switch date. Registering it is a separate change.
 
-Done when: courier quotes come from the API, and when the API fails, shipping still quotes the other carriers.
+Done when: the adapter quotes from the API, and anything that goes wrong in the API reaches shipping as a CarrierError, so shipping can fall back to the other carriers.
 '''

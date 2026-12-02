@@ -1,0 +1,81 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -93,3 +93,12 @@ def quote_order(app: App, user: User, request: Request) -> Response:
+ 
+ def order_value(app: App, order_id: str) -> Money:
+     return app.orders.get(order_id).total
++
++
++@route("products.search", role=Role.VIEWER)
++def search_products(app: App, user: User, request: Request) -> Response:
++    found = app.catalog.search(str(request.get("q", "")))
++    if request.get("sort") == "price":
++        found.sort(key=lambda p: p.price)
++    page = paginate(found, int(request.get("page", 1)), app.settings.page_size)
++    return {"products": [product_view(p) for p in page.items], "total": page.total}
+diff --git a/depot/catalog.py b/depot/catalog.py
+--- a/depot/catalog.py
++++ b/depot/catalog.py
+@@ -27,11 +27,13 @@ class Product:
+ class Catalog:
+     def __init__(self) -> None:
+         self._products: dict[str, Product] = {}
++        self._searches: dict[str, list[Product]] = {}
+ 
+     def add(self, product: Product) -> None:
+         if product.sku in self._products:
+             raise ValueError(f"duplicate sku {product.sku}")
+         self._products[product.sku] = product
++        self._searches.clear()
+ 
+     def get(self, sku: str) -> Product:
+         try:
+@@ -42,14 +44,17 @@ class Catalog:
+     def update(self, sku: str, **changes: Any) -> Product:
+         product = replace(self.get(sku), **changes)
+         self._products[sku] = product
++        self._searches.clear()
+         return product
+ 
+     def search(self, text: str) -> list[Product]:
+         """Active products whose name or sku contains text, by name."""
+         needle = text.casefold()
+-        found = [
+-            p
+-            for p in self._products.values()
+-            if p.active and (needle in p.name.casefold() or needle in p.sku.casefold())
+-        ]
+-        return sorted(found, key=lambda p: p.name.casefold())
++        if needle not in self._searches:
++            found = [
++                p
++                for p in self._products.values()
++                if p.active and (needle in p.name.casefold() or needle in p.sku.casefold())
++            ]
++            self._searches[needle] = sorted(found, key=lambda p: p.name.casefold())
++        return self._searches[needle]
+diff --git a/tests/test_search.py b/tests/test_search.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_search.py
+@@ -0,0 +1,19 @@
++from depot.app import App
++from depot.routes import dispatch
++from tests.conftest import MANAGER, VIEWER
++
++
++def names(result: dict) -> list[str]:
++    return [p["name"] for p in result["products"]]
++
++
++def test_search_is_cached_until_a_product_changes(app: App) -> None:
++    first = app.catalog.search("t")
++    assert app.catalog.search("t") is first
++    dispatch(app, "products.update", MANAGER, {"sku": "TEA", "active": False})
++    assert "TEA" not in [p.sku for p in app.catalog.search("t")]
++
++
++def test_search_sorted_by_price(app: App) -> None:
++    by_price = dispatch(app, "products.search", VIEWER, {"q": "t", "sort": "price"})
++    assert names(by_price) == ["Tea", "Battery", "Kettle"]

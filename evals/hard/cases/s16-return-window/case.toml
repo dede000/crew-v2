@@ -1,0 +1,13 @@
+id = "s16-return-window"
+kind = "seeded"
+category = "outside-diff: data"
+issue = '''
+Returns are accepted for 30 days after the goods were shipped.
+
+Done when: request_return refuses a return outside that window and accepts one inside it.
+'''
+
+[bug]
+path = "depot/returns.py"
+lines = [44, 44]
+description = "The window is counted from order.created, not from when the order was shipped (the SHIPPED entry in order.history). An order that waited for stock before shipping is refused a return well inside 30 days of shipping."

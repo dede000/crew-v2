@@ -1,0 +1,13 @@
+id = "s13-collection-days"
+kind = "seeded"
+category = "omission"
+issue = '''
+Carriers want a list of our next collection days when we book collections for the week.
+
+Done when: collection_days gives the next n days on which carriers collect, counting from the warehouse's current day.
+'''
+
+[bug]
+path = "depot/scheduling.py"
+lines = [46, 46]
+description = "collection_days counts every weekday, including the warehouse's holidays (settings.holidays), which is_business_day leaves out. It offers carriers collections on days the warehouse is closed."

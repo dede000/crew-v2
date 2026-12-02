@@ -1,0 +1,11 @@
+diff --git a/depot/stock.py b/depot/stock.py
+--- a/depot/stock.py
++++ b/depot/stock.py
+@@ -63,6 +63,7 @@ class Stock:
+         lot.quantity -= quantity
+         moved = Lot(lot.sku, to_location, quantity, lot.received)
+         insort(self._lots, moved, key=lambda x: x.received)
++        self._emit("stock.moved", moved, quantity, at)
+         return moved
+ 
+     def _emit(self, kind: str, lot: Lot, quantity: int, at: datetime) -> None:

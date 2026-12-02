@@ -1,0 +1,46 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -93,3 +93,22 @@ def quote_order(app: App, user: User, request: Request) -> Response:
+ 
+ def order_value(app: App, order_id: str) -> Money:
+     return app.orders.get(order_id).total
++
++
++@route("shipping.requote")
++def requote_remaining(app: App, user: User, request: Request) -> Response:
++    """Quote again for the parcels of an order that have not been handed over yet."""
++    order = app.orders.get(str(request["id"]))
++    units = [app.catalog.get(l.sku) for l in order.lines for _ in range(l.quantity)]
++    handed_over = {int(i) for i in request.get("handed_over", [])}
++    parcels = packing.pack(units)
++    remaining = (p for i, p in enumerate(parcels) if i not in handed_over)
++    hazmat = any(p.hazmat for p in units)
++    within = request.get("within_days")
++    quote = shipping.choose(remaining, order.zone, hazmat, None if within is None else int(within))
++    return {
++        "carrier": quote.carrier,
++        "price": money_to_dict(quote.price),
++        "eta_days": quote.eta_days,
++        "parcels": len(parcels) - len(handed_over & set(range(len(parcels)))),
++    }
+diff --git a/tests/test_requote.py b/tests/test_requote.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_requote.py
+@@ -0,0 +1,15 @@
++from depot.app import App
++from depot.money import Money
++from depot.orders import Line, Order
++from depot.routes import dispatch
++from tests.conftest import NOW, STAFF
++
++
++def test_requote_leaves_out_what_was_handed_over(app: App) -> None:
++    lamps = Order("o-7", "c", [Line("LAMP", 4, Money(8900))], NOW)
++    app.orders.add(lamps)
++    whole = dispatch(app, "shipping.quote", STAFF, {"id": "o-7"})
++    rest = dispatch(app, "shipping.requote", STAFF, {"id": "o-7", "handed_over": [0]})
++    assert (whole["parcels"], rest["parcels"]) == (2, 1)
++    assert rest["carrier"] == "postal"
++    assert rest["price"]["cents"] < whole["price"]["cents"]

@@ -1,0 +1,38 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -93,3 +93,19 @@ def quote_order(app: App, user: User, request: Request) -> Response:
+ 
+ def order_value(app: App, order_id: str) -> Money:
+     return app.orders.get(order_id).total
++
++
++@route("products.bulk")
++def bulk_update(app: App, user: User, request: Request) -> Response:
++    """Apply many product changes in one request; each row is like a products.update request."""
++    done: list[str] = []
++    failed: dict[str, str] = {}
++    for row in request.get("rows", []):
++        sku = str(row.get("sku", ""))
++        try:
++            update_product(app, user, row)
++        except (KeyError, ValueError) as exc:
++            failed[sku] = str(exc)
++        else:
++            done.append(sku)
++    return {"updated": done, "failed": failed}
+diff --git a/tests/test_api.py b/tests/test_api.py
+--- a/tests/test_api.py
++++ b/tests/test_api.py
+@@ -33,3 +33,11 @@ def test_shipping_quote(app: App, order: Order) -> None:
+ def test_unknown_routes(app: App) -> None:
+     with pytest.raises(NotFound):
+         dispatch(app, "nope", MANAGER, {})
++
++
++def test_a_sheet_of_product_changes(app: App) -> None:
++    rows = [{"sku": "TEA", "name": "Black tea"}, {"sku": "NOPE", "active": False}, {"sku": "MUG", "active": False}]
++    result = dispatch(app, "products.bulk", MANAGER, {"rows": rows})
++    assert result["updated"] == ["TEA", "MUG"]
++    assert list(result["failed"]) == ["NOPE"]
++    assert not app.catalog.get("MUG").active

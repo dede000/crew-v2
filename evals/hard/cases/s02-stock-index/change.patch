@@ -1,7 +1,7 @@
 diff --git a/depot/stock.py b/depot/stock.py
 --- a/depot/stock.py
 +++ b/depot/stock.py
-@@ -3,6 +3,7 @@
+@@ -7,6 +7,7 @@ the replenishment planner listen.
  from __future__ import annotations
  
  from bisect import insort
@@ -9,7 +9,7 @@ diff --git a/depot/stock.py b/depot/stock.py
  from dataclasses import dataclass
  from datetime import datetime
  
-@@ -23,26 +24,31 @@ class Lot:
+@@ -27,26 +28,31 @@ class Lot:
  
  class Stock:
      def __init__(self, bus: EventBus | None = None) -> None:

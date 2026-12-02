@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -14,8 +15,8 @@ from crew_v2.reviewer.config import parse_config
 
 HARD = Path(__file__).resolve().parents[1] / "evals" / "hard"
 SET = load_set(HARD)
-SEEDED, CLEAN = 8, 4  # the probe batch; the full set is 30 and 20 (0016)
-LEVERS = ("outside-diff: ", "omission", "large-change", "looks-wrong")
+SEEDED, CLEAN = 16, 4  # the two probe batches; the full set is 30 and 20 (0016)
+LEVERS = ("outside-diff: ", "omission", "large-change", "looks-wrong", "aliasing")
 
 
 def pytest_in(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -24,6 +25,8 @@ def pytest_in(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
         cwd=repo,
         capture_output=True,
         text=True,
+        # no bytecode: a fix can keep a file's size and second, and Python would run the stale .pyc
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     )
 
 

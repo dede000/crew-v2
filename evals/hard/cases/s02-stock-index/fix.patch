@@ -1,7 +1,7 @@
 diff --git a/depot/stock.py b/depot/stock.py
 --- a/depot/stock.py
 +++ b/depot/stock.py
-@@ -37,12 +37,13 @@ class Stock:
+@@ -41,12 +41,13 @@ class Stock:
  
      def lots(self, sku: str) -> list[Lot]:
          """The lots holding sku, oldest first."""

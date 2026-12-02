@@ -8,7 +8,7 @@ diff --git a/depot/api.py b/depot/api.py
 +@route("orders.gift")
 +def set_gift_message(app: App, user: User, request: Request) -> Response:
 +    order = app.orders.get(str(request["id"]))
-+    message = str(request.get("message", "")).strip()
++    message = str(request.get("message") or "").strip()
 +    if len(message) > 200:
 +        raise ValueError("a gift message is at most 200 characters")
 +    order.gift_message = message

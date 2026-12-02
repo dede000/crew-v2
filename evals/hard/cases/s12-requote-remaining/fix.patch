@@ -1,0 +1,12 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -102,7 +102,7 @@ def requote_remaining(app: App, user: User, request: Request) -> Response:
+     units = [app.catalog.get(l.sku) for l in order.lines for _ in range(l.quantity)]
+     handed_over = {int(i) for i in request.get("handed_over", [])}
+     parcels = packing.pack(units)
+-    remaining = (p for i, p in enumerate(parcels) if i not in handed_over)
++    remaining = [p for i, p in enumerate(parcels) if i not in handed_over]
+     hazmat = any(p.hazmat for p in units)
+     within = request.get("within_days")
+     quote = shipping.choose(remaining, order.zone, hazmat, None if within is None else int(within))

@@ -1,0 +1,13 @@
+id = "s12-requote-remaining"
+kind = "seeded"
+category = "outside-diff: interface"
+issue = '''
+When a large order leaves in several handovers, the dispatcher needs a fresh quote for the parcels still in the warehouse.
+
+Done when: shipping.requote quotes only the parcels not yet handed over, with the same options as shipping.quote.
+'''
+
+[bug]
+path = "depot/api.py"
+lines = [105, 105]
+description = "remaining is a generator, but shipping.choose passes the same parcels to every carrier in turn. The first carrier consumes it and every later carrier sees no parcels and declines, so requote only ever gets the first carrier's quote: a deadline or hazardous goods that need the courier give NoCarrier."

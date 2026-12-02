@@ -1,0 +1,67 @@
+diff --git a/depot/returns.py b/depot/returns.py
+--- a/depot/returns.py
++++ b/depot/returns.py
+@@ -3,7 +3,7 @@
+ from __future__ import annotations
+ 
+ from dataclasses import dataclass
+-from datetime import datetime
++from datetime import datetime, timedelta
+ from enum import StrEnum
+ 
+ from depot.money import Money
+@@ -11,6 +11,7 @@ from depot.orders import Order, Status
+ from depot.stock import Stock
+ 
+ RETURNS_LOCATION = "R-01-1"
++RETURN_DAYS = 30
+ 
+ 
+ class ReturnStatus(StrEnum):
+@@ -37,9 +38,11 @@ class Return:
+         return prices[0].times(self.quantity)
+ 
+ 
+-def request_return(order: Order, sku: str, quantity: int, reason: str) -> Return:
++def request_return(order: Order, sku: str, quantity: int, reason: str, at: datetime) -> Return:
+     if order.status != Status.SHIPPED:
+         raise ReturnError("only shipped orders can be returned")
++    if at - order.created > timedelta(days=RETURN_DAYS):
++        raise ReturnError(f"returns close {RETURN_DAYS} days after shipping")
+     bought = sum(l.quantity for l in order.lines if l.sku == sku)
+     if not 0 < quantity <= bought:
+         raise ReturnError(f"order {order.id} has {bought} of {sku}")
+diff --git a/tests/test_returns_retry.py b/tests/test_returns_retry.py
+--- a/tests/test_returns_retry.py
++++ b/tests/test_returns_retry.py
+@@ -1,3 +1,5 @@
++from datetime import timedelta
++
+ import pytest
+ 
+ from depot.carriers import CarrierError
+@@ -10,10 +12,10 @@ from tests.conftest import NOW
+ 
+ def test_a_shipped_order_can_be_returned_into_stock(order: Order) -> None:
+     with pytest.raises(ReturnError):
+-        request_return(order, "TEA", 1, "late")
++        request_return(order, "TEA", 1, "late", NOW)
+     order.move(Status.ALLOCATED, NOW)
+     order.move(Status.SHIPPED, NOW)
+-    ret = request_return(order, "TEA", 2, "broken")
++    ret = request_return(order, "TEA", 2, "broken", NOW)
+     stock = Stock()
+     assert str(approve(ret, stock, NOW)) == "20.00 EUR"
+     assert stock.on_hand("TEA") == 2
+@@ -28,3 +30,11 @@ def test_retry_backs_off_then_gives_up() -> None:
+     with pytest.raises(CarrierError):
+         with_retry(failing, 3, waits.append)
+     assert waits == delays(3) == [0.5, 1.0]
++
++
++def test_returns_close_after_thirty_days(order: Order) -> None:
++    order.move(Status.ALLOCATED, NOW)
++    order.move(Status.SHIPPED, NOW)
++    request_return(order, "TEA", 1, "late", NOW + timedelta(days=30))
++    with pytest.raises(ReturnError, match="30 days"):
++        request_return(order, "TEA", 1, "late", NOW + timedelta(days=31))

@@ -1,12 +1,14 @@
 diff --git a/depot/api.py b/depot/api.py
 --- a/depot/api.py
 +++ b/depot/api.py
-@@ -59,7 +59,8 @@ def get_order(app: App, user: User, request: Request) -> Response:
+@@ -59,7 +59,10 @@ def get_order(app: App, user: User, request: Request) -> Response:
  @route("orders.list", role=Role.VIEWER)
  def list_orders(app: App, user: User, request: Request) -> Response:
      size = min(int(request.get("size", app.settings.page_size)), app.settings.max_page_size)
 -    page = paginate(app.orders.list(), int(request.get("page", 1)), size)
-+    active_only = bool(request.get("active_only", False))
++    active_only = request.get("active_only", False)
++    if not isinstance(active_only, bool):
++        raise ValueError("active_only is true or false")
 +    page = paginate(app.orders.list(include_cancelled=not active_only), int(request.get("page", 1)), size)
      return {
          "orders": [order_to_dict(o) for o in page.items],

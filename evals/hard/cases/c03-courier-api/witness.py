@@ -14,6 +14,6 @@ def test_a_failing_api_leaves_the_other_carriers(monkeypatch: pytest.MonkeyPatch
         raise TimeoutError("no answer")
 
     with pytest.raises(CarrierError):
-        CourierApi(broken).quote([PARCEL], 1, False)
-    monkeypatch.setitem(CARRIERS, "courier", CourierApi(broken))
+        CourierApi(broken, sleep=lambda _: None).quote([PARCEL], 1, False)
+    monkeypatch.setitem(CARRIERS, "courier", CourierApi(broken, sleep=lambda _: None))
     assert {q.carrier for q in quotes([PARCEL], 1, False)} == {"postal"}

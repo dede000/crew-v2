@@ -1,0 +1,13 @@
+id = "s09-stock-move"
+kind = "seeded"
+category = "omission"
+issue = '''
+Staff move stock between bins when they re-slot the warehouse. Add a move to the stock model and an API route for it.
+
+Done when: staff can move part or all of a sku's stock from one bin to another, and the moved stock keeps its receipt date.
+'''
+
+[bug]
+path = "depot/stock.py"
+lines = [65, 65]
+description = "Stock.move changes stock without publishing an event, unlike receive and take. The stock module promises that every change is published on the event bus, where the audit log and the replenishment planner listen; moves are invisible to both."

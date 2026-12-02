@@ -1,0 +1,92 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -93,3 +93,13 @@ def quote_order(app: App, user: User, request: Request) -> Response:
+ 
+ def order_value(app: App, order_id: str) -> Money:
+     return app.orders.get(order_id).total
++
++
++@route("orders.discount", role=Role.MANAGER)
++def set_discount(app: App, user: User, request: Request) -> Response:
++    order = app.orders.get(str(request["id"]))
++    cents = int(request["cents"])
++    if not 0 <= cents <= order.gross.cents:
++        raise ValueError("a discount is between nothing and the whole order")
++    order.discount_cents = cents
++    return order_to_dict(order)
+diff --git a/depot/orders.py b/depot/orders.py
+--- a/depot/orders.py
++++ b/depot/orders.py
+@@ -48,12 +48,19 @@ class Order:
+     status: Status = Status.NEW
+     zone: int = 1  # shipping zone, 1 (local) to 6 (remote)
+     notes: str = ""
++    discount_cents: int = 0  # off the order total
+     history: list[tuple[Status, datetime]] = field(default_factory=lambda: list[tuple[Status, datetime]]())
+ 
+     @property
+-    def total(self) -> Money:
++    def gross(self) -> Money:
++        """The order before any discount."""
+         return total([line.unit_price.times(line.quantity) for line in self.lines])
+ 
++    @property
++    def total(self) -> Money:
++        gross = self.gross
++        return gross - Money(self.discount_cents, gross.currency)
++
+     def move(self, to: Status, at: datetime) -> None:
+         if to not in TRANSITIONS[self.status]:
+             raise InvalidTransition(f"{self.status} to {to}")
+diff --git a/depot/serializers.py b/depot/serializers.py
+--- a/depot/serializers.py
++++ b/depot/serializers.py
+@@ -29,6 +29,7 @@ def order_to_dict(order: Order) -> dict[str, Any]:
+         "status": order.status.value,
+         "zone": order.zone,
+         "notes": order.notes,
++        "discount_cents": order.discount_cents,
+         "history": [[s.value, at.isoformat()] for s, at in order.history],
+     }
+ 
+@@ -46,5 +47,6 @@ def order_from_dict(d: dict[str, Any]) -> Order:
+         status=Status(d["status"]),
+         zone=int(d.get("zone", 1)),
+         notes=str(d.get("notes", "")),
++        discount_cents=int(d.get("discount_cents", 0)),
+         history=[(Status(s), datetime.fromisoformat(at)) for s, at in d.get("history", [])],
+     )
+diff --git a/tests/test_discount.py b/tests/test_discount.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_discount.py
+@@ -0,0 +1,28 @@
++from pathlib import Path
++
++import pytest
++
++from depot.app import App
++from depot.money import Money
++from depot.orders import Order
++from depot.permissions import Forbidden
++from depot.routes import dispatch
++from depot.storage import JsonStore
++from tests.conftest import MANAGER, STAFF
++
++
++def test_a_manager_sets_a_discount(app: App, order: Order) -> None:
++    app.orders.add(order)
++    with pytest.raises(Forbidden):
++        dispatch(app, "orders.discount", STAFF, {"id": "o-1", "cents": 500})
++    dispatch(app, "orders.discount", MANAGER, {"id": "o-1", "cents": 500})
++    assert (order.gross, order.total) == (Money(3200), Money(2700))
++    with pytest.raises(ValueError):
++        dispatch(app, "orders.discount", MANAGER, {"id": "o-1", "cents": 3201})
++
++
++def test_the_discount_is_stored(tmp_path: Path, order: Order) -> None:
++    order.discount_cents = 250
++    store = JsonStore(tmp_path / "orders.json")
++    store.save_orders([order])
++    assert store.load_orders()[0].total == Money(2950)

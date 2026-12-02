@@ -1,0 +1,13 @@
+diff --git a/depot/returns.py b/depot/returns.py
+--- a/depot/returns.py
++++ b/depot/returns.py
+@@ -41,7 +41,8 @@ class Return:
+ def request_return(order: Order, sku: str, quantity: int, reason: str, at: datetime) -> Return:
+     if order.status != Status.SHIPPED:
+         raise ReturnError("only shipped orders can be returned")
+-    if at - order.created > timedelta(days=RETURN_DAYS):
++    shipped = next(t for s, t in reversed(order.history) if s == Status.SHIPPED)
++    if at - shipped > timedelta(days=RETURN_DAYS):
+         raise ReturnError(f"returns close {RETURN_DAYS} days after shipping")
+     bought = sum(l.quantity for l in order.lines if l.sku == sku)
+     if not 0 < quantity <= bought:

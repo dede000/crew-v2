@@ -2,7 +2,7 @@ diff --git a/depot/courier_api.py b/depot/courier_api.py
 new file mode 100644
 --- /dev/null
 +++ b/depot/courier_api.py
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,47 @@
 +"""The courier's live price API.
 +
 +The transport is injected: in production it sends the request to the courier, in
@@ -12,6 +12,7 @@ new file mode 100644
 +
 +from __future__ import annotations
 +
++import time
 +from collections.abc import Callable, Sequence
 +from dataclasses import dataclass
 +from typing import Any
@@ -28,6 +29,7 @@ new file mode 100644
 +class CourierApi:
 +    transport: Transport
 +    attempts: int = 3
++    sleep: Callable[[float], None] = time.sleep
 +    name: str = "courier"
 +
 +    def quote(self, parcels: Sequence[Parcel], zone: int, hazmat: bool) -> Quote | None:
@@ -38,21 +40,24 @@ new file mode 100644
 +            "hazmat": hazmat,
 +            "parcels": [{"grams": p.chargeable_weight} for p in parcels],
 +        }
-+        reply = with_retry(lambda: self._ask(request), self.attempts, sleep=lambda _: None)
-+        if not reply.get("accepted"):
-+            return None
-+        return Quote(self.name, Money(int(reply["cents"])), int(reply["eta_days"]))
++        return with_retry(lambda: self._ask(request), self.attempts, sleep=self.sleep)
 +
-+    def _ask(self, request: dict[str, Any]) -> dict[str, Any]:
++    def _ask(self, request: dict[str, Any]) -> Quote | None:
 +        try:
-+            return self.transport(request)
-+        except Exception as exc:  # the courier's failure, whatever its type
++            reply = self.transport(request)
++            if not reply.get("accepted"):
++                return None
++            return Quote(self.name, Money(int(reply["cents"])), int(reply["eta_days"]))
++        except Exception as exc:  # the courier's failure or a reply we cannot read
 +            raise CarrierError(f"courier API: {exc}") from exc
 diff --git a/tests/test_courier_api.py b/tests/test_courier_api.py
 new file mode 100644
 --- /dev/null
 +++ b/tests/test_courier_api.py
-@@ -0,0 +1,22 @@
+@@ -0,0 +1,38 @@
++import pytest
++
++from depot.carriers import CarrierError
 +from depot.courier_api import CourierApi
 +from depot.money import Money
 +from depot.packing import Box, Parcel
@@ -75,3 +80,16 @@ new file mode 100644
 +
 +def test_a_declined_request_is_no_quote() -> None:
 +    assert CourierApi(lambda r: {"accepted": False}).quote([PARCEL], 2, False) is None
++
++
++def test_failures_and_unreadable_replies_are_carrier_errors() -> None:
++    waits: list[float] = []
++
++    def down(request: dict) -> dict:
++        raise ConnectionError("refused")
++
++    with pytest.raises(CarrierError):
++        CourierApi(down, sleep=waits.append).quote([PARCEL], 2, False)
++    assert waits == [0.5, 1.0]
++    with pytest.raises(CarrierError):
++        CourierApi(lambda r: {"accepted": True}, sleep=waits.append).quote([PARCEL], 2, False)

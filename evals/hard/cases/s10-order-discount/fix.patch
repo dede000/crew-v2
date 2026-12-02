@@ -1,0 +1,15 @@
+diff --git a/depot/returns.py b/depot/returns.py
+--- a/depot/returns.py
++++ b/depot/returns.py
+@@ -34,7 +34,10 @@ class Return:
+     @property
+     def refund(self) -> Money:
+         prices = [l.unit_price for l in self.order.lines if l.sku == self.sku]
+-        return prices[0].times(self.quantity)
++        value = prices[0].times(self.quantity)
++        gross = self.order.gross
++        share = value.cents * self.order.discount_cents // gross.cents if gross.cents else 0
++        return value - Money(share, value.currency)
+ 
+ 
+ def request_return(order: Order, sku: str, quantity: int, reason: str) -> Return:

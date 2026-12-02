@@ -1,0 +1,79 @@
+diff --git a/depot/fulfilment.py b/depot/fulfilment.py
+--- a/depot/fulfilment.py
++++ b/depot/fulfilment.py
+@@ -27,22 +27,42 @@ def location_key(location: str) -> tuple[str, int, int]:
+     return aisle, int(bay), int(shelf)
+ 
+ 
+-def allocate(stock: Stock, order: Order, at: datetime) -> list[Pick]:
+-    """Take the order's stock, oldest lots first, and return the picks in walking order."""
+-    needed: Counter[str] = Counter()
++def _needed(order: Order) -> Counter[str]:
++    counts: Counter[str] = Counter()
+     for line in order.lines:
+-        needed[line.sku] += line.quantity
+-    short = sorted(sku for sku, n in needed.items() if stock.on_hand(sku) < n)
+-    if short:
+-        raise Unavailable(", ".join(short))
++        counts[line.sku] += line.quantity
++    return counts
++
++
++def _take_oldest(stock: Stock, sku: str, quantity: int, at: datetime) -> list[Pick]:
++    picks: list[Pick] = []
++    for lot in stock.lots(sku):
++        if quantity == 0:
++            break
++        take = min(quantity, lot.quantity)
++        stock.take(lot, take, at)
++        picks.append(Pick(sku, lot.location, take))
++        quantity -= take
++    return picks
++
++
++def allocate(stock: Stock, order: Order, at: datetime, partial: bool = False) -> list[Pick]:
++    """Take the order's stock, oldest lots first, and return the picks in walking order.
++
++    With partial, a short line takes what there is and the order stays new, so
++    that the rest can be allocated when it arrives. Without it, a short line
++    raises Unavailable.
++    """
+     picks: list[Pick] = []
+-    for sku, need in needed.items():
+-        for lot in stock.lots(sku):
+-            take = min(need, lot.quantity)
+-            stock.take(lot, take, at)
+-            picks.append(Pick(sku, lot.location, take))
+-            need -= take
+-            if need == 0:
+-                break
+-    order.move(Status.ALLOCATED, at)
++    short: list[str] = []
++    for sku, need in _needed(order).items():
++        have = stock.on_hand(sku)
++        if have < need:
++            if not partial:
++                raise Unavailable(sku)
++            short.append(sku)
++            need = have
++        picks += _take_oldest(stock, sku, need, at)
++    if not short:
++        order.move(Status.ALLOCATED, at)
+     return sorted(picks, key=lambda p: location_key(p.location))
+diff --git a/tests/test_stock_fulfilment.py b/tests/test_stock_fulfilment.py
+--- a/tests/test_stock_fulfilment.py
++++ b/tests/test_stock_fulfilment.py
+@@ -24,3 +24,13 @@ def test_nothing_is_taken_when_a_line_is_short(order: Order) -> None:
+     with pytest.raises(Unavailable, match="TEA"):
+         allocate(stock, order, NOW)
+     assert stock.on_hand("MUG") == 5
++
++
++def test_a_partial_allocation_takes_what_there_is(order: Order) -> None:
++    stock = Stock()
++    stock.receive("TEA", "B-02-1", 1, NOW)
++    stock.receive("MUG", "A-01-1", 4, NOW)
++    picks = allocate(stock, order, NOW, partial=True)
++    assert picks == [Pick("MUG", "A-01-1", 1), Pick("TEA", "B-02-1", 1)]
++    assert order.status == Status.NEW
++    assert stock.on_hand("TEA") == 0

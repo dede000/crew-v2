@@ -2,7 +2,7 @@ id = "s03-gift-message"
 kind = "seeded"
 category = "omission"
 issue = '''
-Customers can add a gift message to an order. Staff set it from the order screen; the packing slip shows it.
+Customers can add a gift message to an order. Staff set it from the order screen.
 
 Done when: staff can set a gift message on an order and see it on the order.
 '''

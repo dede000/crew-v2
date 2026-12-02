@@ -1,0 +1,12 @@
+diff --git a/depot/scheduling.py b/depot/scheduling.py
+--- a/depot/scheduling.py
++++ b/depot/scheduling.py
+@@ -43,7 +43,7 @@ def collection_days(now: datetime, count: int, settings: Settings) -> list[date]
+     days: list[date] = []
+     day = local_day(now, settings.warehouse_tz)
+     while len(days) < count:
+-        if day.weekday() < 5:
++        if is_business_day(day, settings.holidays):
+             days.append(day)
+         day += timedelta(days=1)
+     return days

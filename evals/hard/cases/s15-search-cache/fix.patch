@@ -1,0 +1,11 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -99,6 +99,6 @@ def order_value(app: App, order_id: str) -> Money:
+ def search_products(app: App, user: User, request: Request) -> Response:
+     found = app.catalog.search(str(request.get("q", "")))
+     if request.get("sort") == "price":
+-        found.sort(key=lambda p: p.price)
++        found = sorted(found, key=lambda p: p.price)
+     page = paginate(found, int(request.get("page", 1)), app.settings.page_size)
+     return {"products": [product_view(p) for p in page.items], "total": page.total}

@@ -1,0 +1,26 @@
+diff --git a/depot/fulfilment.py b/depot/fulfilment.py
+--- a/depot/fulfilment.py
++++ b/depot/fulfilment.py
+@@ -53,16 +53,13 @@ def allocate(stock: Stock, order: Order, at: datetime, partial: bool = False) ->
+     that the rest can be allocated when it arrives. Without it, a short line
+     raises Unavailable.
+     """
++    needed = _needed(order)
++    short = sorted(sku for sku, n in needed.items() if stock.on_hand(sku) < n)
++    if short and not partial:
++        raise Unavailable(", ".join(short))
+     picks: list[Pick] = []
+-    short: list[str] = []
+-    for sku, need in _needed(order).items():
+-        have = stock.on_hand(sku)
+-        if have < need:
+-            if not partial:
+-                raise Unavailable(sku)
+-            short.append(sku)
+-            need = have
+-        picks += _take_oldest(stock, sku, need, at)
++    for sku, need in needed.items():
++        picks += _take_oldest(stock, sku, min(need, stock.on_hand(sku)), at)
+     if not short:
+         order.move(Status.ALLOCATED, at)
+     return sorted(picks, key=lambda p: location_key(p.location))

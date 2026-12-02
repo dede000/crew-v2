@@ -1,0 +1,12 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -95,7 +95,7 @@ def order_value(app: App, order_id: str) -> Money:
+     return app.orders.get(order_id).total
+ 
+ 
+-@route("products.bulk")
++@route("products.bulk", role=Role.MANAGER)
+ def bulk_update(app: App, user: User, request: Request) -> Response:
+     """Apply many product changes in one request; each row is like a products.update request."""
+     done: list[str] = []

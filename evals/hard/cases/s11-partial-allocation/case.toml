@@ -1,0 +1,13 @@
+id = "s11-partial-allocation"
+kind = "seeded"
+category = "large-change"
+issue = '''
+Some customers accept a part shipment. Let allocation take what there is for such orders; the order stays new, so the rest can be allocated when it arrives.
+
+Done when: allocate(..., partial=True) takes what stock there is and leaves the order new when anything is missing; without partial, a short order raises Unavailable as before.
+'''
+
+[bug]
+path = "depot/fulfilment.py"
+lines = [62, 62]
+description = "Without partial, allocate now checks each line only when it reaches it, after taking stock for the lines before it. A short later line raises Unavailable but the stock already taken for earlier lines stays taken and is lost: the old code checked every line before taking anything."

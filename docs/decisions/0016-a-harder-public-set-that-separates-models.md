@@ -26,7 +26,11 @@ The sweeps show why:
 
 **Every case has a witness.** A seeded case carries a test, kept out of the patch, that fails on the head and passes once the bug is fixed; the fix is stored with the case. A clean case that looks wrong carries a test that shows it is right. The set's tests run every witness. A subtle bug that is not really a bug would corrupt the set, and a witness rules that out.
 
+**What clean means.** A clean change meets its issue's "done when", keeps AGENTS.md and the rules, and has no behaviour defect. A seeded change meets the same bar apart from its one bug. Every case is checked against this before it is swept. A case found to break it is fixed, and its earlier results no longer count.
+
 **Cases are not chosen by results.** No case is added, kept or dropped because a model caught or missed it. A case changes only when its witness or a hand check shows its bug is wrong. A probe batch of 8 seeded and 4 clean cases, one lever each, is built and swept first to test the levers. Every probe case stays in the set whatever the result.
+
+The first probe (2 December 2026) showed that most levers were not enough. Each case that every model caught left a pointer to its evidence: AGENTS.md stated the rule, the issue named the property or the role, or a docstring beside the change said what it broke. Only the omission separated the models. A second probe of 8 seeded cases follows, on a stricter test: **nothing in the diff, the issue or AGENTS.md names where the evidence is.** The same keep-all rule applies. Five probe cases (c01, c03, s03, s04, s06) were fixed after the first probe, because they broke the bar above: an adapter that did not do what its issue asked, missing tests the project requires, a decoy in an issue, and a second defect. Their first results no longer count.
 
 **Ready when**, on the full set, with unfinished runs counted as misses:
 1. Haiku 5.5 misses at least 10 of the 30 seeded cases;

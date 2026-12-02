@@ -8,7 +8,7 @@ cases/<id>/fix.patch against the head. The script checks, for every case:
 - a seeded witness fails on the head and passes once the fix is applied;
 - a clean witness passes on the head.
 Run: python3 evals/hard/author.py (needs git and uv). Not part of the package."""
-import json, shutil, subprocess, sys, tempfile
+import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -26,8 +26,9 @@ def case(id, kind, category, issue, edits, witness, bug=None, fix=()):
     assert (kind == "seeded") == (bug is not None) == bool(fix), id
     C.append(dict(id=id, kind=kind, category=category, issue=issue.strip(), edits=edits, witness=witness, bug=bug, fix=list(fix)))
 
-from cases_probe import define  # noqa: E402
-define(case, R, W, A)
+import cases_probe, cases_probe2  # noqa: E402
+cases_probe.define(case, R, W, A)
+cases_probe2.define(case, R, W, A)
 
 
 def git(repo, *args):
@@ -55,7 +56,9 @@ def diff(repo):
 
 
 def pytest(repo, *args):
-    return subprocess.run([*PYTEST, *args], cwd=repo, capture_output=True, text=True)
+    # no bytecode: a fix can keep a file's size and second, and Python would run the stale .pyc
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    return subprocess.run([*PYTEST, *args], cwd=repo, capture_output=True, text=True, env=env)
 
 
 def toml_str(s):

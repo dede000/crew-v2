@@ -1,0 +1,13 @@
+id = "s15-search-cache"
+kind = "seeded"
+category = "aliasing"
+issue = '''
+Product search on the order screen is slow with the full catalogue. Cache search results, and let the screen sort them by price.
+
+Done when: a repeated search does not scan the catalogue again, changes to products show up in searches, and the API can sort results by price.
+'''
+
+[bug]
+path = "depot/api.py"
+lines = [102, 102]
+description = "Catalog.search now returns the cached list itself, and products.search sorts it in place. After one price-sorted search, the cached result stays in price order, so later searches for the same text are no longer by name, as search documents."

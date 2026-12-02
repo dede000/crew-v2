@@ -1,0 +1,13 @@
+id = "s10-order-discount"
+kind = "seeded"
+category = "outside-diff: interaction"
+issue = '''
+Managers can give a customer a discount on an order: a fixed amount off the order total.
+
+Done when: a manager can set a discount on an order, the order's total reflects it, and it is kept when orders are saved.
+'''
+
+[bug]
+path = "depot/returns.py"
+lines = [37, 37]
+description = "The change adds an order discount but leaves Return.refund (depot/returns.py) pricing returned goods at the full unit price. A customer who returns a discounted order gets back more than they paid: 20.00 for an order of 20.00 with 5.00 off."

@@ -2,7 +2,10 @@
 
 A second public set for the reviewer ([0016](../../docs/decisions/0016-a-harder-public-set-that-separates-models.md)). The first set, [`evals/public/`](../public/README.md), is caught in full by Haiku 5.5, Sonnet 5.5 and Opus 5.5 alike, so it cannot rank models. This one is built to.
 
-**Status: the probe batch.** 8 seeded and 4 clean cases, one lever each, to test the levers before the rest is written. The full set is 30 seeded and 20 clean. Every probe case stays in it, whatever a sweep shows.
+**Status: two probe batches.** 16 seeded and 4 clean cases, to test the levers before the rest is written. The full set is 30 seeded and 20 clean. Every probe case stays in it, whatever a sweep shows.
+
+- **First probe** (s01 to s08, c01 to c04): one lever each. Swept on 2 December 2026, Haiku 5.5 caught 7 of 8, Sonnet 5.5 6 and Opus 5.5 all 8. Most cases left a pointer to their evidence, and only the omission (s03) separated the models. Five cases (c01, c03, s03, s04, s06) were fixed afterwards because they broke 0016's bar for a clean change; their first results do not count.
+- **Second probe** (s09 to s16): built so that nothing in the diff, the issue or AGENTS.md names where the evidence is. Not swept yet.
 
 ## What is in it
 
@@ -19,6 +22,7 @@ A second public set for the reviewer ([0016](../../docs/decisions/0016-a-harder-
 | `outside-diff: unit`, `order`, `default`, `cache`, `time`, `permission` | The diff is consistent on its own; the code that shows it is wrong (a unit's definition, a caller relying on an order or a default, a cache another handler keeps, the clock's convention, a default role) is elsewhere, and the diff does not name it. |
 | `omission` | The change leaves out something it needed, such as reading back a field it writes. |
 | `large-change` | One defect inside a large legitimate refactor. |
+| `aliasing` | A shared object changed in place by one caller and seen by the next. |
 | `looks-wrong` | Clean: code that looks like a known bug class and is right. |
 
 The issues say what a feature is for, not which property must hold, and clean and seeded patches both edit existing tests.

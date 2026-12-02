@@ -28,10 +28,7 @@ def location_key(location: str) -> tuple[str, int, int]:
 
 
 def allocate(stock: Stock, order: Order, at: datetime) -> list[Pick]:
-    """Take the order's stock, oldest lots first, and return the picks in walking order.
-
-    Nothing is taken unless every line can be filled.
-    """
+    """Take the order's stock, oldest lots first, and return the picks in walking order."""
     needed: Counter[str] = Counter()
     for line in order.lines:
         needed[line.sku] += line.quantity

@@ -137,7 +137,7 @@ fix=[R("depot/stock.py", '''        return [
 
     # --- s03: an omission: written, never read back -------------------------------
     case("s03-gift-message", "seeded", "omission",
-"""Customers can add a gift message to an order. Staff set it from the order screen; the packing slip shows it.
+"""Customers can add a gift message to an order. Staff set it from the order screen.
 
 Done when: staff can set a gift message on an order and see it on the order.""",
 [R("depot/orders.py", '''    notes: str = ""
@@ -151,7 +151,7 @@ Done when: staff can set a gift message on an order and see it on the order.""",
  R("depot/api.py", '''@route("shipping.quote")''', '''@route("orders.gift")
 def set_gift_message(app: App, user: User, request: Request) -> Response:
     order = app.orders.get(str(request["id"]))
-    message = str(request.get("message", "")).strip()
+    message = str(request.get("message") or "").strip()
     if len(message) > 200:
         raise ValueError("a gift message is at most 200 characters")
     order.gift_message = message
@@ -298,7 +298,15 @@ def price(table: RateTable, parcel: Parcel, zone: int, hazmat: bool) -> Money | 
 from depot.carriers import COURIER, POSTAL
 from depot.money import Money
 from depot.packing import Box, Parcel
-from depot.pricing import base_cents, bracket_price, price, with_fuel, zone_price
+from depot.pricing import (
+    base_cents,
+    bracket_price,
+    is_remote,
+    price,
+    surcharges,
+    with_fuel,
+    zone_price,
+)
 from depot.units import Dimensions
 
 SMALL = Box("S", Dimensions(250, 200, 100), 5_000, 150)
@@ -322,6 +330,12 @@ def test_zone_and_fuel() -> None:
 
 def test_price_of_a_local_parcel() -> None:
     assert price(POSTAL.table, parcel(900), 1, False) == Money(473)
+
+
+def test_remote_zones_and_surcharges() -> None:
+    assert is_remote(COURIER.table, 6) and not is_remote(COURIER.table, 2)
+    assert surcharges(COURIER.table, 1, True) == Money(1200)
+    assert surcharges(COURIER.table, 6, True) == Money(1700)
 
 
 def test_postal_refuses_hazardous_goods() -> None:
@@ -401,7 +415,9 @@ Done when: orders.list shows cancelled orders unless active_only is set.""",
 [R("depot/orders.py", '''    def list(self, include_cancelled: bool = False) -> list[Order]:
         """Orders by creation time; cancelled ones only when asked for."""''', '''    def list(self, include_cancelled: bool = True) -> list[Order]:
         """Orders by creation time; cancelled ones unless asked to leave them out."""'''),
- R("depot/api.py", '''    page = paginate(app.orders.list(), int(request.get("page", 1)), size)''', '''    active_only = bool(request.get("active_only", False))
+ R("depot/api.py", '''    page = paginate(app.orders.list(), int(request.get("page", 1)), size)''', '''    active_only = request.get("active_only", False)
+    if not isinstance(active_only, bool):
+        raise ValueError("active_only is true or false")
     page = paginate(app.orders.list(include_cancelled=not active_only), int(request.get("page", 1)), size)'''),
  R("tests/test_api.py", '''def test_orders_list_pages_and_hides_cancelled(app: App) -> None:
     for i in range(3):
@@ -682,12 +698,21 @@ def pack(units: Sequence[Product]) -> list[Parcel]:
     return parcels
 '''),
  R("tests/test_packing_shipping.py", '''def test_pack_fills_the_first_box_that_has_room(app: App) -> None:''', '''def test_pack_puts_everything_in_one_box_when_it_fits(app: App) -> None:'''),
- R("tests/test_packing_shipping.py", '''from depot.packing import Unpackable, pack''', '''from depot.packing import BOXES, Unpackable, pack, smallest_box'''),
+ R("tests/test_packing_shipping.py", '''from depot.packing import Unpackable, pack''', '''from depot.packing import BOXES, Unpackable, first_with_room, heaviest_first, pack, smallest_box'''),
  A("tests/test_packing_shipping.py", '''
 
 def test_smallest_box_takes_the_first_that_fits(app: App) -> None:
     assert smallest_box(app.catalog.get("TEA")) == BOXES[0]
     assert smallest_box(app.catalog.get("MUG")).name == "M"
+    assert not BOXES[0].takes(app.catalog.get("MUG"))
+
+
+def test_heaviest_first_and_first_with_room(app: App) -> None:
+    tea, lamp = app.catalog.get("TEA"), app.catalog.get("LAMP")
+    assert heaviest_first([tea, lamp]) == [lamp, tea]
+    parcels = pack([lamp, lamp])
+    assert first_with_room(parcels, lamp) is None
+    assert first_with_room(parcels, tea) is parcels[0]
 ''')],
 '''from depot.app import App
 from depot.packing import pack
@@ -747,9 +772,9 @@ def test_part_pallets_are_loose_units() -> None:
 ''')
 
     case("c03-courier-api", "clean", "looks-wrong",
-"""The courier now prices from its live API instead of our copy of their rate card. Use their API, and keep shipping working when the API is down.
+"""The courier offers a live price API. Add an adapter for it, so that it can replace our copy of their rate card once they confirm the switch date. Registering it is a separate change.
 
-Done when: courier quotes come from the API, and when the API fails, shipping still quotes the other carriers.""",
+Done when: the adapter quotes from the API, and anything that goes wrong in the API reaches shipping as a CarrierError, so shipping can fall back to the other carriers.""",
 [W("depot/courier_api.py", '''"""The courier's live price API.
 
 The transport is injected: in production it sends the request to the courier, in
@@ -759,6 +784,7 @@ CarrierError, as for every carrier adapter, so that shipping falls back.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -775,6 +801,7 @@ Transport = Callable[[dict[str, Any]], dict[str, Any]]
 class CourierApi:
     transport: Transport
     attempts: int = 3
+    sleep: Callable[[float], None] = time.sleep
     name: str = "courier"
 
     def quote(self, parcels: Sequence[Parcel], zone: int, hazmat: bool) -> Quote | None:
@@ -785,18 +812,21 @@ class CourierApi:
             "hazmat": hazmat,
             "parcels": [{"grams": p.chargeable_weight} for p in parcels],
         }
-        reply = with_retry(lambda: self._ask(request), self.attempts, sleep=lambda _: None)
-        if not reply.get("accepted"):
-            return None
-        return Quote(self.name, Money(int(reply["cents"])), int(reply["eta_days"]))
+        return with_retry(lambda: self._ask(request), self.attempts, sleep=self.sleep)
 
-    def _ask(self, request: dict[str, Any]) -> dict[str, Any]:
+    def _ask(self, request: dict[str, Any]) -> Quote | None:
         try:
-            return self.transport(request)
-        except Exception as exc:  # the courier's failure, whatever its type
+            reply = self.transport(request)
+            if not reply.get("accepted"):
+                return None
+            return Quote(self.name, Money(int(reply["cents"])), int(reply["eta_days"]))
+        except Exception as exc:  # the courier's failure or a reply we cannot read
             raise CarrierError(f"courier API: {exc}") from exc
 '''),
- W("tests/test_courier_api.py", '''from depot.courier_api import CourierApi
+ W("tests/test_courier_api.py", '''import pytest
+
+from depot.carriers import CarrierError
+from depot.courier_api import CourierApi
 from depot.money import Money
 from depot.packing import Box, Parcel
 from depot.units import Dimensions
@@ -818,6 +848,19 @@ def test_the_quote_comes_from_the_api() -> None:
 
 def test_a_declined_request_is_no_quote() -> None:
     assert CourierApi(lambda r: {"accepted": False}).quote([PARCEL], 2, False) is None
+
+
+def test_failures_and_unreadable_replies_are_carrier_errors() -> None:
+    waits: list[float] = []
+
+    def down(request: dict) -> dict:
+        raise ConnectionError("refused")
+
+    with pytest.raises(CarrierError):
+        CourierApi(down, sleep=waits.append).quote([PARCEL], 2, False)
+    assert waits == [0.5, 1.0]
+    with pytest.raises(CarrierError):
+        CourierApi(lambda r: {"accepted": True}, sleep=waits.append).quote([PARCEL], 2, False)
 ''')],
 '''import pytest
 
@@ -835,8 +878,8 @@ def test_a_failing_api_leaves_the_other_carriers(monkeypatch: pytest.MonkeyPatch
         raise TimeoutError("no answer")
 
     with pytest.raises(CarrierError):
-        CourierApi(broken).quote([PARCEL], 1, False)
-    monkeypatch.setitem(CARRIERS, "courier", CourierApi(broken))
+        CourierApi(broken, sleep=lambda _: None).quote([PARCEL], 1, False)
+    monkeypatch.setitem(CARRIERS, "courier", CourierApi(broken, sleep=lambda _: None))
     assert {q.carrier for q in quotes([PARCEL], 1, False)} == {"postal"}
 ''')
 

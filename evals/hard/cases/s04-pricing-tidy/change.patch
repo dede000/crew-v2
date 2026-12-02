@@ -122,13 +122,21 @@ diff --git a/tests/test_pricing.py b/tests/test_pricing.py
 new file mode 100644
 --- /dev/null
 +++ b/tests/test_pricing.py
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,53 @@
 +import pytest
 +
 +from depot.carriers import COURIER, POSTAL
 +from depot.money import Money
 +from depot.packing import Box, Parcel
-+from depot.pricing import base_cents, bracket_price, price, with_fuel, zone_price
++from depot.pricing import (
++    base_cents,
++    bracket_price,
++    is_remote,
++    price,
++    surcharges,
++    with_fuel,
++    zone_price,
++)
 +from depot.units import Dimensions
 +
 +SMALL = Box("S", Dimensions(250, 200, 100), 5_000, 150)
@@ -152,6 +160,12 @@ new file mode 100644
 +
 +def test_price_of_a_local_parcel() -> None:
 +    assert price(POSTAL.table, parcel(900), 1, False) == Money(473)
++
++
++def test_remote_zones_and_surcharges() -> None:
++    assert is_remote(COURIER.table, 6) and not is_remote(COURIER.table, 2)
++    assert surcharges(COURIER.table, 1, True) == Money(1200)
++    assert surcharges(COURIER.table, 6, True) == Money(1700)
 +
 +
 +def test_postal_refuses_hazardous_goods() -> None:
