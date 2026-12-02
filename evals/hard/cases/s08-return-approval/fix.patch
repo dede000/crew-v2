@@ -1,0 +1,12 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -105,7 +105,7 @@ def open_return(app: App, user: User, request: Request) -> Response:
+     return {"id": return_id, "status": ret.status.value}
+ 
+ 
+-@route("returns.approve")
++@route("returns.approve", role=Role.MANAGER)
+ def approve_return(app: App, user: User, request: Request) -> Response:
+     ret = app.returns[str(request["id"])]
+     assert app.stock is not None

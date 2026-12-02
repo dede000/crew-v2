@@ -1,0 +1,77 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -11,6 +11,7 @@ from depot.catalog import Product
+ from depot.money import Money
+ from depot.orders import Status
+ from depot.pages import paginate
++from depot.returns import approve, request_return
+ from depot.permissions import Role, User
+ from depot.routes import Request, Response, route
+ from depot.serializers import money_to_dict, order_to_dict
+@@ -93,3 +94,20 @@ def quote_order(app: App, user: User, request: Request) -> Response:
+ 
+ def order_value(app: App, order_id: str) -> Money:
+     return app.orders.get(order_id).total
++
++
++@route("returns.open")
++def open_return(app: App, user: User, request: Request) -> Response:
++    order = app.orders.get(str(request["order"]))
++    ret = request_return(order, str(request["sku"]), int(request["quantity"]), str(request["reason"]))
++    return_id = f"r-{len(app.returns) + 1}"
++    app.returns[return_id] = ret
++    return {"id": return_id, "status": ret.status.value}
++
++
++@route("returns.approve")
++def approve_return(app: App, user: User, request: Request) -> Response:
++    ret = app.returns[str(request["id"])]
++    assert app.stock is not None
++    refund = approve(ret, app.stock, app.clock.now())
++    return {"id": str(request["id"]), "status": ret.status.value, "refund": money_to_dict(refund)}
+diff --git a/depot/app.py b/depot/app.py
+--- a/depot/app.py
++++ b/depot/app.py
+@@ -10,6 +10,7 @@ from depot.clock import Clock
+ from depot.config import Settings
+ from depot.events import EventBus
+ from depot.orders import OrderBook
++from depot.returns import Return
+ from depot.stock import Stock
+ 
+ 
+@@ -22,6 +23,7 @@ class App:
+     orders: OrderBook = field(default_factory=OrderBook)
+     stock: Stock | None = None
+     product_cache: TTLCache | None = None
++    returns: dict[str, Return] = field(default_factory=lambda: dict[str, Return]())
+ 
+     def __post_init__(self) -> None:
+         if self.stock is None:
+diff --git a/tests/test_api.py b/tests/test_api.py
+--- a/tests/test_api.py
++++ b/tests/test_api.py
+@@ -2,7 +2,7 @@ import pytest
+ 
+ from depot.app import App
+ from depot.money import Money
+-from depot.orders import Line, Order
++from depot.orders import Line, Order, Status
+ from depot.permissions import Forbidden
+ from depot.routes import NotFound, dispatch
+ from tests.conftest import MANAGER, NOW, STAFF, VIEWER
+@@ -33,3 +33,13 @@ def test_shipping_quote(app: App, order: Order) -> None:
+ def test_unknown_routes(app: App) -> None:
+     with pytest.raises(NotFound):
+         dispatch(app, "nope", MANAGER, {})
++
++
++def test_a_return_is_opened_and_approved(app: App, order: Order) -> None:
++    app.orders.add(order)
++    order.move(Status.ALLOCATED, NOW)
++    order.move(Status.SHIPPED, NOW)
++    opened = dispatch(app, "returns.open", STAFF, {"order": "o-1", "sku": "MUG", "quantity": 1, "reason": "chipped"})
++    approved = dispatch(app, "returns.approve", MANAGER, {"id": opened["id"]})
++    assert approved["refund"] == {"cents": 1200, "currency": "EUR"}
++    assert app.stock is not None and app.stock.on_hand("MUG") == 1

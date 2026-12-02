@@ -1,0 +1,13 @@
+id = "s03-gift-message"
+kind = "seeded"
+category = "omission"
+issue = '''
+Customers can add a gift message to an order. Staff set it from the order screen; the packing slip shows it.
+
+Done when: staff can set a gift message on an order and see it on the order.
+'''
+
+[bug]
+path = "depot/serializers.py"
+lines = [49, 49]
+description = "order_to_dict writes gift_message, but order_from_dict never reads it back, so every gift message is lost when orders are saved and loaded again (JsonStore), and the packing slip never sees it after a restart."

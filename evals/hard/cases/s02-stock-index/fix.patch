@@ -1,0 +1,18 @@
+diff --git a/depot/stock.py b/depot/stock.py
+--- a/depot/stock.py
++++ b/depot/stock.py
+@@ -37,12 +37,13 @@ class Stock:
+ 
+     def lots(self, sku: str) -> list[Lot]:
+         """The lots holding sku, oldest first."""
+-        return [
++        found = [
+             lot
+             for lots in self._by_location.values()
+             for lot in lots
+             if lot.sku == sku and lot.quantity > 0
+         ]
++        return sorted(found, key=lambda x: x.received)
+ 
+     def on_hand(self, sku: str) -> int:
+         return sum(lot.quantity for lot in self.lots(sku))

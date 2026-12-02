@@ -1,0 +1,77 @@
+diff --git a/depot/courier_api.py b/depot/courier_api.py
+new file mode 100644
+--- /dev/null
++++ b/depot/courier_api.py
+@@ -0,0 +1,45 @@
++"""The courier's live price API.
++
++The transport is injected: in production it sends the request to the courier, in
++tests it is a function. Whatever goes wrong inside the courier's API becomes a
++CarrierError, as for every carrier adapter, so that shipping falls back.
++"""
++
++from __future__ import annotations
++
++from collections.abc import Callable, Sequence
++from dataclasses import dataclass
++from typing import Any
++
++from depot.carriers import CarrierError, Quote
++from depot.money import Money
++from depot.packing import Parcel
++from depot.retry import with_retry
++
++Transport = Callable[[dict[str, Any]], dict[str, Any]]
++
++
++@dataclass
++class CourierApi:
++    transport: Transport
++    attempts: int = 3
++    name: str = "courier"
++
++    def quote(self, parcels: Sequence[Parcel], zone: int, hazmat: bool) -> Quote | None:
++        if not parcels:
++            return None
++        request = {
++            "zone": zone,
++            "hazmat": hazmat,
++            "parcels": [{"grams": p.chargeable_weight} for p in parcels],
++        }
++        reply = with_retry(lambda: self._ask(request), self.attempts, sleep=lambda _: None)
++        if not reply.get("accepted"):
++            return None
++        return Quote(self.name, Money(int(reply["cents"])), int(reply["eta_days"]))
++
++    def _ask(self, request: dict[str, Any]) -> dict[str, Any]:
++        try:
++            return self.transport(request)
++        except Exception as exc:  # the courier's failure, whatever its type
++            raise CarrierError(f"courier API: {exc}") from exc
+diff --git a/tests/test_courier_api.py b/tests/test_courier_api.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_courier_api.py
+@@ -0,0 +1,22 @@
++from depot.courier_api import CourierApi
++from depot.money import Money
++from depot.packing import Box, Parcel
++from depot.units import Dimensions
++
++PARCEL = Parcel(Box("S", Dimensions(250, 200, 100), 5_000, 150), ["TEA"], 400)
++
++
++def test_the_quote_comes_from_the_api() -> None:
++    seen = []
++
++    def transport(request: dict) -> dict:
++        seen.append(request)
++        return {"accepted": True, "cents": 1234, "eta_days": 1}
++
++    quote = CourierApi(transport).quote([PARCEL], 2, False)
++    assert quote is not None and quote.price == Money(1234)
++    assert seen == [{"zone": 2, "hazmat": False, "parcels": [{"grams": 1000}]}]
++
++
++def test_a_declined_request_is_no_quote() -> None:
++    assert CourierApi(lambda r: {"accepted": False}).quote([PARCEL], 2, False) is None

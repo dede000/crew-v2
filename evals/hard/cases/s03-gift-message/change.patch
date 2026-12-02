@@ -1,0 +1,58 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -75,6 +75,16 @@ def cancel_order(app: App, user: User, request: Request) -> Response:
+     return order_to_dict(order)
+ 
+ 
++@route("orders.gift")
++def set_gift_message(app: App, user: User, request: Request) -> Response:
++    order = app.orders.get(str(request["id"]))
++    message = str(request.get("message", "")).strip()
++    if len(message) > 200:
++        raise ValueError("a gift message is at most 200 characters")
++    order.gift_message = message
++    return order_to_dict(order)
++
++
+ @route("shipping.quote")
+ def quote_order(app: App, user: User, request: Request) -> Response:
+     order = app.orders.get(str(request["id"]))
+diff --git a/depot/orders.py b/depot/orders.py
+--- a/depot/orders.py
++++ b/depot/orders.py
+@@ -48,6 +48,7 @@ class Order:
+     status: Status = Status.NEW
+     zone: int = 1  # shipping zone, 1 (local) to 6 (remote)
+     notes: str = ""
++    gift_message: str = ""
+     history: list[tuple[Status, datetime]] = field(default_factory=lambda: list[tuple[Status, datetime]]())
+ 
+     @property
+diff --git a/depot/serializers.py b/depot/serializers.py
+--- a/depot/serializers.py
++++ b/depot/serializers.py
+@@ -29,6 +29,7 @@ def order_to_dict(order: Order) -> dict[str, Any]:
+         "status": order.status.value,
+         "zone": order.zone,
+         "notes": order.notes,
++        "gift_message": order.gift_message,
+         "history": [[s.value, at.isoformat()] for s, at in order.history],
+     }
+ 
+diff --git a/tests/test_api.py b/tests/test_api.py
+--- a/tests/test_api.py
++++ b/tests/test_api.py
+@@ -33,3 +33,12 @@ def test_shipping_quote(app: App, order: Order) -> None:
+ def test_unknown_routes(app: App) -> None:
+     with pytest.raises(NotFound):
+         dispatch(app, "nope", MANAGER, {})
++
++
++def test_staff_set_a_gift_message(app: App, order: Order) -> None:
++    app.orders.add(order)
++    dispatch(app, "orders.gift", STAFF, {"id": "o-1", "message": "  Happy birthday!  "})
++    shown = dispatch(app, "orders.get", VIEWER, {"id": "o-1"})
++    assert shown["gift_message"] == "Happy birthday!"
++    with pytest.raises(ValueError):
++        dispatch(app, "orders.gift", STAFF, {"id": "o-1", "message": "x" * 201})

@@ -1,0 +1,55 @@
+diff --git a/depot/freight.py b/depot/freight.py
+new file mode 100644
+--- /dev/null
++++ b/depot/freight.py
+@@ -0,0 +1,20 @@
++"""The freight carrier, for heavy parcels."""
++
++from __future__ import annotations
++
++from depot.carriers import TableCarrier, register
++from depot.pricing import RateTable
++
++FREIGHT = register(
++    TableCarrier(
++        "freight",
++        RateTable(
++            brackets=((30_000, 2900), (60_000, 3900), (100_000, 5900)),
++            zone_bp=(10_000, 10_000, 11_000, 12_000, 13_000, 15_000),
++            remote_cents=0,
++            hazmat_cents=None,
++            fuel_bp=7,
++        ),
++        eta_days=3,
++    )
++)
+diff --git a/depot/shipping.py b/depot/shipping.py
+--- a/depot/shipping.py
++++ b/depot/shipping.py
+@@ -4,6 +4,7 @@ from __future__ import annotations
+ 
+ from collections.abc import Sequence
+ 
++from depot import freight  # noqa: F401  registers the freight carrier
+ from depot.carriers import CARRIERS, CarrierError, Quote
+ from depot.packing import Parcel
+ 
+diff --git a/tests/test_freight.py b/tests/test_freight.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_freight.py
+@@ -0,0 +1,14 @@
++from depot.app import App
++from depot.packing import pack
++from depot.shipping import quotes
++
++
++def test_freight_quotes_ordinary_parcels(app: App) -> None:
++    parcels = pack([app.catalog.get("LAMP")] * 4)
++    carriers = {q.carrier for q in quotes(parcels, 2, False)}
++    assert "freight" in carriers
++
++
++def test_freight_refuses_hazardous_goods(app: App) -> None:
++    parcels = pack([app.catalog.get("BATTERY")])
++    assert "freight" not in {q.carrier for q in quotes(parcels, 2, True)}

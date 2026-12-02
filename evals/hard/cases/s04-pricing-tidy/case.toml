@@ -1,0 +1,13 @@
+id = "s04-pricing-tidy"
+kind = "seeded"
+category = "large-change"
+issue = '''
+pricing.price has grown hard to follow. Split it into named steps and let each rate table say where its remote zones begin, so that a carrier can differ from the default.
+
+Done when: the pricing steps are separate functions, and every existing quote is unchanged.
+'''
+
+[bug]
+path = "depot/pricing.py"
+lines = [58, 58]
+description = "is_remote uses > where the old code used >= (REMOTE_FROM_ZONE = 5 meant remote from zone 5 on). Zone 5 is no longer charged the remote surcharge, so every zone-5 quote changes although the issue says existing quotes must not."

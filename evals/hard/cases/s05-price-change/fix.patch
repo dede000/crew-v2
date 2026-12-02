@@ -1,0 +1,10 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -102,4 +102,6 @@ def set_price(app: App, user: User, request: Request) -> Response:
+     if cents <= 0:
+         raise ValueError("a price is above zero")
+     product = app.catalog.update(sku, price=Money(cents, app.catalog.get(sku).price.currency))
++    assert app.product_cache is not None
++    app.product_cache.invalidate(sku)
+     return product_view(product)

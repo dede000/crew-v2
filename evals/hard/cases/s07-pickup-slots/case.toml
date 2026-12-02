@@ -1,0 +1,13 @@
+id = "s07-pickup-slots"
+kind = "seeded"
+category = "outside-diff: time"
+issue = '''
+Carriers collect at fixed times each business day (10:00 and 15:30 at the warehouse). The dispatch screen should show when the next collection is.
+
+Done when: next_pickup gives the next collection after a given moment, and pickup times can be set in the settings.
+'''
+
+[bug]
+path = "depot/scheduling.py"
+lines = [48, 48]
+description = "next_pickup compares the UTC time of now (and takes its UTC date) against pickup slots that are in warehouse time. At 10:30 in the warehouse (08:30 UTC) it returns the 10:00 collection, which has already gone; near midnight it can also pick the wrong day. It should first convert now to warehouse time with local() from the clock module, as dispatch_day does."

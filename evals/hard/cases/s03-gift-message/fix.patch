@@ -1,0 +1,10 @@
+diff --git a/depot/serializers.py b/depot/serializers.py
+--- a/depot/serializers.py
++++ b/depot/serializers.py
+@@ -47,5 +47,6 @@ def order_from_dict(d: dict[str, Any]) -> Order:
+         status=Status(d["status"]),
+         zone=int(d.get("zone", 1)),
+         notes=str(d.get("notes", "")),
++        gift_message=str(d.get("gift_message", "")),
+         history=[(Status(s), datetime.fromisoformat(at)) for s, at in d.get("history", [])],
+     )

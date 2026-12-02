@@ -1,0 +1,85 @@
+diff --git a/depot/config.py b/depot/config.py
+--- a/depot/config.py
++++ b/depot/config.py
+@@ -4,7 +4,7 @@ from __future__ import annotations
+ 
+ from collections.abc import Mapping
+ from dataclasses import dataclass, fields
+-from datetime import date
++from datetime import date, time
+ from typing import Any
+ 
+ 
+@@ -21,6 +21,7 @@ class Settings:
+     page_size: int = 50
+     max_page_size: int = 200
+     holidays: tuple[date, ...] = ()
++    pickup_times: tuple[time, ...] = (time(10, 0), time(15, 30))  # warehouse time
+ 
+ 
+ def load(data: Mapping[str, Any]) -> Settings:
+@@ -31,6 +32,10 @@ def load(data: Mapping[str, Any]) -> Settings:
+     values = dict(data)
+     if "holidays" in values:
+         values["holidays"] = tuple(date.fromisoformat(str(d)) for d in values["holidays"])
++    if "pickup_times" in values:
++        values["pickup_times"] = tuple(sorted(time.fromisoformat(str(t)) for t in values["pickup_times"]))
++        if not values["pickup_times"]:
++            raise SettingsError("pickup_times needs at least one time")
+     if not 0 <= int(values.get("cutoff_hour", 14)) <= 23:
+         raise SettingsError("cutoff_hour must be 0 to 23")
+     return Settings(**values)
+diff --git a/depot/scheduling.py b/depot/scheduling.py
+--- a/depot/scheduling.py
++++ b/depot/scheduling.py
+@@ -2,7 +2,8 @@
+ 
+ from __future__ import annotations
+ 
+-from datetime import date, datetime, timedelta
++from datetime import UTC, date, datetime, timedelta
++from zoneinfo import ZoneInfo
+ 
+ from depot.clock import local
+ from depot.config import Settings
+@@ -36,3 +37,15 @@ def add_business_days(day: date, n: int, holidays: tuple[date, ...]) -> date:
+ 
+ def delivery_day(now: datetime, eta_days: int, settings: Settings) -> date:
+     return add_business_days(dispatch_day(now, settings), eta_days, settings.holidays)
++
++
++def next_pickup(now: datetime, settings: Settings) -> datetime:
++    """The next carrier collection after now, as a UTC timestamp."""
++    zone = ZoneInfo(settings.warehouse_tz)
++    day = now.date()
++    if is_business_day(day, settings.holidays):
++        for slot in settings.pickup_times:
++            if now.time() < slot:
++                return datetime.combine(day, slot, zone).astimezone(UTC)
++    day = next_business_day(day, settings.holidays)
++    return datetime.combine(day, settings.pickup_times[0], zone).astimezone(UTC)
+diff --git a/tests/test_pickup.py b/tests/test_pickup.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_pickup.py
+@@ -0,0 +1,20 @@
++from datetime import UTC, datetime
++
++import pytest
++
++from depot.config import Settings, SettingsError, load
++from depot.scheduling import next_pickup
++
++SETTINGS = Settings()
++
++
++def test_after_the_last_collection_it_is_the_next_business_day() -> None:
++    friday_night = datetime(2026, 3, 13, 20, 0, tzinfo=UTC)
++    assert next_pickup(friday_night, SETTINGS) == datetime(2026, 3, 16, 8, 0, tzinfo=UTC)
++
++
++def test_pickup_times_load_sorted() -> None:
++    settings = load({"pickup_times": ["16:00", "09:30"]})
++    assert [t.isoformat() for t in settings.pickup_times] == ["09:30:00", "16:00:00"]
++    with pytest.raises(SettingsError):
++        load({"pickup_times": []})

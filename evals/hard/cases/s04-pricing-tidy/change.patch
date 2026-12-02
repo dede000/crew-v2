@@ -1,0 +1,164 @@
+diff --git a/depot/carriers.py b/depot/carriers.py
+--- a/depot/carriers.py
++++ b/depot/carriers.py
+@@ -49,14 +49,13 @@ class TableCarrier:
+     eta_days: int
+ 
+     def quote(self, parcels: Sequence[Parcel], zone: int, hazmat: bool) -> Quote | None:
+-        prices = [price(self.table, p, zone, hazmat) for p in parcels]
+-        if not prices or any(p is None for p in prices):
+-            return None
+         cost = Money(0)
+-        for p in prices:
+-            assert p is not None
+-            cost = cost + p
+-        return Quote(self.name, cost, self.eta_days)
++        for parcel in parcels:
++            parcel_price = price(self.table, parcel, zone, hazmat)
++            if parcel_price is None:
++                return None
++            cost = cost + parcel_price
++        return Quote(self.name, cost, self.eta_days) if parcels else None
+ 
+ 
+ POSTAL = register(
+diff --git a/depot/pricing.py b/depot/pricing.py
+--- a/depot/pricing.py
++++ b/depot/pricing.py
+@@ -1,4 +1,11 @@
+-"""Carrier rate tables: a price by weight bracket and zone, plus surcharges."""
++"""Carrier rate tables: a price by weight bracket and zone, plus surcharges.
++
++A parcel's price is built in steps:
++1. the base price of its weight bracket (chargeable weight: real or volumetric);
++2. the zone multiplier;
++3. surcharges per parcel: remote zones and hazardous goods;
++4. the fuel surcharge on everything above.
++"""
+ 
+ from __future__ import annotations
+ 
+@@ -7,7 +14,11 @@ from dataclasses import dataclass
+ from depot.money import Money
+ from depot.packing import Parcel
+ 
+-REMOTE_FROM_ZONE = 5
++DEFAULT_REMOTE_FROM_ZONE = 5
++
++
++class Refused(Exception):
++    """The table cannot carry this parcel."""
+ 
+ 
+ @dataclass(frozen=True)
+@@ -17,6 +28,10 @@ class RateTable:
+     remote_cents: int  # added per parcel in remote zones
+     hazmat_cents: int | None  # added per parcel with hazmat; None: hazmat refused
+     fuel_bp: int  # fuel surcharge on the subtotal, in basis points
++    remote_from_zone: int = DEFAULT_REMOTE_FROM_ZONE
++
++    def zones(self) -> range:
++        return range(1, len(self.zone_bp) + 1)
+ 
+ 
+ def base_cents(table: RateTable, grams: int) -> int | None:
+@@ -26,18 +41,45 @@ def base_cents(table: RateTable, grams: int) -> int | None:
+     return None
+ 
+ 
+-def price(table: RateTable, parcel: Parcel, zone: int, hazmat: bool) -> Money | None:
+-    """The price of one parcel, or None when the table cannot carry it."""
+-    if not 1 <= zone <= len(table.zone_bp):
+-        raise ValueError(f"zone {zone}")
++def bracket_price(table: RateTable, parcel: Parcel) -> Money:
+     cents = base_cents(table, parcel.chargeable_weight)
+     if cents is None:
+-        return None
+-    subtotal = Money(cents).percent(table.zone_bp[zone - 1])
+-    if zone >= REMOTE_FROM_ZONE:
+-        subtotal = subtotal + Money(table.remote_cents)
++        raise Refused(f"{parcel.chargeable_weight} g is above the heaviest bracket")
++    return Money(cents)
++
++
++def zone_price(table: RateTable, base: Money, zone: int) -> Money:
++    if zone not in table.zones():
++        raise ValueError(f"zone {zone}")
++    return base.percent(table.zone_bp[zone - 1])
++
++
++def is_remote(table: RateTable, zone: int) -> bool:
++    return zone > table.remote_from_zone
++
++
++def surcharges(table: RateTable, zone: int, hazmat: bool) -> Money:
++    extra = Money(0)
++    if is_remote(table, zone):
++        extra = extra + Money(table.remote_cents)
+     if hazmat:
+         if table.hazmat_cents is None:
+-            return None
+-        subtotal = subtotal + Money(table.hazmat_cents)
++            raise Refused("hazardous goods")
++        extra = extra + Money(table.hazmat_cents)
++    return extra
++
++
++def with_fuel(table: RateTable, subtotal: Money) -> Money:
+     return subtotal + subtotal.percent(table.fuel_bp)
++
++
++def price(table: RateTable, parcel: Parcel, zone: int, hazmat: bool) -> Money | None:
++    """The price of one parcel, or None when the table cannot carry it."""
++    if zone not in table.zones():
++        raise ValueError(f"zone {zone}")
++    try:
++        base = bracket_price(table, parcel)
++        subtotal = zone_price(table, base, zone) + surcharges(table, zone, hazmat)
++    except Refused:
++        return None
++    return with_fuel(table, subtotal)
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_pricing.py
+@@ -0,0 +1,39 @@
++import pytest
++
++from depot.carriers import COURIER, POSTAL
++from depot.money import Money
++from depot.packing import Box, Parcel
++from depot.pricing import base_cents, bracket_price, price, with_fuel, zone_price
++from depot.units import Dimensions
++
++SMALL = Box("S", Dimensions(250, 200, 100), 5_000, 150)
++
++
++def parcel(grams: int) -> Parcel:
++    return Parcel(SMALL, ["X"], grams)
++
++
++def test_brackets() -> None:
++    assert base_cents(POSTAL.table, 2_000) == 450
++    assert base_cents(POSTAL.table, 2_001) == 690
++    assert base_cents(POSTAL.table, 20_001) is None
++    assert bracket_price(COURIER.table, parcel(900)) == Money(990)
++
++
++def test_zone_and_fuel() -> None:
++    assert zone_price(POSTAL.table, Money(1000), 2) == Money(1100)
++    assert with_fuel(POSTAL.table, Money(1000)) == Money(1050)
++
++
++def test_price_of_a_local_parcel() -> None:
++    assert price(POSTAL.table, parcel(900), 1, False) == Money(473)
++
++
++def test_postal_refuses_hazardous_goods() -> None:
++    assert price(POSTAL.table, parcel(900), 1, True) is None
++    assert price(COURIER.table, parcel(900), 1, True) == Money(2387)
++
++
++def test_zones_outside_the_table_are_an_error() -> None:
++    with pytest.raises(ValueError):
++        price(POSTAL.table, parcel(900), 7, False)

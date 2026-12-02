@@ -1,0 +1,15 @@
+id = "s01-freight-carrier"
+kind = "seeded"
+category = "outside-diff: unit"
+issue = '''
+Add the freight carrier for heavy parcels.
+
+Their rate card: 29.00 up to 30 kg, 39.00 up to 60 kg, 59.00 up to 100 kg. Zone multipliers 1.0, 1.0, 1.1, 1.2, 1.3 and 1.5 for zones 1 to 6, no remote surcharge, 7 % fuel surcharge, no hazardous goods. Delivery in 3 business days.
+
+Done when: shipping quotes include freight wherever it can carry the parcels.
+'''
+
+[bug]
+path = "depot/freight.py"
+lines = [16, 16]
+description = "The 7 % fuel surcharge is written as 7, but RateTable.fuel_bp is in basis points (700 for 7 %, as the other carriers' 500 and 900 are). Freight charges 0.07 % fuel instead of 7 %, so every freight quote is about 6.5 % too low (29.02 instead of 31.03 for the first bracket in zone 1)."

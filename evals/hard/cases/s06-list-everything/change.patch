@@ -1,0 +1,47 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -59,7 +59,8 @@ def get_order(app: App, user: User, request: Request) -> Response:
+ @route("orders.list", role=Role.VIEWER)
+ def list_orders(app: App, user: User, request: Request) -> Response:
+     size = min(int(request.get("size", app.settings.page_size)), app.settings.max_page_size)
+-    page = paginate(app.orders.list(), int(request.get("page", 1)), size)
++    active_only = bool(request.get("active_only", False))
++    page = paginate(app.orders.list(include_cancelled=not active_only), int(request.get("page", 1)), size)
+     return {
+         "orders": [order_to_dict(o) for o in page.items],
+         "page": page.page,
+diff --git a/depot/orders.py b/depot/orders.py
+--- a/depot/orders.py
++++ b/depot/orders.py
+@@ -76,8 +76,8 @@ class OrderBook:
+         except KeyError:
+             raise UnknownOrder(order_id) from None
+ 
+-    def list(self, include_cancelled: bool = False) -> list[Order]:
+-        """Orders by creation time; cancelled ones only when asked for."""
++    def list(self, include_cancelled: bool = True) -> list[Order]:
++        """Orders by creation time; cancelled ones unless asked to leave them out."""
+         found = [
+             o for o in self._orders.values() if include_cancelled or o.status != Status.CANCELLED
+         ]
+diff --git a/tests/test_api.py b/tests/test_api.py
+--- a/tests/test_api.py
++++ b/tests/test_api.py
+@@ -16,12 +16,14 @@ def test_viewers_read_and_only_managers_update_products(app: App) -> None:
+     assert dispatch(app, "products.get", VIEWER, {"sku": "TEA"})["name"] == "Green tea"
+ 
+ 
+-def test_orders_list_pages_and_hides_cancelled(app: App) -> None:
++def test_orders_list_pages_and_shows_cancelled(app: App) -> None:
+     for i in range(3):
+         app.orders.add(Order(f"o-{i}", "c", [Line("TEA", 1, Money(1000))], NOW))
+     dispatch(app, "orders.cancel", STAFF, {"id": "o-1"})
+     listed = dispatch(app, "orders.list", VIEWER, {"size": 1})
+-    assert (listed["total"], listed["pages"], listed["orders"][0]["id"]) == (2, 2, "o-0")
++    assert (listed["total"], listed["pages"], listed["orders"][0]["id"]) == (3, 3, "o-0")
++    active = dispatch(app, "orders.list", VIEWER, {"size": 5, "active_only": True})
++    assert [o["id"] for o in active["orders"]] == ["o-0", "o-2"]
+ 
+ 
+ def test_shipping_quote(app: App, order: Order) -> None:

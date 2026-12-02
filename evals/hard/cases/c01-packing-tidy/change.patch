@@ -1,0 +1,114 @@
+diff --git a/depot/packing.py b/depot/packing.py
+--- a/depot/packing.py
++++ b/depot/packing.py
+@@ -1,8 +1,14 @@
+-"""Packing order items into boxes."""
++"""Packing order items into boxes.
++
++pack() places units heaviest first. Each unit goes into the first open parcel
++with room for it; when none has room, a new parcel opens in the smallest box the
++unit fits. Room means the unit fits the box's inside in some orientation, the
++box stays within its weight limit, and the units' volume stays within the box's.
++"""
+ 
+ from __future__ import annotations
+ 
+-from collections.abc import Sequence
++from collections.abc import Iterable, Sequence
+ from dataclasses import dataclass, field
+ 
+ from depot.catalog import Product
+@@ -20,6 +26,10 @@ class Box:
+     max_weight_g: int
+     tare_g: int
+ 
++    def takes(self, product: Product) -> bool:
++        """Whether product alone fits this box."""
++        return product.dims.fits_in(self.inner) and product.weight_g + self.tare_g <= self.max_weight_g
++
+ 
+ BOXES = (
+     Box("S", Dimensions(250, 200, 100), 5_000, 150),
+@@ -41,11 +51,10 @@ class Parcel:
+         return max(self.weight, volumetric_grams(self.box.inner))
+ 
+     def room_for(self, product: Product) -> bool:
+-        return (
+-            product.dims.fits_in(self.box.inner)
+-            and self.weight + product.weight_g <= self.box.max_weight_g
+-            and self.volume_mm3 + product.dims.volume_mm3 <= self.box.inner.volume_mm3
+-        )
++        fits = product.dims.fits_in(self.box.inner)
++        light_enough = self.weight + product.weight_g <= self.box.max_weight_g
++        space_left = self.volume_mm3 + product.dims.volume_mm3 <= self.box.inner.volume_mm3
++        return fits and light_enough and space_left
+ 
+     def put(self, product: Product) -> None:
+         if not self.weight:
+@@ -55,23 +64,28 @@ class Parcel:
+         self.volume_mm3 += product.dims.volume_mm3
+ 
+ 
+-def smallest_box(product: Product) -> Box:
+-    for box in BOXES:
+-        if product.dims.fits_in(box.inner) and product.weight_g + box.tare_g <= box.max_weight_g:
++def smallest_box(product: Product, boxes: Iterable[Box] = BOXES) -> Box:
++    for box in boxes:
++        if box.takes(product):
+             return box
+     raise Unpackable(product.sku)
+ 
+ 
++def heaviest_first(units: Sequence[Product]) -> list[Product]:
++    return sorted(units, key=lambda p: p.weight_g, reverse=True)
++
++
++def first_with_room(parcels: Iterable[Parcel], product: Product) -> Parcel | None:
++    return next((p for p in parcels if p.room_for(product)), None)
++
++
+ def pack(units: Sequence[Product]) -> list[Parcel]:
+-    """First fit, heaviest units first. Each unit is one Product in units."""
++    """Each unit is one Product in units."""
+     parcels: list[Parcel] = []
+-    for product in sorted(units, key=lambda p: p.weight_g, reverse=True):
+-        for parcel in parcels:
+-            if parcel.room_for(product):
+-                parcel.put(product)
+-                break
+-        else:
++    for product in heaviest_first(units):
++        parcel = first_with_room(parcels, product)
++        if parcel is None:
+             parcel = Parcel(smallest_box(product))
+-            parcel.put(product)
+             parcels.append(parcel)
++        parcel.put(product)
+     return parcels
+diff --git a/tests/test_packing_shipping.py b/tests/test_packing_shipping.py
+--- a/tests/test_packing_shipping.py
++++ b/tests/test_packing_shipping.py
+@@ -1,12 +1,12 @@
+ import pytest
+ 
+ from depot.app import App
+-from depot.packing import Unpackable, pack
++from depot.packing import BOXES, Unpackable, pack, smallest_box
+ from depot.shipping import NoCarrier, choose
+ from tests.conftest import product
+ 
+ 
+-def test_pack_fills_the_first_box_that_has_room(app: App) -> None:
++def test_pack_puts_everything_in_one_box_when_it_fits(app: App) -> None:
+     units = [app.catalog.get("TEA")] * 3 + [app.catalog.get("MUG")]
+     parcels = pack(units)
+     assert [p.box.name for p in parcels] == ["M"]  # the mug is too tall for S
+@@ -29,3 +29,8 @@ def test_hazmat_goes_by_courier_only(app: App) -> None:
+     assert choose(parcels, 3, True).carrier == "courier"
+     with pytest.raises(NoCarrier):
+         choose(parcels, 3, True, within_days=0)
++
++
++def test_smallest_box_takes_the_first_that_fits(app: App) -> None:
++    assert smallest_box(app.catalog.get("TEA")) == BOXES[0]
++    assert smallest_box(app.catalog.get("MUG")).name == "M"

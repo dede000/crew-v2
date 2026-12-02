@@ -1,0 +1,46 @@
+diff --git a/depot/reports.py b/depot/reports.py
+--- a/depot/reports.py
++++ b/depot/reports.py
+@@ -10,6 +10,7 @@ from datetime import date
+ from depot.clock import local_day
+ from depot.money import Money, total
+ from depot.orders import OrderBook
++from depot.stock import Stock
+ 
+ 
+ def revenue(orders: OrderBook) -> Money:
+@@ -33,3 +34,16 @@ def orders_csv(orders: OrderBook) -> str:
+     for o in orders.list(include_cancelled=True):
+         writer.writerow([o.id, o.customer, o.status.value, str(o.total)])
+     return out.getvalue()
++
++
++def pallets(stock: Stock, skus: list[str], per_pallet: dict[str, int]) -> dict[str, tuple[int, int]]:
++    """Full pallets and loose units of each sku with stock on hand.
++
++    A pallet is only counted when it is full; what is left over is loose.
++    """
++    plan: dict[str, tuple[int, int]] = {}
++    for sku in skus:
++        units = stock.on_hand(sku)
++        if units:
++            plan[sku] = (units // per_pallet[sku], units % per_pallet[sku])
++    return plan
+diff --git a/tests/test_pallets.py b/tests/test_pallets.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_pallets.py
+@@ -0,0 +1,13 @@
++from depot.reports import pallets
++from depot.stock import Stock
++from tests.conftest import NOW
++
++
++def test_full_pallets_and_loose_units() -> None:
++    stock = Stock()
++    stock.receive("TEA", "A-01-1", 130, NOW)
++    stock.receive("MUG", "A-02-1", 40, NOW)
++    assert pallets(stock, ["TEA", "MUG", "LAMP"], {"TEA": 60, "MUG": 40, "LAMP": 8}) == {
++        "TEA": (2, 10),
++        "MUG": (1, 0),
++    }

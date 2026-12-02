@@ -1,0 +1,17 @@
+diff --git a/depot/scheduling.py b/depot/scheduling.py
+--- a/depot/scheduling.py
++++ b/depot/scheduling.py
+@@ -42,10 +42,11 @@ def delivery_day(now: datetime, eta_days: int, settings: Settings) -> date:
+ def next_pickup(now: datetime, settings: Settings) -> datetime:
+     """The next carrier collection after now, as a UTC timestamp."""
+     zone = ZoneInfo(settings.warehouse_tz)
+-    day = now.date()
++    here = local(now, settings.warehouse_tz)
++    day = here.date()
+     if is_business_day(day, settings.holidays):
+         for slot in settings.pickup_times:
+-            if now.time() < slot:
++            if here.time() < slot:
+                 return datetime.combine(day, slot, zone).astimezone(UTC)
+     day = next_business_day(day, settings.holidays)
+     return datetime.combine(day, settings.pickup_times[0], zone).astimezone(UTC)

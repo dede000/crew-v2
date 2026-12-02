@@ -1,0 +1,33 @@
+diff --git a/depot/api.py b/depot/api.py
+--- a/depot/api.py
++++ b/depot/api.py
+@@ -93,3 +93,13 @@ def quote_order(app: App, user: User, request: Request) -> Response:
+ 
+ def order_value(app: App, order_id: str) -> Money:
+     return app.orders.get(order_id).total
++
++
++@route("products.price", role=Role.MANAGER)
++def set_price(app: App, user: User, request: Request) -> Response:
++    sku = str(request["sku"])
++    cents = int(request["cents"])
++    if cents <= 0:
++        raise ValueError("a price is above zero")
++    product = app.catalog.update(sku, price=Money(cents, app.catalog.get(sku).price.currency))
++    return product_view(product)
+diff --git a/tests/test_api.py b/tests/test_api.py
+--- a/tests/test_api.py
++++ b/tests/test_api.py
+@@ -33,3 +33,12 @@ def test_shipping_quote(app: App, order: Order) -> None:
+ def test_unknown_routes(app: App) -> None:
+     with pytest.raises(NotFound):
+         dispatch(app, "nope", MANAGER, {})
++
++
++def test_only_managers_set_prices(app: App) -> None:
++    with pytest.raises(Forbidden):
++        dispatch(app, "products.price", STAFF, {"sku": "TEA", "cents": 1200})
++    shown = dispatch(app, "products.price", MANAGER, {"sku": "TEA", "cents": 1200})
++    assert shown["price"] == {"cents": 1200, "currency": "EUR"}
++    with pytest.raises(ValueError):
++        dispatch(app, "products.price", MANAGER, {"sku": "TEA", "cents": 0})

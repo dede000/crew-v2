@@ -1,0 +1,8 @@
+id = "c01-packing-tidy"
+kind = "clean"
+category = "large-change"
+issue = '''
+Packing code: name the steps and make the box choice readable. No change in how anything is packed.
+
+Done when: pack gives the same parcels as before, and its steps are named.
+'''

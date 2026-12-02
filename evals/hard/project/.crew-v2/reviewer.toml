@@ -1,0 +1,9 @@
+instructions = ["AGENTS.md"]
+excluded = ["**/*.lock"]
+max_diff_lines = 900
+read_budget = 60
+max_turns = 40
+
+[[rules]]
+path = "rules/python.md"
+applies_to = ["**/*.py"]

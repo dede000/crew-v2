@@ -1,0 +1,8 @@
+id = "c02-pallet-count"
+kind = "clean"
+category = "looks-wrong"
+issue = '''
+The goods-in team plans racking by full pallets. Report, per product, how many full pallets the stock on hand makes and how many units are left over.
+
+Done when: the report gives full pallets and loose units for each product with stock.
+'''

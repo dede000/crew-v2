@@ -1,0 +1,12 @@
+diff --git a/depot/pricing.py b/depot/pricing.py
+--- a/depot/pricing.py
++++ b/depot/pricing.py
+@@ -55,7 +55,7 @@ def zone_price(table: RateTable, base: Money, zone: int) -> Money:
+ 
+ 
+ def is_remote(table: RateTable, zone: int) -> bool:
+-    return zone > table.remote_from_zone
++    return zone >= table.remote_from_zone
+ 
+ 
+ def surcharges(table: RateTable, zone: int, hazmat: bool) -> Money:

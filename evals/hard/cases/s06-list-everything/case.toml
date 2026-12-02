@@ -1,0 +1,13 @@
+id = "s06-list-everything"
+kind = "seeded"
+category = "outside-diff: default"
+issue = '''
+The office wants cancelled orders in the order list too, so that they can answer customers who ask about one. Most code that lists orders wants every order; make that the default, and let the API ask for the active ones only.
+
+Done when: orders.list shows cancelled orders unless active_only is set.
+'''
+
+[bug]
+path = "depot/orders.py"
+lines = [79, 79]
+description = "OrderBook.list now includes cancelled orders by default. reports.revenue, which the change does not touch, calls orders.list() with no argument and is documented to leave cancelled orders out; it now counts cancelled orders as revenue."

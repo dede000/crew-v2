@@ -1,0 +1,13 @@
+id = "s08-return-approval"
+kind = "seeded"
+category = "outside-diff: permission"
+issue = '''
+Returns through the API: warehouse staff open a return for goods that came back; a manager approves it, which puts the goods back into stock and gives the refund.
+
+Done when: staff can open a return and a manager can approve it.
+'''
+
+[bug]
+path = "depot/api.py"
+lines = [108, 108]
+description = "returns.approve is registered without role=Role.MANAGER, so it gets route()'s default role, staff. Any staff user can approve a return and with it a refund, although the issue says a manager approves."

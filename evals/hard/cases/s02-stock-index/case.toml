@@ -1,0 +1,13 @@
+id = "s02-stock-index"
+kind = "seeded"
+category = "outside-diff: order"
+issue = '''
+The stock count screen calls Stock.at(location) for every bin, and it is slow now that the warehouse holds thousands of lots. Index the lots by location.
+
+Done when: Stock.at no longer scans every lot.
+'''
+
+[bug]
+path = "depot/stock.py"
+lines = [42, 42]
+description = "lots() now returns lots grouped by location (in the order locations were first used) instead of oldest first, although its docstring still says oldest first. fulfilment.allocate, which the change does not touch, relies on that order to take stock first in, first out; it now takes newer lots before older ones held elsewhere."

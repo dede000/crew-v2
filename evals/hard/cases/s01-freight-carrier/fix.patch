@@ -1,0 +1,12 @@
+diff --git a/depot/freight.py b/depot/freight.py
+--- a/depot/freight.py
++++ b/depot/freight.py
+@@ -13,7 +13,7 @@ FREIGHT = register(
+             zone_bp=(10_000, 10_000, 11_000, 12_000, 13_000, 15_000),
+             remote_cents=0,
+             hazmat_cents=None,
+-            fuel_bp=7,
++            fuel_bp=700,
+         ),
+         eta_days=3,
+     )

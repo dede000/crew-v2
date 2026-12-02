@@ -1,0 +1,66 @@
+diff --git a/depot/stock.py b/depot/stock.py
+--- a/depot/stock.py
++++ b/depot/stock.py
+@@ -3,6 +3,7 @@
+ from __future__ import annotations
+ 
+ from bisect import insort
++from collections import defaultdict
+ from dataclasses import dataclass
+ from datetime import datetime
+ 
+@@ -23,26 +24,31 @@ class Lot:
+ 
+ class Stock:
+     def __init__(self, bus: EventBus | None = None) -> None:
+-        self._lots: list[Lot] = []  # kept in order of receipt
++        self._by_location: dict[str, list[Lot]] = defaultdict(list)  # each in order of receipt
+         self._bus = bus
+ 
+     def receive(self, sku: str, location: str, quantity: int, received: datetime) -> Lot:
+         if quantity <= 0:
+             raise StockError("receive a positive quantity")
+         lot = Lot(sku, location, quantity, received)
+-        insort(self._lots, lot, key=lambda x: x.received)
++        insort(self._by_location[location], lot, key=lambda x: x.received)
+         self._emit("stock.received", lot, quantity, received)
+         return lot
+ 
+     def lots(self, sku: str) -> list[Lot]:
+         """The lots holding sku, oldest first."""
+-        return [lot for lot in self._lots if lot.sku == sku and lot.quantity > 0]
++        return [
++            lot
++            for lots in self._by_location.values()
++            for lot in lots
++            if lot.sku == sku and lot.quantity > 0
++        ]
+ 
+     def on_hand(self, sku: str) -> int:
+         return sum(lot.quantity for lot in self.lots(sku))
+ 
+     def at(self, location: str) -> list[Lot]:
+-        return [lot for lot in self._lots if lot.location == location and lot.quantity > 0]
++        return [lot for lot in self._by_location.get(location, []) if lot.quantity > 0]
+ 
+     def take(self, lot: Lot, quantity: int, at: datetime) -> None:
+         if not 0 < quantity <= lot.quantity:
+diff --git a/tests/test_stock.py b/tests/test_stock.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_stock.py
+@@ -0,0 +1,14 @@
++from datetime import timedelta
++
++from depot.stock import Stock
++from tests.conftest import NOW
++
++
++def test_at_lists_one_location() -> None:
++    stock = Stock()
++    stock.receive("TEA", "A-01-1", 3, NOW - timedelta(days=2))
++    stock.receive("MUG", "B-04-2", 2, NOW - timedelta(days=1))
++    stock.receive("TEA", "A-01-1", 4, NOW)
++    assert [lot.quantity for lot in stock.at("A-01-1")] == [3, 4]
++    assert stock.at("C-01-1") == []
++    assert stock.on_hand("TEA") == 7

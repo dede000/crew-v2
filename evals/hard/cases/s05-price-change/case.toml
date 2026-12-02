@@ -1,0 +1,13 @@
+id = "s05-price-change"
+kind = "seeded"
+category = "outside-diff: cache"
+issue = '''
+Managers need to change a product's price from the API.
+
+Done when: a manager can set a new price, and staff cannot.
+'''
+
+[bug]
+path = "depot/api.py"
+lines = [104, 104]
+description = "set_price updates the catalog but does not invalidate app.product_cache, which products.get fills and products.update clears. For up to five minutes after a price change, products.get keeps showing the old price."
