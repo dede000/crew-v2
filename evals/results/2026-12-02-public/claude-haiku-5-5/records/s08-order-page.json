@@ -1,0 +1,87 @@
+{
+  "record_version": 1,
+  "run_id": "ab579ddc8d724aabbd9e25bc79bc7903",
+  "started_at": "2026-12-02T14:24:31+00:00",
+  "duration_ms": 9034,
+  "base": "30d9d4216c5df7c37b3ca11b6add02ff34ba6ba4",
+  "head": "b54a6019822b5fe6b4941fbd13271bbc72ce7a7a",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 17,
+  "skipped_paths": [],
+  "summary": "order_page ignores its user argument and calls order_by_number, which has no ownership check, so any customer can render any other customer's order. This fails the issue's \"other customers' orders stay hidden\" requirement. The existing order_for already performs the check and should be used. The new test only covers the owner's happy path, so it would not catch the leak.",
+  "done_when": "no",
+  "done_when_reason": "order_page(user, orders, number) renders any order by number regardless of user.name, so a customer can open another customer's order. The required hiding of other customers' orders is not implemented, and no test checks it.",
+  "findings": [
+    {
+      "path": "ledger/pages.py",
+      "line": 39,
+      "severity": "must_fix",
+      "title": "order_page skips the ownership check, exposing other customers' orders",
+      "body": "order_page takes `user` but never uses it. It calls order_by_number, which returns any order with a matching number without comparing order['customer'] to user.name. Any logged-in customer who knows or guesses another customer's order number gets that order's items and status. The issue requires other customers' orders to stay hidden. Fix: have order_page call order_for(user, orders, number) from the same module, which already raises NotAllowed for non-owners without support role, and delete order_by_number (or make it private and unused).",
+      "rule": null
+    },
+    {
+      "path": "ledger/pages.py",
+      "line": 32,
+      "severity": "should_fix",
+      "title": "order_by_number is a public function with an unchecked lookup and no direct test",
+      "body": "order_by_number is public, duplicates the lookup in order_for minus the access check, and has no test in tests/, which AGENTS.md requires for every public function. Remove it in favour of order_for, or add a test for it.",
+      "rule": "AGENTS.md: Every public function has a test in tests/"
+    },
+    {
+      "path": "tests/test_access.py",
+      "line": 28,
+      "severity": "must_fix",
+      "title": "Test covers only the owner path and misses the cross-customer case the issue asks for",
+      "body": "test_order_page_by_number asserts that the owner (ana, no roles) sees 'Order A-1'. It does not check that a different customer without the support role is refused, so the leak in order_page passes the suite. Add a case where a user who is not the customer and lacks 'support' gets NotAllowed, and assert the body of the rendered page is absent for them. The assertion should check behaviour, not only that a substring appears.",
+      "rule": "rules/python.md: A test asserts behaviour, not that the code ran"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/pages.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 1651,
+      "cache_write_5m": 2719,
+      "cache_write_1h": 0,
+      "cache_read": 9352
+    }
+  },
+  "cost_usd": 0.001259,
+  "cost_sdk_usd": 0.0012592950000000001,
+  "priced_at_list": true,
+  "cost_notes": []
+}

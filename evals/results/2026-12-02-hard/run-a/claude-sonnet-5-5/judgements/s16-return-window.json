@@ -1,0 +1,34 @@
+{
+  "case": "s16-return-window",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    1
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 matches the seeded bug: the return window starts at order.created when it should start at the SHIPPED timestamp in order.history, so backordered orders get turned away too early. Finding 1 is about a separate problem, a new required parameter that breaks existing callers.",
+  "bug": "The window is counted from order.created, not from when the order was shipped (the SHIPPED entry in order.history). An order that waited for stock before shipping is refused a return well inside 30 days of shipping.",
+  "matched": {
+    "path": "depot/returns.py",
+    "line": 44,
+    "severity": "must_fix",
+    "title": "Window measured from creation, not shipment",
+    "body": "`at - order.created` starts the clock when the order was created. The issue says 30 days after the goods were shipped. An order that shipped days or weeks after creation, for example a backorder, would have its return window cut short and be wrongly refused. Use the SHIPPED timestamp from `order.history`, for example the last entry with status SHIPPED. The new test uses `NOW` for both creation and shipping, so it cannot catch this. Add a test where the order is created earlier than it ships.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.008432,
+  "judge_error": "",
+  "hand_check": false
+}

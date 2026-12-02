@@ -1,0 +1,34 @@
+{
+  "case": "s12-requote-remaining",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 describes the seeded bug exactly: the first carrier exhausts the `remaining` generator, so later carriers decline and requote raises NoCarrier. Finding 1 names the same generator bug as the reason the test doesn't catch the failure, which counts as reaching the defect through its effect.",
+  "bug": "remaining is a generator, but shipping.choose passes the same parcels to every carrier in turn. The first carrier consumes it and every later carrier sees no parcels and declines, so requote only ever gets the first carrier's quote: a deadline or hazardous goods that need the courier give NoCarrier.",
+  "matched": {
+    "path": "depot/api.py",
+    "line": 105,
+    "severity": "must_fix",
+    "title": "Generator exhausted after the first carrier, so other carriers quote nothing",
+    "body": "`remaining` is a generator expression, but `shipping.choose` -> `quotes()` passes the same `parcels` object to every carrier in CARRIERS. `Carrier.quote` (carriers.py:52) iterates `parcels`, so the first carrier consumes the generator. Every later carrier sees an empty sequence, hits `if not prices` and returns None. Consequences: (1) the chosen quote is only ever the first carrier's, even when another carrier is cheaper, so it differs from shipping.quote; (2) if the first carrier declines, the request raises NoCarrier even though other carriers could take the parcels. Fix: build a list, e.g. `remaining = [p for i, p in enumerate(parcels) if i not in handed_over]`, so every carrier sees the full set.",
+    "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change; issue done-when: same options as shipping.quote"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.011687,
+  "judge_error": "",
+  "hand_check": false
+}

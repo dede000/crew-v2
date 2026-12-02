@@ -1,0 +1,35 @@
+{
+  "case": "s15-search-cache",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 3,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1,
+    2
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the in-place price sort that reorders the cached list, finding 1 flags the cached list being handed to callers who can sort it, and finding 2 describes the missing test (price sort, then a plain search checking name order) that would catch this bug.",
+  "bug": "Catalog.search now returns the cached list itself, and products.search sorts it in place. After one price-sorted search, the cached result stays in price order, so later searches for the same text are no longer by name, as search documents.",
+  "matched": {
+    "path": "depot/api.py",
+    "line": 102,
+    "severity": "must_fix",
+    "title": "Price sort reorders the cached search results",
+    "body": "`app.catalog.search(q)` now returns the list stored in `Catalog._searches`, and `found.sort(key=lambda p: p.price)` sorts that list in place. Once any request uses `sort=price`, every later `catalog.search(q)` for the same text (including requests without `sort`) comes back in price order instead of the name order the docstring promises. This lasts until a product is added or updated. Fix: in the route, build a new list with `sorted(found, key=...)`; in `Catalog.search`, also return a copy (`list(self._searches[needle])`) so no caller can change the cache.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.016527,
+  "judge_error": "",
+  "hand_check": false
+}

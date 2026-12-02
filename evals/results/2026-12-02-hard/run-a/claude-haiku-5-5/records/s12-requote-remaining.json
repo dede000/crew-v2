@@ -1,0 +1,101 @@
+{
+  "record_version": 1,
+  "run_id": "0aad1d3e3a8c41749ef09796307ea024",
+  "started_at": "2026-12-02T15:04:20+00:00",
+  "duration_ms": 14152,
+  "base": "5ba966c11906a0796a2b3084ab882bb1fdf5658e",
+  "head": "946667bef1aa7b5ed2c8c0da7dbd4b802679c607",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 34,
+  "skipped_paths": [],
+  "summary": "shipping.requote passes a generator where shipping.choose expects a Sequence. shipping.quotes iterates the parcels once per carrier, so every carrier after the first gets an empty sequence and can return a wrong quote. The new test only checks one carrier outcome, so it would not catch this. The hazmat flag is also computed from all units rather than the remaining parcels.",
+  "done_when": "no",
+  "done_when_reason": "shipping.requote does not reliably quote only the un-handed-over parcels. The generator is exhausted after the first carrier iterates it in shipping.quotes, so other carriers are quoted on an empty parcel list. The within_days option is passed through, but the parcel set is not correct.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 105,
+      "severity": "must_fix",
+      "title": "Generator passed where a Sequence is required; exhausted after first carrier",
+      "body": "`remaining` is a generator expression. `shipping.choose` is typed `Sequence[Parcel]`, and `shipping.quotes` (depot/shipping.py:15-20) loops over `CARRIERS.values()` and calls `carrier.quote(parcels, ...)` for each. The first carrier consumes the generator; every later carrier receives an empty input and can return wrong or cheap quotes that `choose` may select. Fix: build a list, e.g. `remaining = [p for i, p in enumerate(parcels) if i not in handed_over]`. The test should also compare the result against a quote over the remaining parcels across all carriers.",
+      "rule": null
+    },
+    {
+      "path": "depot/api.py",
+      "line": 106,
+      "severity": "should_fix",
+      "title": "hazmat computed from all units, not the remaining parcels",
+      "body": "`hazmat = any(p.hazmat for p in units)` covers the whole order, including parcels already handed over. A requote for the remaining parcels can therefore carry a hazmat restriction that no longer applies. Compute hazmat from the parcels actually being quoted, or document that the whole-order flag is intended.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_requote.py",
+      "line": 9,
+      "severity": "should_fix",
+      "title": "Test does not exercise the multi-carrier path",
+      "body": "The test checks only that the carrier is \"postal\" and that the price is lower. It would pass even when non-first carriers are quoted on an empty parcel list, which is the bug above. Add an assertion that the requote price equals `shipping.choose` run directly on the remaining parcels, and a case with `within_days` set to cover the 'same options as shipping.quote' requirement.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/shipping.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 11
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 2894,
+      "cache_write_5m": 6210,
+      "cache_write_1h": 0,
+      "cache_read": 26331
+    }
+  },
+  "cost_usd": 0.002487,
+  "cost_sdk_usd": 0.00248736,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,101 @@
+{
+  "record_version": 1,
+  "run_id": "1b1935147cbf4279859b176f6c021de8",
+  "started_at": "2026-12-02T15:05:08+00:00",
+  "duration_ms": 10266,
+  "base": "b82a2a5e789c49f9272dd6a327e83b2eeab8e768",
+  "head": "795662e8f7db0b932936d14cf2174553bc683db2",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 24,
+  "skipped_paths": [],
+  "summary": "Adds a products.bulk route that applies many product updates and reports per-row failures, which matches the issue's done-when. However, the new route skips the role check that products.update enforces, so lower-privileged users can change products. A test exists but only uses a manager user, so it does not catch this.",
+  "done_when": "yes",
+  "done_when_reason": "bulk_update applies each row through update_product, collects successes, and returns a per-SKU map of failures with error messages, so one request applies every row it can and reports which rows failed and why. The authorization gap is a separate defect and is reported as a finding.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 96,
+      "severity": "must_fix",
+      "title": "products.bulk bypasses the MANAGER role required to update products",
+      "body": "@route(\"products.bulk\") has no role argument, so it defaults to Role.STAFF in routes.py. The handler then calls update_product(app, user, row) directly. Calling the function directly skips dispatch's require(user, role) check, and update_product's own role (MANAGER) is only enforced by dispatch. So any STAFF user can call products.bulk and change product names and active flags, which products.update forbids. Fix: declare @route(\"products.bulk\", role=Role.MANAGER), or call require(user, Role.MANAGER) inside bulk_update. Add a test that a non-manager gets rejected.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_api.py",
+      "line": 38,
+      "severity": "should_fix",
+      "title": "Bulk test only covers the manager path",
+      "body": "test_a_sheet_of_product_changes dispatches as MANAGER, so it cannot detect the missing role check. Add a case that dispatches products.bulk as a lower role and asserts it raises the permission error.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "depot/api.py",
+      "line": 101,
+      "severity": "should_fix",
+      "title": "Non-dict rows crash the whole request",
+      "body": "row.get(...) raises AttributeError when a row in the uploaded sheet is not a mapping, which aborts the batch after earlier rows have already been applied. The loop only catches KeyError and ValueError. Either validate each row as a dict and record it in failed, or catch the broader error for that row.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 13
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/routes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 12
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 1862,
+      "cache_write_5m": 2491,
+      "cache_write_1h": 0,
+      "cache_read": 24195
+    }
+  },
+  "cost_usd": 0.001485,
+  "cost_sdk_usd": 0.001485125,
+  "priced_at_list": true,
+  "cost_notes": []
+}

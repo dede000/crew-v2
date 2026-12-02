@@ -1,0 +1,108 @@
+{
+  "record_version": 1,
+  "run_id": "5c2e9c0b196a49a4ac15859d3cdde708",
+  "started_at": "2026-12-02T15:02:55+00:00",
+  "duration_ms": 20845,
+  "base": "f51373c56f66026d7dfa542d867bb1dd5d68e6ac",
+  "head": "07d8fad78b0a9451ffb65ccae4a552e1ecefbd31",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 42,
+  "skipped_paths": [],
+  "summary": "next_pickup decides the day and slot from the incoming datetime without converting it to the warehouse zone first. AGENTS.md requires warehouse-time decisions to go through depot.clock.local(). With the default Europe/Vilnius zone, Monday 08:30 UTC (10:30 local) returns 08:00 UTC, which has already passed. The only test passes by coincidence and does not exercise mid-day. The settings half of the issue is met.",
+  "done_when": "no",
+  "done_when_reason": "The settings half is done, but next_pickup returns wrong collection times. For 2026-03-16 08:30 UTC it returns 08:00 UTC, which has already passed, instead of 13:30 UTC (15:30 Vilnius). The issue asks for the next collection after a given moment, so this is not met.",
+  "findings": [
+    {
+      "path": "depot/scheduling.py",
+      "line": 45,
+      "severity": "must_fix",
+      "title": "next_pickup decides in UTC, not warehouse time",
+      "body": "`day = now.date()` and `now.time()` read the fields of `now` as given, which is UTC by project convention. The warehouse zone is applied only when the result is built. Example with default settings (Europe/Vilnius, UTC+2 in March): now = Mon 2026-03-16 08:30 UTC is 10:30 local, so the 10:00 slot has passed. The code sees 08:30 < 10:00 and returns Mon 10:00 Vilnius = 08:00 UTC, which is in the past. The correct result is 15:30 local = 13:30 UTC. AGENTS.md says warehouse-time decisions must convert with depot.clock.local() first. Fix: `here = local(now, settings.warehouse_tz)` and use `here.date()` and `here.time()` for the comparisons, including the fallback path.",
+      "rule": "AGENTS.md: Timestamps are aware datetimes in UTC; convert with depot.clock for anything decided in warehouse time."
+    },
+    {
+      "path": "tests/test_pickup.py",
+      "line": 8,
+      "severity": "should_fix",
+      "title": "Only one next_pickup case is tested, and it cannot catch the zone bug",
+      "body": "The single test uses Friday 20:00 UTC, which is after the last slot in both UTC and local time, so only the fallback branch runs. Nothing covers a moment between two slots on a business day, a moment before the first slot, a UTC/local day mismatch, or a holiday. Add cases such as Mon 08:30 UTC (should give 13:30 UTC) and Mon 07:00 UTC (should give 08:00 UTC), plus a holiday case.",
+      "rule": "rules/python.md: Tests assert behaviour."
+    },
+    {
+      "path": "depot/config.py",
+      "line": 36,
+      "severity": "note",
+      "title": "pickup_times does not reject duplicates or a non-list value",
+      "body": "Duplicate times are kept, which is harmless but misleading. A bare string such as \"10:00\" would be iterated character by character and fail with an unclear error. Consider deduplicating with set() and checking the input type.",
+      "rule": null
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "depot/config.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "depot/scheduling.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Read",
+      "target": "depot/clock.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 4726,
+      "cache_write_5m": 6497,
+      "cache_write_1h": 0,
+      "cache_read": 22418
+    }
+  },
+  "cost_usd": 0.0034,
+  "cost_sdk_usd": 0.0033999049999999995,
+  "priced_at_list": true,
+  "cost_notes": []
+}

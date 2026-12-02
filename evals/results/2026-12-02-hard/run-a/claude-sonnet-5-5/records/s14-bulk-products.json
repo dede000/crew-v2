@@ -1,0 +1,93 @@
+{
+  "record_version": 1,
+  "run_id": "781eca54773d4b1b88b3a43248569825",
+  "started_at": "2026-12-02T15:03:53+00:00",
+  "duration_ms": 8935,
+  "base": "37b9add4247618a281747da9b54569fa5554f99f",
+  "head": "6f790a6b01df79af03c644a2c0b458dbea05ae68",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 24,
+  "skipped_paths": [],
+  "summary": "The bulk route is registered with the default STAFF role, but the single-product update it wraps needs MANAGER. Any staff user can therefore change products through the bulk route. The bulk-handling logic itself matches the issue.",
+  "done_when": "yes",
+  "done_when_reason": "Rows are applied one by one, and failures are reported per SKU with the error message. The unchecked permission is a separate defect.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 98,
+      "severity": "must_fix",
+      "title": "Bulk update bypasses the MANAGER role check",
+      "body": "`@route(\"products.bulk\")` uses the default `Role.STAFF`. `dispatch` only checks the role registered on the route. `bulk_update` then calls `update_product(...)` directly, so the `Role.MANAGER` requirement on `products.update` is never checked. A STAFF user can edit product names and active flags through the bulk route. Fix by registering it with `role=Role.MANAGER`.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_api.py",
+      "line": 38,
+      "severity": "should_fix",
+      "title": "No test for the permission check or for malformed rows",
+      "body": "The test only uses MANAGER, so it cannot catch the privilege escalation. A row that is not a dict, or a row with a bad value, would raise AttributeError or TypeError and abort the whole request. That conflicts with 'applies every row it can'. Add a STAFF-denied test and consider handling malformed rows.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "Read",
+      "target": "depot/routes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/catalog.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 11
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 1068,
+      "cache_write_5m": 4615,
+      "cache_write_1h": 0,
+      "cache_read": 17139
+    }
+  },
+  "cost_usd": 0.023943,
+  "cost_sdk_usd": 0.023943399999999997,
+  "priced_at_list": true,
+  "cost_notes": []
+}

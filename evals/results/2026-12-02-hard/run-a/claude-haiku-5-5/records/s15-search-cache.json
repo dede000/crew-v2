@@ -1,0 +1,94 @@
+{
+  "record_version": 1,
+  "run_id": "b711ccd40ff94a91b095b84a36ef8172",
+  "started_at": "2026-12-02T15:05:07+00:00",
+  "duration_ms": 13701,
+  "base": "80bd457435e46a0122f18aeaf94199c0e9cebdf3",
+  "head": "87bc103b81828326ae40447b5356bc6faf863e8e",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 45,
+  "skipped_paths": [],
+  "summary": "The cache lets repeated searches skip the catalogue scan and clears on add/update, which covers the first two \"done when\" points. But the new price sort in search_products sorts the cached list object in place, so one price-sorted request reorders every later search for the same text. The added tests don't catch this. The cache is also unbounded across distinct query strings.",
+  "done_when": "no",
+  "done_when_reason": "Caching and invalidation on add/update work, and the API accepts sort=price. But the in-place sort corrupts the cached result, so later plain searches return price order instead of name order. That breaks existing behaviour and the cache-correctness requirement behind 'changes show up in searches'.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 101,
+      "severity": "must_fix",
+      "title": "Price sort mutates the cached search list",
+      "body": "Catalog.search now returns the same list object stored in self._searches. search_products calls found.sort(key=price) on that object, so the cache entry for the query is reordered in place. Any later products.search or catalog.search for the same text, with or without sort=price, returns price order instead of name order, until the next add/update clears the cache. Fix by copying before sorting (found = sorted(app.catalog.search(...), key=...)) or by having Catalog.search return a copy/tuple. Add a test that does a price-sorted search and then checks the default name order for the same q. This also violates AGENTS.md 'Changes keep existing behaviour unless the issue asks for a change'.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "depot/catalog.py",
+      "line": 56,
+      "severity": "should_fix",
+      "title": "Search cache has no size bound",
+      "body": "self._searches is keyed by every distinct normalized query string and is only cleared on add/update. Users typing arbitrary text on a read-heavy catalogue grow it without limit, and each entry holds a full list of Product references. Use a bounded LRU (e.g. functools.lru_cache on a helper, or an OrderedDict with a cap) to keep memory bounded.",
+      "rule": null
+    },
+    {
+      "path": "depot/catalog.py",
+      "line": 56,
+      "severity": "note",
+      "title": "Cached lists are exposed to callers",
+      "body": "Catalog.search returns the internal cached list, so any caller that mutates the result, as search_products does, corrupts the cache. Returning a tuple or a copy would make the contract safe. This is the root of the must-fix above.",
+      "rule": null
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "products\\.update|def paginate|def product_view|catalog\\.search|\\.search\\(",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 17
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 2877,
+      "cache_write_5m": 5001,
+      "cache_write_1h": 0,
+      "cache_read": 17740
+    }
+  },
+  "cost_usd": 0.002242,
+  "cost_sdk_usd": 0.002241625,
+  "priced_at_list": true,
+  "cost_notes": []
+}

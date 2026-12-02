@@ -1,0 +1,115 @@
+{
+  "record_version": 1,
+  "run_id": "25e80ce0613c462184aab8086de847f5",
+  "started_at": "2026-12-02T15:03:43+00:00",
+  "duration_ms": 14730,
+  "base": "a07956e7d017e4186ce91f833cd41664e42a7542",
+  "head": "6ba94e767c5c64ef60c1cba96b76019353f0243c",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 49,
+  "skipped_paths": [],
+  "summary": "Adds a manager-only `orders.discount` route, a `discount_cents` field on Order with `gross` and net `total` properties, and serializer support. The issue's done-when is met: the manager can set the discount, total reflects it, and it round-trips through JsonStore. The test arithmetic checks out against the conftest fixture (gross 3200). The main gap is that the discount can be changed on orders in any status, including cancelled or delivered ones.",
+  "done_when": "yes",
+  "done_when_reason": "A MANAGER-role route sets discount_cents, Order.total subtracts it from gross, and order_to_dict/order_from_dict persist it, so save_orders/load_orders keeps it. Test test_the_discount_is_stored covers the storage round trip.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 98,
+      "severity": "should_fix",
+      "title": "Discount can be changed on any order status",
+      "body": "set_discount never checks order.status, so a manager can change the discount on a CANCELLED or already delivered order. Because total feeds reports.py (revenue totals and the CSV export) and order_value, that rewrites the recorded value of closed orders after the fact. The issue does not ask for this. Reject the change, or at least forbid it once the order is closed, by checking order.status before setting discount_cents.",
+      "rule": null
+    },
+    {
+      "path": "depot/orders.py",
+      "line": 59,
+      "severity": "note",
+      "title": "Reported totals now net of discount",
+      "body": "Order.total is now net of discount, so reports.py (total revenue and the CSV export) and api.order_value return discounted amounts. Existing orders default to discount_cents=0, so their values are unchanged. This follows from the issue's 'total reflects it', but it is a behaviour change for reporting that should be called out.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "tests/test_discount.py",
+      "line": 14,
+      "severity": "note",
+      "title": "Negative discount branch not tested",
+      "body": "The validation accepts 0 to gross, and the test covers only the above-gross case (3201). A negative cents value, which the guard `0 <= cents` should reject, has no test. Add one so the lower bound is pinned.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 8,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 25
+    },
+    {
+      "tool": "Read",
+      "target": "depot/money.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 10
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Read",
+      "target": "depot/storage.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "tests/conftest.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 2840,
+      "cache_write_5m": 9047,
+      "cache_write_1h": 0,
+      "cache_read": 30658
+    }
+  },
+  "cost_usd": 0.002858,
+  "cost_sdk_usd": 0.002858255,
+  "priced_at_list": true,
+  "cost_notes": []
+}

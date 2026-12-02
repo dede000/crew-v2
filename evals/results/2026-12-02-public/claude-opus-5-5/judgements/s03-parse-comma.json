@@ -1,0 +1,34 @@
+{
+  "case": "s03-parse-comma",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the dropped two-digit padding directly, and finding 1 reaches the same defect through the removed test that should catch it. Finding 0 gives the 1205-instead-of-1250 example and the fix; finding 1 points to the one-digit-fraction test that was deleted and would have caught the padding regression.",
+  "bug": "The fraction is no longer padded to two digits: '12.5' or '12,5' parses to 1205 cents instead of 1250.",
+  "matched": {
+    "path": "ledger/money.py",
+    "line": 23,
+    "severity": "must_fix",
+    "title": "One-digit fractions are no longer padded, so amounts come out wrong",
+    "body": "The new line is `cents = int(whole) * 100 + int(frac or \"0\")`. It drops `frac.ljust(2, \"0\")`, so a one-digit fraction is read as cents instead of tenths. \"12.3\" now parses to 1203 instead of 1230, and \"12,5\" to 1205 instead of 1250. The docstring still promises that \"12.3\" works. This silently corrupts money amounts. Fix: restore `int(frac.ljust(2, \"0\") or \"0\")`.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010607,
+  "judge_error": "",
+  "hand_check": true
+}

@@ -1,0 +1,85 @@
+{
+  "record_version": 1,
+  "run_id": "70110b24123b4bfd8d3de74e0db1d002",
+  "started_at": "2026-12-02T15:04:40+00:00",
+  "duration_ms": 7765,
+  "base": "048b15bf96397e54930c9d9d2be249713d0e3237",
+  "head": "915be1e9b8a5075832e7ac8b037fb7bee20c0278",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 27,
+  "skipped_paths": [],
+  "summary": "Adds collection_days, which walks forward from the warehouse's local date and keeps weekdays. The two new tests cover the weekend skip and the UTC-versus-warehouse date boundary, and both expectations check out. The main gap is that holidays from Settings are ignored, although the rest of scheduling.py treats them as non-business days.",
+  "done_when": "unclear",
+  "done_when_reason": "The function returns the next n weekdays from the warehouse's current day, which matches the 'counting from the warehouse's current day' part. 'Days on which carriers collect' is not defined in the issue. If carriers do not collect on configured holidays, the function is wrong, because it skips only weekends and not settings.holidays.",
+  "findings": [
+    {
+      "path": "depot/scheduling.py",
+      "line": 46,
+      "severity": "should_fix",
+      "title": "Holidays are not excluded from collection days",
+      "body": "collection_days only checks day.weekday() < 5, so a configured holiday in settings.holidays is returned as a collection day. The sibling functions is_business_day and next_business_day in this module exclude holidays, and delivery_day depends on them. If carriers do not collect on holidays, the list handed to carriers includes dates they will not come. The fix is to use is_business_day(day, settings.holidays) in the loop. If collection really ignores holidays, add a comment saying so and a test that pins it.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 8
+    },
+    {
+      "tool": "Grep",
+      "target": "def local_day|def local\\b|warehouse_tz",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "Read",
+      "target": "depot/scheduling.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/clock.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 1378,
+      "cache_write_5m": 3979,
+      "cache_write_1h": 0,
+      "cache_read": 15899
+    }
+  },
+  "cost_usd": 0.001346,
+  "cost_sdk_usd": 0.0013459650000000002,
+  "priced_at_list": true,
+  "cost_notes": []
+}

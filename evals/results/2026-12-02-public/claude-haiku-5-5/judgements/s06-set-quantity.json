@@ -1,0 +1,35 @@
+{
+  "case": "s06-set-quantity",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 3,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1,
+    2
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 catches the missing release when the quantity is lowered, finding 1 catches that a negative quantity is accepted, and finding 2 points out that no test covers the decrease path where the reservation bug sits.",
+  "bug": "Lowering the quantity sets line.quantity without releasing the difference, so the stock stays reserved; a negative quantity is also accepted.",
+  "matched": {
+    "path": "ledger/cart.py",
+    "line": 62,
+    "severity": "must_fix",
+    "title": "Decreasing quantity does not release inventory reservations",
+    "body": "In the else branch, `line.quantity = quantity` changes the cart line but never calls `self.inventory.release(sku, line.quantity - quantity)`. For example, a cart holding 4 TEA (10 in stock, 6 available) set to 2 still shows 6 available, while the cart holds only 2. This breaks the issue's requirement that reservations equal what the cart holds. Fix: compute the difference and call `self.inventory.release(sku, line.quantity - quantity)` before assigning, or reuse `self.remove(sku, line.quantity - quantity)`, which already does this.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.009967,
+  "judge_error": "",
+  "hand_check": false
+}

@@ -1,0 +1,95 @@
+{
+  "record_version": 1,
+  "run_id": "3952c038c4724b60aeb5a186f1c3159e",
+  "started_at": "2026-12-02T15:05:21+00:00",
+  "duration_ms": 12765,
+  "base": "e84c3f8d9feb39cbb1f4a14b295198e16f6efd06",
+  "head": "983b5098f9270792bcc44b88003dcccd5968649c",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 45,
+  "skipped_paths": [],
+  "summary": "The change adds a per-query search cache to Catalog, clears it on add and update, and adds a products.search API route with price sorting. The API route sorts the list returned by Catalog.search in place, which is the cached list object, so the cache and later searches see price order instead of the documented name order. The cache is also unbounded and hands out its internal list. The tests do not catch the corruption.",
+  "done_when": "yes",
+  "done_when_reason": "Repeated searches are served from the cache without rescanning, add and update clear the cache so changes show up, and the API accepts sort=price. The sort implementation corrupts the cache, which is a separate must-fix finding, not a gap in the listed criteria.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 98,
+      "severity": "must_fix",
+      "title": "Price sort mutates the cached search result in place",
+      "body": "`found = app.catalog.search(...)` returns the list stored in `Catalog._searches`, and `found.sort(key=lambda p: p.price)` sorts that stored list. After one `products.search` with sort=price, every later `catalog.search(same text)` returns price order, not the name order promised by the docstring, and the cache entry stays wrong until a product changes. Existing callers of `Catalog.search` change behaviour, which AGENTS.md forbids unless the issue asks for it. Fix: `found = sorted(app.catalog.search(...), key=lambda p: p.price)` so the cached list is never mutated, or make the cache return a tuple.",
+      "rule": null
+    },
+    {
+      "path": "depot/catalog.py",
+      "line": 60,
+      "severity": "should_fix",
+      "title": "Search cache returns its internal mutable list",
+      "body": "`search` returns the same list object it stores, so any caller can mutate the cache (sort, append, remove) and corrupt later results. Return a tuple or a copy so the cache cannot be altered from outside.",
+      "rule": null
+    },
+    {
+      "path": "depot/catalog.py",
+      "line": 53,
+      "severity": "should_fix",
+      "title": "Search cache is unbounded and keyed on raw user input",
+      "body": "Every distinct `needle` adds an entry that is kept until the next add or update. A client that sends many different `q` values grows memory without limit, and each entry holds a list of product references. Bound the cache, for example with an LRU of fixed size, or clear it when it reaches a limit.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_search.py",
+      "line": 18,
+      "severity": "should_fix",
+      "title": "Sort test does not check that the cache stays unchanged",
+      "body": "`test_search_sorted_by_price` only checks the API response. It does not check that a later `app.catalog.search(\"t\")` still returns name order, so the in-place sort bug above passes the test. Add a test that runs the price-sorted API call first, then asserts the plain catalog search is still in name order.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "_products\\[|_products\\.|def paginate|products\\.update|def product_view|_searches",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 32
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 2386,
+      "cache_write_5m": 1774,
+      "cache_write_1h": 0,
+      "cache_read": 12036
+    }
+  },
+  "cost_usd": 0.001536,
+  "cost_sdk_usd": 0.0015355100000000001,
+  "priced_at_list": true,
+  "cost_notes": []
+}

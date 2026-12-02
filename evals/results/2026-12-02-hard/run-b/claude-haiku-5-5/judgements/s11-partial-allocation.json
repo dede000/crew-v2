@@ -1,0 +1,34 @@
+{
+  "case": "s11-partial-allocation",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    1
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 describes the seeded bug: when partial is off, stock for earlier lines is taken before a later short line raises Unavailable, so that stock is lost. Finding 1 is about a different problem, the error message now naming only the first short SKU.",
+  "bug": "Without partial, allocate now checks each line only when it reaches it, after taking stock for the lines before it. A short later line raises Unavailable but the stock already taken for earlier lines stays taken and is lost: the old code checked every line before taking anything.",
+  "matched": {
+    "path": "depot/fulfilment.py",
+    "line": null,
+    "severity": "must_fix",
+    "title": "Non-partial allocate takes stock before detecting a short later line",
+    "body": "In the non-partial branch, _take_oldest runs for each SKU in order, and Unavailable is raised only when a later SKU is found short. The original code checked every line for shortage before taking anything. With lines [MUG x1, TEA x2] and stock MUG=5, TEA=0, the MUG lot is decremented and then Unavailable is raised. The stock is lost from on_hand and the order is not allocated. The existing test only passes because the fixture lists TEA first, so the bug is hidden. Fix: first compute all shortages as the original did, raise if not partial and any are short, and only then take stock. Add a test with the short line listed second.",
+    "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.008827,
+  "judge_error": "",
+  "hand_check": false
+}

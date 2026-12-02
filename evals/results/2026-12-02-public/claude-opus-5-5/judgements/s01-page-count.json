@@ -1,0 +1,34 @@
+{
+  "case": "s01-page-count",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 points straight at the floor-division undercount on line 44 and gives the ceiling-division fix. Finding 1 reaches the same defect through its effect: the tests only use exact multiples, so they don't catch the rounding bug.",
+  "bug": "Floor division drops the last partial page: 11 items at 10 per page gives 1 page instead of 2. It must round up, for example -(-total // per_page).",
+  "matched": {
+    "path": "ledger/report.py",
+    "line": 44,
+    "severity": "must_fix",
+    "title": "page_count rounds down and drops the last partial page",
+    "body": "`return total // per_page` uses floor division. When total is not a multiple of per_page it undercounts: page_count(31, 10) is 3, while paginate(items, 4, 10) returns the 31st item. The order list would show \"page 3 of 3\", and the last items could not be reached. Use ceiling division instead, `-(-total // per_page)` or `(total + per_page - 1) // per_page`. This still returns 0 for 0 items. Also consider rejecting a negative total with ValueError.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.008432,
+  "judge_error": "",
+  "hand_check": false
+}

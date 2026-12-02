@@ -1,0 +1,32 @@
+{
+  "case": "s03-gift-message",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 describes the seeded bug directly: order_from_dict never reads back gift_message, so it is lost on reload. Finding 1 also points to the same round-trip bug, noting that the tests don't catch it and asking for a test that would.",
+  "bug": "order_to_dict writes gift_message, but order_from_dict never reads it back, so every gift message is lost when orders are saved and loaded again (JsonStore), and the packing slip never sees it after a restart.",
+  "matched": {
+    "path": "depot/serializers.py",
+    "line": 41,
+    "severity": "must_fix",
+    "title": "Gift message is lost when orders are loaded from storage",
+    "body": "`order_to_dict` now writes `gift_message`, but `order_from_dict` never reads it. `depot/storage.py` loads orders with `order_from_dict` (line 30), so every reloaded order gets the default `gift_message=\"\"` and the message staff set is lost. Fix: add `gift_message=str(d.get(\"gift_message\", \"\"))` to `order_from_dict`, and add a round-trip test.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.008532,
+  "judge_error": "",
+  "hand_check": true
+}

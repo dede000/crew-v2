@@ -1,0 +1,86 @@
+{
+  "record_version": 1,
+  "run_id": "93087a7d0e684f6caae142cdae8a76cc",
+  "started_at": "2026-12-02T15:01:50+00:00",
+  "duration_ms": 9550,
+  "base": "f27d7b1bd4fdbd4be40be1070269a63498cfc2b4",
+  "head": "6b9b2fa2c11a6e3c48658fa172ea90acf09e427e",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 19,
+  "skipped_paths": [],
+  "summary": "The new route sets prices and is manager-only, but it doesn't invalidate the product cache, so `products.get` can keep returning the old price.",
+  "done_when": "no",
+  "done_when_reason": "A manager can set a price and staff are forbidden. However, `products.get` serves cached views, so a cached product keeps showing the old price after the change.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 104,
+      "severity": "must_fix",
+      "title": "Price change doesn't invalidate product cache",
+      "body": "`update_product` calls `app.product_cache.invalidate(sku)` after changing a product. `set_price` doesn't. `products.get` returns the cached view if one exists, so after a price change it keeps returning the stale price for any SKU that was already cached. Add `assert app.product_cache is not None` and `app.product_cache.invalidate(sku)` after the update, and add a test that calls `products.get` before and after the change.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_api.py",
+      "line": 43,
+      "severity": "should_fix",
+      "title": "Test doesn't cover the cache or a negative price",
+      "body": "The test never reads the price back through `products.get`, which is where the stale-cache bug shows up. It also covers only `cents` of 0, not a negative value or an unknown SKU.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/catalog.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 13
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 864,
+      "cache_write_5m": 3957,
+      "cache_write_1h": 0,
+      "cache_read": 16988
+    }
+  },
+  "cost_usd": 0.020243,
+  "cost_sdk_usd": 0.0202433,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,32 @@
+{
+  "case": "s02-stock-index",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the defect directly: lots() now returns lots grouped by location rather than oldest first, which breaks FIFO in fulfilment.allocate; finding 1 reaches the same defect through the missing test that would catch the regrouping breaking oldest-first order across locations.",
+  "bug": "lots() now returns lots grouped by location (in the order locations were first used) instead of oldest first, although its docstring still says oldest first. fulfilment.allocate, which the change does not touch, relies on that order to take stock first in, first out; it now takes newer lots before older ones held elsewhere.",
+  "matched": {
+    "path": "depot/stock.py",
+    "line": 38,
+    "severity": "must_fix",
+    "title": "lots() no longer returns lots oldest first, which breaks FIFO allocation",
+    "body": "Before, self._lots was one list in receipt order, so lots(sku) came back oldest first across all locations. Now lots() iterates self._by_location.values() in location insertion order, so a newer lot at an early-inserted location comes before an older lot at a later one. The docstring still says 'oldest first'. depot/fulfilment.py:40 relies on this: allocate() takes from stock.lots(sku) in order and says 'oldest lots first'. With TEA received at B-04-2 on day 1 and at A-01-1 on day 2, allocate picks the day-2 lot first, which is a behaviour change the issue did not ask for (AGENTS.md: keep existing behaviour). Fix: in lots(), merge the per-location lists by received (e.g. heapq.merge over the filtered lists with key=received, or keep a per-sku index in receipt order). Add a test that checks lots() order across two locations.",
+    "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change."
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.013897,
+  "judge_error": "",
+  "hand_check": true
+}

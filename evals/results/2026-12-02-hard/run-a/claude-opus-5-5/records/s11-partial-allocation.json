@@ -1,0 +1,108 @@
+{
+  "record_version": 1,
+  "run_id": "9907870879b944f2a70ec3dd57451844",
+  "started_at": "2026-12-02T15:11:25+00:00",
+  "duration_ms": 24079,
+  "base": "60835beca85c43e0395466b7cd976746a0a86a50",
+  "head": "c1b022ab7ce541be0fba010cd1cf12ae99aa8f7d",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 62,
+  "skipped_paths": [],
+  "summary": "The partial path works as the issue asks. The non-partial path is broken. allocate now checks for shortage while it takes stock, one SKU at a time, so when a later line is short, stock already taken for earlier lines is lost. It also now names only the first short SKU in Unavailable, where it used to name all of them. The existing test still passes only because the fixture's short SKU (TEA) is the order's first line.",
+  "done_when": "no",
+  "done_when_reason": "partial=True takes what stock there is and leaves the order NEW. Without partial, a short order no longer raises Unavailable as before. The old code checked every line before taking anything. The new code takes stock for earlier SKUs and then raises, so those units are lost. The message also lists only one short SKU now.",
+  "findings": [
+    {
+      "path": "depot/fulfilment.py",
+      "line": 59,
+      "severity": "must_fix",
+      "title": "Non-partial allocate takes stock for earlier lines and then raises",
+      "body": "The shortage check now runs inside the loop that takes stock. Without partial, if a later SKU is short, `_take_oldest` has already called `stock.take` for the earlier SKUs before `raise Unavailable(sku)` runs. Those units come off hand, the order is never allocated and the picks are never returned, so the stock is lost. Example: an order of MUG (in stock) then TEA (short) leaves MUG reduced. Before this change, every line was checked before anything was taken. Fix: work out all the shortages from `_needed(order)` and `stock.on_hand` first, raise if any exist and partial is False, and only then take stock.",
+      "rule": null
+    },
+    {
+      "path": "depot/fulfilment.py",
+      "line": 61,
+      "severity": "should_fix",
+      "title": "Unavailable now names only the first short SKU",
+      "body": "The old code raised `Unavailable(\", \".join(sorted(short)))`, which listed every short SKU in sorted order. The new code raises on the first short SKU it meets, in order-line order. Callers and messages that depend on the full list will change, which goes against AGENTS.md: changes keep existing behaviour unless the issue asks for a change. Fix: collect all the short SKUs, then raise with the sorted, joined list as before.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "tests/test_stock_fulfilment.py",
+      "line": 21,
+      "severity": "should_fix",
+      "title": "Existing test misses the regression because of line order",
+      "body": "`test_nothing_is_taken_when_a_line_is_short` uses the fixture order [TEA, MUG] with TEA short. TEA is processed first, so the function raises before MUG is touched and the test passes. Add a case where the short SKU comes after an SKU that is in stock, and a case with more than one short SKU, so the 'nothing is taken' guarantee and the error message are really tested.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "tests/test_stock_fulfilment.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "tests",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 17
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 6,
+      "output": 2674,
+      "cache_write_5m": 5447,
+      "cache_write_1h": 0,
+      "cache_read": 18234
+    }
+  },
+  "cost_usd": 0.084386,
+  "cost_sdk_usd": 0.0843858,
+  "priced_at_list": true,
+  "cost_notes": []
+}

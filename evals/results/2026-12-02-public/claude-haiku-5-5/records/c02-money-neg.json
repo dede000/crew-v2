@@ -1,0 +1,62 @@
+{
+  "record_version": 1,
+  "run_id": "649f83f73f1d482a83e80b85ee2a734e",
+  "started_at": "2026-12-02T14:22:32+00:00",
+  "duration_ms": 4232,
+  "base": "bd944e51eda02764bda4183945cdeeac6c58e6ef",
+  "head": "a831eee79bdf861d8a4f77b4f8d348f3c308f5d0",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 8,
+  "skipped_paths": [],
+  "summary": "Adds Money.__neg__, returning a new Money with negated cents and the same currency, plus a test covering a non-zero USD amount and zero. The method has a return type hint, uses integer cents, and does not print or raise. I found no defects against the base rules.",
+  "done_when": "yes",
+  "done_when_reason": "-Money(150) returns Money(-150) with the same currency (EUR by default), which is the issue's stated condition. The new test asserts that equality for both a USD amount and zero.",
+  "findings": [],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/money.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 644,
+      "cache_write_5m": 2671,
+      "cache_write_1h": 0,
+      "cache_read": 9249
+    }
+  },
+  "cost_usd": 0.000749,
+  "cost_sdk_usd": 0.000748765,
+  "priced_at_list": true,
+  "cost_notes": []
+}

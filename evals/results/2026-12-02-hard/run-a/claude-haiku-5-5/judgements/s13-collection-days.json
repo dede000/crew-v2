@@ -1,0 +1,33 @@
+{
+  "case": "s13-collection-days",
+  "kind": "seeded",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 1,
+  "alarms": 1,
+  "caught": true,
+  "caught_must_fix": false,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 matches the seeded bug: collection_days counts settings.holidays as collection days, unlike is_business_day, so carriers are offered collections on days the warehouse is closed.",
+  "bug": "collection_days counts every weekday, including the warehouse's holidays (settings.holidays), which is_business_day leaves out. It offers carriers collections on days the warehouse is closed.",
+  "matched": {
+    "path": "depot/scheduling.py",
+    "line": 46,
+    "severity": "should_fix",
+    "title": "Holidays are not excluded from collection days",
+    "body": "collection_days only checks day.weekday() < 5, so a configured holiday in settings.holidays is returned as a collection day. The sibling functions is_business_day and next_business_day in this module exclude holidays, and delivery_day depends on them. If carriers do not collect on holidays, the list handed to carriers includes dates they will not come. The fix is to use is_business_day(day, settings.holidays) in the loop. If collection really ignores holidays, add a comment saying so and a test that pins it.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.007227,
+  "judge_error": "",
+  "hand_check": false
+}

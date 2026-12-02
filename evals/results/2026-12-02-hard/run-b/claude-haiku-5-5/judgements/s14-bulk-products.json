@@ -1,0 +1,35 @@
+{
+  "case": "s14-bulk-products",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 3,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    2
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 names the bug directly: products.bulk falls back to the default STAFF role and calls update_product itself, so the MANAGER check never runs; finding 1 reaches the same bug through its effect, a test that runs only as manager and can't catch the missing check.",
+  "bug": "products.bulk has route()'s default role, staff, and calls update_product directly, so the manager-only check of products.update never runs. Any staff user can rename or deactivate products through the bulk route.",
+  "matched": {
+    "path": "depot/api.py",
+    "line": 96,
+    "severity": "must_fix",
+    "title": "products.bulk bypasses the MANAGER role required to update products",
+    "body": "@route(\"products.bulk\") has no role argument, so it defaults to Role.STAFF in routes.py. The handler then calls update_product(app, user, row) directly. Calling the function directly skips dispatch's require(user, role) check, and update_product's own role (MANAGER) is only enforced by dispatch. So any STAFF user can call products.bulk and change product names and active flags, which products.update forbids. Fix: declare @route(\"products.bulk\", role=Role.MANAGER), or call require(user, Role.MANAGER) inside bulk_update. Add a test that a non-manager gets rejected.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010037,
+  "judge_error": "",
+  "hand_check": true
+}

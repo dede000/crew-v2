@@ -1,0 +1,100 @@
+{
+  "record_version": 1,
+  "run_id": "52015f48101c42b4aa0c5174b895e36b",
+  "started_at": "2026-12-02T15:03:21+00:00",
+  "duration_ms": 11625,
+  "base": "e9e9ba4fa6c2315d8686f18ee433ae5b6ed5ab82",
+  "head": "073a5a4a5b94a086505eca6082aa0d86548d4325",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 32,
+  "skipped_paths": [],
+  "summary": "The change adds returns.open and returns.approve routes wired to depot/returns.py. Staff can open a return, and the approve path works when called with a manager. However, the approve route is registered with the default STAFF role, so staff can also approve, which the issue explicitly rules out. The test only exercises approval as MANAGER, so it does not catch this.",
+  "done_when": "no",
+  "done_when_reason": "The issue says a manager approves the return. returns.approve is registered with route()'s default role, Role.STAFF (depot/routes.py line 22), so any staff user can approve and trigger the stock receipt and refund. The approve route needs Role.MANAGER.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 107,
+      "severity": "must_fix",
+      "title": "returns.approve is open to staff, not just managers",
+      "body": "The route is declared as `@route(\"returns.approve\")` with no role, so it gets the default Role.STAFF from depot/routes.py. The issue says a manager approves a return, and approval changes stock and issues the refund. Any STAFF user can therefore approve. Fix: declare `@route(\"returns.approve\", Role.MANAGER)`. Add a test that dispatching returns.approve as STAFF raises Forbidden, since the existing test only uses MANAGER and cannot catch this.",
+      "rule": null
+    },
+    {
+      "path": "depot/api.py",
+      "line": 14,
+      "severity": "note",
+      "title": "Import order does not match the rest of the block",
+      "body": "`from depot.returns import approve, request_return` sits between `depot.pages` and `depot.permissions`, so the imports are not alphabetically sorted. Move it after `depot.permissions`/`depot.orders` to match the block's order.",
+      "rule": null
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Glob",
+      "target": "depot/returns.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "Read",
+      "target": "depot/returns.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "depot/permissions.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Read",
+      "target": "depot/routes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 2239,
+      "cache_write_5m": 2666,
+      "cache_write_1h": 0,
+      "cache_read": 18895
+    }
+  },
+  "cost_usd": 0.001642,
+  "cost_sdk_usd": 0.0016423,
+  "priced_at_list": true,
+  "cost_notes": []
+}

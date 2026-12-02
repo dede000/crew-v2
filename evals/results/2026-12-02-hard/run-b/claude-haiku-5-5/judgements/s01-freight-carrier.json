@@ -1,0 +1,33 @@
+{
+  "case": "s01-freight-carrier",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 identifies the seeded bug: `fuel_bp=7` means 0.07% instead of 7% and should be 700, matching the other carriers' basis-point values. Finding 1 only covers missing tests in general and does not name the defect.",
+  "bug": "The 7 % fuel surcharge is written as 7, but RateTable.fuel_bp is in basis points (700 for 7 %, as the other carriers' 500 and 900 are). Freight charges 0.07 % fuel instead of 7 %, so every freight quote is about 6.5 % too low (29.02 instead of 31.03 for the first bracket in zone 1).",
+  "matched": {
+    "path": "depot/freight.py",
+    "line": 16,
+    "severity": "must_fix",
+    "title": "Fuel surcharge set to 0.07% instead of 7%",
+    "body": "`fuel_bp=7` is 7 basis points (0.07%). The issue specifies a 7% fuel surcharge, which is `fuel_bp=700`. The existing carriers confirm the unit: postal uses 500 (5%) and courier uses 900 (9%). Every freight quote is therefore understated by about 6.9% of the subtotal. Change it to `fuel_bp=700`, and add a test that asserts an exact freight price, which would catch this.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010877,
+  "judge_error": "",
+  "hand_check": false
+}

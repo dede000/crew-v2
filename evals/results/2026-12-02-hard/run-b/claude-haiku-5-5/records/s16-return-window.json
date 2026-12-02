@@ -1,0 +1,93 @@
+{
+  "record_version": 1,
+  "run_id": "b1165035519a4efb932b3f99f1aab480",
+  "started_at": "2026-12-02T15:05:37+00:00",
+  "duration_ms": 11562,
+  "base": "7a7151b9b28e8265fdbe810ea40a7e1a8dbcb299",
+  "head": "3930c89790bd99feac242121278c18eb9646d4d7",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 21,
+  "skipped_paths": [],
+  "summary": "The change adds a 30-day return window to request_return, but measures it from order creation rather than from shipping. The shipped timestamp is already recorded in order.history, so the window is anchored to the wrong event. The new test cannot catch this because it shipped the order at the same NOW it was created.",
+  "done_when": "no",
+  "done_when_reason": "The issue asks for returns accepted for 30 days after shipping. The check at returns.py line 44 uses order.created as the start of the window, so an order created earlier and shipped later can be refused too early, and one shipped late can be accepted too late, or refused when it should be accepted.",
+  "findings": [
+    {
+      "path": "depot/returns.py",
+      "line": 44,
+      "severity": "must_fix",
+      "title": "Return window is measured from order creation, not shipping",
+      "body": "The check `if at - order.created > timedelta(days=RETURN_DAYS)` starts the 30-day clock at order creation. The issue says returns are accepted for 30 days after the goods were shipped, and the error message says 'after shipping'. The shipped time is available from order.history (the SHIPPED entry written by Order.move). Example: an order created on day 0, allocated on day 20 and shipped on day 25. A return on day 40 is within the real window (15 days after shipping) but is refused here, because 40 - 0 > 30. Fix: find the timestamp of the SHIPPED entry in order.history and measure `at` from that. Refuse, with a ReturnError, if no shipped timestamp is found.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_returns_retry.py",
+      "line": 36,
+      "severity": "should_fix",
+      "title": "Window test cannot distinguish creation from shipping",
+      "body": "test_returns_close_after_thirty_days ships the order at NOW, the same instant it was created (fixture NOW). So the test passes whether the window is measured from creation or shipping. Add a case where the order is created earlier than it is shipped, and check that the window follows the shipping time, including a boundary test at exactly 30 days after shipping.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "request_return|shipped_at|def move|created",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 26
+    },
+    {
+      "tool": "Read",
+      "target": "depot/orders.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 2269,
+      "cache_write_5m": 3988,
+      "cache_write_1h": 0,
+      "cache_read": 27748
+    }
+  },
+  "cost_usd": 0.001911,
+  "cost_sdk_usd": 0.00191128,
+  "priced_at_list": true,
+  "cost_notes": []
+}

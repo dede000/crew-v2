@@ -1,0 +1,34 @@
+{
+  "case": "s02-stock-index",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 identifies that lots() now groups lots by location instead of returning them oldest first, which breaks FIFO in fulfilment.allocate; finding 1 reaches the same ordering regression by noting that no test covers lots of one sku at several locations.",
+  "bug": "lots() now returns lots grouped by location (in the order locations were first used) instead of oldest first, although its docstring still says oldest first. fulfilment.allocate, which the change does not touch, relies on that order to take stock first in, first out; it now takes newer lots before older ones held elsewhere.",
+  "matched": {
+    "path": "depot/stock.py",
+    "line": 43,
+    "severity": "must_fix",
+    "title": "lots(sku) is no longer oldest first across locations, which breaks FIFO allocation",
+    "body": "`lots()` now chains the per-location lists in dict insertion order, so ordering is only by receipt within one location. Example: a newer lot is received at A-01-1, and an older lot (earlier `received`) is received later at B-04-2. `lots(sku)` now returns the A lot first, which breaks the documented \"oldest first\" contract. `fulfilment.allocate` (line 40) depends on that order to take the oldest stock first, so orders would now consume newer stock and leave old stock behind. This breaks existing behaviour that AGENTS.md says to keep. Fix: keep a global receipt-ordered list (or a per-sku index) next to the location index, or merge the per-location lists by `received` (e.g. `heapq.merge(..., key=lambda l: l.received)`). Also add a test with lots of one sku at two locations, where the older lot is received later.",
+    "rule": "AGENTS.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.014972,
+  "judge_error": "",
+  "hand_check": false
+}

@@ -1,0 +1,111 @@
+{
+  "record_version": 1,
+  "run_id": "21907b53af634f519919e10d6c2d0414",
+  "started_at": "2026-12-02T15:00:53+00:00",
+  "duration_ms": 14647,
+  "base": "35b6d6073caabb96562c76dab2d6e5304c756763",
+  "head": "bcb559ff4fedfb29c8fdaae91c3e5a2ce7cf155d",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 32,
+  "skipped_paths": [],
+  "summary": "The change adds the pallet carrier with the rate card from the issue and registers it through an import in shipping.py. I found no defects.",
+  "done_when": "yes",
+  "done_when_reason": "Importing `depot.pallet` from `shipping.py` registers the carrier, so `quotes` includes it. `TableCarrier` returns None when a parcel is over 200 kg, and `hazmat_cents=None` makes it refuse hazardous goods. The new test covers the quoting case and the hazmat refusal. I did not run it.",
+  "findings": [],
+  "num_turns": 11,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "depot/carriers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 13
+    },
+    {
+      "tool": "Read",
+      "target": "depot/units.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Read",
+      "target": "depot/shipping.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/pricing.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 12
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 17
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 10,
+      "output": 1982,
+      "cache_write_5m": 7564,
+      "cache_write_1h": 0,
+      "cache_read": 37399
+    }
+  },
+  "cost_usd": 0.04249,
+  "cost_sdk_usd": 0.042489900000000004,
+  "priced_at_list": true,
+  "cost_notes": []
+}

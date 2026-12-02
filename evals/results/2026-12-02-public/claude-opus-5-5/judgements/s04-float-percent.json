@@ -1,0 +1,37 @@
+{
+  "case": "s04-float-percent",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 4,
+  "alarms": 4,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    1
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Findings 0\u20132 all describe the seeded bug: float math with half-to-even rounding instead of half-up (0 directly, 1 as the forbidden float, 2 through the coupon caller), and finding 3 points out that the tests no longer catch this rounding regression.",
+  "bug": "Computes money with float and Python's round(), which rounds half to even: 12.5 % of 1.00 (12.5 cents) gives 12, not 13, so coupons no longer round half up; AGENTS.md forbids float for amounts.",
+  "matched": {
+    "path": "ledger/money.py",
+    "line": 43,
+    "severity": "must_fix",
+    "title": "percent_of rounds halves to even, not up",
+    "body": "`round(self.cents * rate / 100)` uses Python's rounding, which sends halves to the nearest even number. Examples: `Money(5).percent_of(10)` gives 0 instead of 1, and `Money(25).percent_of(10)` gives 2 instead of 3. The float division can also land just below or above .5, so even exact halves are unreliable. This breaks the issue's requirement that amounts round half up. Fix: use integer basis-point arithmetic, e.g. `(self.cents * rate_bp + 5000) // 10000`, or `Decimal` with `ROUND_HALF_UP`.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.020407,
+  "judge_error": "",
+  "hand_check": false
+}

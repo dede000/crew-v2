@@ -1,0 +1,86 @@
+{
+  "record_version": 1,
+  "run_id": "34fabb5a0a9448b9bc62cfcdd65dc3a7",
+  "started_at": "2026-12-02T15:03:43+00:00",
+  "duration_ms": 6394,
+  "base": "a07956e7d017e4186ce91f833cd41664e42a7542",
+  "head": "eb052bf0607dca604bf03763085356cd21a47760",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 27,
+  "skipped_paths": [],
+  "summary": "collection_days ignores configured holidays, so it can return days on which carriers don't collect.",
+  "done_when": "no",
+  "done_when_reason": "It returns weekdays only, so a holiday can be listed as a collection day, which is not a day carriers collect.",
+  "findings": [
+    {
+      "path": "depot/scheduling.py",
+      "line": 44,
+      "severity": "must_fix",
+      "title": "Holidays not excluded from collection days",
+      "body": "The loop checks only `day.weekday() < 5`. The module's `is_business_day(day, settings.holidays)` also excludes holidays, and the same file uses it for dispatch. With holidays configured, collection_days returns holiday dates, so carriers get days they don't collect on. Use `is_business_day(day, settings.holidays)`. Add a test with a holiday in the range.",
+      "rule": null
+    },
+    {
+      "path": "depot/scheduling.py",
+      "line": 40,
+      "severity": "should_fix",
+      "title": "Non-positive or missing count and missing tests for holidays",
+      "body": "The tests cover neither holidays nor count=0. Add a holiday test once the fix is in.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 7
+    },
+    {
+      "tool": "Grep",
+      "target": "depot",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 14
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 4,
+      "output": 757,
+      "cache_write_5m": 2726,
+      "cache_write_1h": 0,
+      "cache_read": 9674
+    }
+  },
+  "cost_usd": 0.01536,
+  "cost_sdk_usd": 0.0153604,
+  "priced_at_list": true,
+  "cost_notes": []
+}

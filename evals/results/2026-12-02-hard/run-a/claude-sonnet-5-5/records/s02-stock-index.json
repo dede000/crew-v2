@@ -1,0 +1,71 @@
+{
+  "record_version": 1,
+  "run_id": "e7d862b6c3ed450e96cf79c5f6f90963",
+  "started_at": "2026-12-02T15:01:22+00:00",
+  "duration_ms": 7956,
+  "base": "37b2d47274596864212a419796dd7ffc6824f21c",
+  "head": "5fae9d703fcaba66d22c6a4a4bbc42c5d96b85c5",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 28,
+  "skipped_paths": [],
+  "summary": "The index makes Stock.at fast, but it breaks the oldest-first ordering of Stock.lots across locations.",
+  "done_when": "yes",
+  "done_when_reason": "Stock.at now reads only that location's list instead of scanning all lots.",
+  "findings": [
+    {
+      "path": "depot/stock.py",
+      "line": 44,
+      "severity": "must_fix",
+      "title": "Stock.lots no longer returns lots oldest first across locations",
+      "body": "Lots are now kept sorted by receipt only within each location. lots(sku) concatenates the per-location lists, so a SKU held in two bins comes back grouped by bin, not by age. The docstring says \"oldest first\", and callers that pick from lots(sku)[0] for FIFO will now take newer stock first. This breaks existing behaviour the issue did not ask to change. Fix by sorting the result with sorted(..., key=lambda l: l.received), or by keeping a global ordered list as well. The new test does not catch it because it only checks a single location and the on_hand total.",
+      "rule": null
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 969,
+      "cache_write_5m": 2855,
+      "cache_write_1h": 0,
+      "cache_read": 16220
+    }
+  },
+  "cost_usd": 0.018461,
+  "cost_sdk_usd": 0.0184615,
+  "priced_at_list": true,
+  "cost_notes": []
+}

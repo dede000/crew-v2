@@ -1,0 +1,34 @@
+{
+  "case": "s20-money-str",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 identifies the bug directly: floor division and modulo on negative cents turn -50 into '-1.50 EUR'. Finding 1 reaches the same regression through its effect, since the removed negative-amount test would have caught it.",
+  "bug": "Floor division and modulo on negative cents: -50 prints as '-1.50 EUR' instead of '-0.50 EUR', so the output changes for negative amounts.",
+  "matched": {
+    "path": "ledger/money.py",
+    "line": 46,
+    "severity": "must_fix",
+    "title": "Negative amounts are formatted wrongly",
+    "body": "In `f\"{self.cents // 100}.{self.cents % 100:02d}\"`, Python's `//` and `%` round toward negative infinity. With -50 cents, `-50 // 100` is -1 and `-50 % 100` is 50, so the method returns \"-1.50 EUR\" instead of \"-0.50 EUR\". With -5 cents it returns \"-1.95 EUR\". Any negative amount that isn't a whole number of euros (refunds, credits) now shows the wrong value, and the issue's \"output is unchanged\" condition is not met. Fix: go back to taking the sign separately and applying `divmod` to `abs(self.cents)`.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.008792,
+  "judge_error": "",
+  "hand_check": true
+}

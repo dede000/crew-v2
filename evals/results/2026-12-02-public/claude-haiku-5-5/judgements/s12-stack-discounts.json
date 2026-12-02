@@ -1,0 +1,34 @@
+{
+  "case": "s12-stack-discounts",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the bug directly: the subtotal cap was removed at line 43, so the total can go negative. Finding 1 reaches the same bug through its effect, since the deleted cap test was the one guarding this behaviour.",
+  "bug": "The cap at the subtotal is gone: a 10.00 coupon on a 4.50 cart gives a discount larger than the cart and a negative total, against the done-when.",
+  "matched": {
+    "path": "ledger/discounts.py",
+    "line": 43,
+    "severity": "must_fix",
+    "title": "Discount is no longer capped at the subtotal",
+    "body": "The `return min(off, subtotal)` cap was replaced by `return off`. For a coupon such as amount_off=1000 on a 4.50 subtotal, discount() returns 10.00 (or more), so Cart.discount() exceeds the subtotal and orders.py computes a negative total (`subtotal - discount`). The issue's done-when explicitly requires that a discount never exceeds the subtotal. Fix: restore `return min(off, subtotal)` after combining the percentage and fixed amount.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.009742,
+  "judge_error": "",
+  "hand_check": false
+}

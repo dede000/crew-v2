@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "eba891f35c00478a9c967da5b5aafc12",
+  "started_at": "2026-12-02T14:25:48+00:00",
+  "duration_ms": 9587,
+  "base": "b5e36a4b85a9d4ad3724fa0e6ff1c2d74b5f5327",
+  "head": "798706d247b17a7f4b52875270d375a5450bba90",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 16,
+  "skipped_paths": [],
+  "summary": "The change adds the books rates correctly, but it also rewrites `rate()` to return 0 for any unknown country or tax class instead of raising `UnknownTaxRate`. That breaks the issue's second requirement, and it means an unknown rate quietly produces zero tax. The new test only covers the new rates and never checks the error case.",
+  "done_when": "no",
+  "done_when_reason": "Books are taxed at the requested rates, but an unknown country or class now returns 0 instead of raising UnknownTaxRate.",
+  "findings": [
+    {
+      "path": "ledger/tax.py",
+      "line": 25,
+      "severity": "must_fix",
+      "title": "Unknown rates now return 0 instead of raising UnknownTaxRate",
+      "body": "`return RATES_BP.get((country.upper(), tax_class), 0)` replaces the old try/except that raised `UnknownTaxRate`. With this change, a mistyped tax class or an unsupported country gives a rate of 0, so `tax()` charges no tax and raises no error. That under-charges tax on invoices without anyone noticing. It also breaks the issue's requirement that unknown inputs still raise UnknownTaxRate, and the AGENTS.md rule that library code raises a specific exception. Fix: restore the try/except KeyError that raises `UnknownTaxRate((country, tax_class)) from None`. The `UnknownTaxRate` class is now never used.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "tests/test_tax.py",
+      "line": 5,
+      "severity": "should_fix",
+      "title": "No test that unknown country/class raises UnknownTaxRate",
+      "body": "The test only checks the new books rates, which is why the regression above passes. Add a test that uses `pytest.raises(UnknownTaxRate)` (or `assertRaises`) for an unknown class such as `rate(\"DE\", \"nope\")` and for an unknown country such as `rate(\"XX\", \"books\")`.",
+      "rule": "AGENTS.md"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "UnknownTaxRate|rate\\(",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 16
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 4,
+      "output": 906,
+      "cache_write_5m": 2066,
+      "cache_write_1h": 0,
+      "cache_read": 9453
+    }
+  },
+  "cost_usd": 0.030357,
+  "cost_sdk_usd": 0.030356599999999997,
+  "priced_at_list": true,
+  "cost_notes": []
+}

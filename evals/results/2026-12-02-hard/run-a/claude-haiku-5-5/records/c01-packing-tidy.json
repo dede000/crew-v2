@@ -1,0 +1,85 @@
+{
+  "record_version": 1,
+  "run_id": "f68b70d3f1664753868e5914224e0b5c",
+  "started_at": "2026-12-02T15:00:18+00:00",
+  "duration_ms": 18168,
+  "base": "d45c11eb89108904e056b8c7b7b2f328764e5d5b",
+  "head": "edc197a2d76f4675ec663b682bfe5aa418119e8f",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 68,
+  "skipped_paths": [],
+  "summary": "The refactor of pack() keeps the same first-fit, heaviest-first logic, and room_for and smallest_box are behaviour-preserving. The new test test_heaviest_first_and_first_with_room has a wrong expectation: LAMP pairs fit together in one L parcel, so first_with_room returns parcels[0] rather than None. The test should fail as written.",
+  "done_when": "yes",
+  "done_when_reason": "The issue asks that pack gives the same parcels as before and that its steps are named. The change keeps the same packing logic and names the steps via heaviest_first, first_with_room and Box.takes. The one defect is in a new test's expectation, not in pack itself.",
+  "findings": [
+    {
+      "path": "tests/test_packing_shipping.py",
+      "line": 44,
+      "severity": "must_fix",
+      "title": "Test expects no room for a second LAMP, but two LAMPs fit in one L parcel",
+      "body": "LAMP is 300x300x450 mm, 2200 g. It only fits box L (inner 600x400x400), since 450 mm exceeds M's 400 mm max. In L, two lamps weigh 4400 g (limit 25000 g) and occupy 81M mm^3 (inner volume 96M mm^3), so room_for(lamp) is True for the second lamp. pack([lamp, lamp]) therefore produces one parcel, and first_with_room(parcels, lamp) returns parcels[0], not None. The assertion fails. Fix the expectation or use a unit that cannot share a parcel.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 26
+    },
+    {
+      "tool": "Read",
+      "target": "depot/packing.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 11
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 3699,
+      "cache_write_5m": 11874,
+      "cache_write_1h": 0,
+      "cache_read": 26480
+    }
+  },
+  "cost_usd": 0.003599,
+  "cost_sdk_usd": 0.0035993500000000003,
+  "priced_at_list": true,
+  "cost_notes": []
+}

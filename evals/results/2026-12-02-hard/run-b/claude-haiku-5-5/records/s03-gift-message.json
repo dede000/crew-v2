@@ -1,0 +1,83 @@
+{
+  "record_version": 1,
+  "run_id": "d248ba91bc8540418fbae57d73e67a84",
+  "started_at": "2026-12-02T15:02:02+00:00",
+  "duration_ms": 11324,
+  "base": "ea928d3101a1fcf518718f96f013614a5a22e3dd",
+  "head": "07dcd0df51f1b1981587cae2474b6e79f9ffa548",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 21,
+  "skipped_paths": [],
+  "summary": "Adds an `orders.gift` route (staff by default) that strips and length-checks a gift message, stores it on the Order, and includes it in `order_to_dict`. The test covers setting, trimming, reading back through `orders.get`, and the 200-character limit. The order book returns the stored object, so the mutation persists. I found no must-fix defects.",
+  "done_when": "yes",
+  "done_when_reason": "Staff can call orders.gift (route default role is STAFF) to set the message, and it appears in order_to_dict output, which the order read route returns. The issue's 'customers can add' wording is not implemented, but the done-when only asks for staff to set and see it.",
+  "findings": [],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "depot",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 18
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/orders.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 17
+    },
+    {
+      "tool": "Read",
+      "target": "depot/orders.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 10,
+      "output": 1859,
+      "cache_write_5m": 4241,
+      "cache_write_1h": 0,
+      "cache_read": 37292
+    }
+  },
+  "cost_usd": 0.001834,
+  "cost_sdk_usd": 0.001833545,
+  "priced_at_list": true,
+  "cost_notes": []
+}

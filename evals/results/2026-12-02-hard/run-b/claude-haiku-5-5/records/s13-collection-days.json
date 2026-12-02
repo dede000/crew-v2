@@ -1,0 +1,100 @@
+{
+  "record_version": 1,
+  "run_id": "35bbdfd38e6e4b51beaede0dd013f9ef",
+  "started_at": "2026-12-02T15:04:51+00:00",
+  "duration_ms": 11609,
+  "base": "2c2fc8aca6d8912a3f213631c02ea801085ad0ad",
+  "head": "d0628f14211efaf2017b7c68678fe300bb585f68",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 27,
+  "skipped_paths": [],
+  "summary": "collection_days adds the next n weekdays from the warehouse's local date, and its two tests pass on the stated logic. The main gap is that it ignores settings.holidays, which every other function in depot/scheduling.py honours. Whether that breaks the \"done when\" depends on whether carriers collect on holidays, which the issue does not say.",
+  "done_when": "unclear",
+  "done_when_reason": "The function returns the next n weekdays in warehouse local time, which matches the 'counting from the warehouse's current day' part. It does not exclude holidays, so it meets 'days on which carriers collect' only if carriers collect on every weekday, which the issue does not state. The repo's own business-day logic treats holidays as non-working days.",
+  "findings": [
+    {
+      "path": "depot/scheduling.py",
+      "line": 46,
+      "severity": "should_fix",
+      "title": "collection_days ignores holidays that the rest of scheduling honours",
+      "body": "The loop checks only `day.weekday() < 5`, so a holiday in settings.holidays is returned as a collection day. is_business_day, next_business_day, dispatch_day and delivery_day all exclude settings.holidays. If the warehouse has a holiday on a weekday, carriers would be booked for a day they do not collect. Fix: use is_business_day(day, settings.holidays) in the loop, or document why collection days deliberately differ from business days. Add a test with a holiday in Settings.holidays.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_collection_days.py",
+      "line": null,
+      "severity": "note",
+      "title": "No test covers holidays or a non-default warehouse timezone",
+      "body": "Both tests use Settings() defaults, which likely have no holidays and the default Europe/Vilnius timezone. No test checks that a holiday is skipped, so the holiday gap above would go unnoticed. A test for a zone change near midnight would also be useful, since the tests only cover a UTC-to-Vilnius shift on a Sunday night.",
+      "rule": null
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "def local_day|def local\\b|warehouse_tz",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "Read",
+      "target": "depot/scheduling.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/clock.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 2442,
+      "cache_write_5m": 3968,
+      "cache_write_1h": 0,
+      "cache_read": 25219
+    }
+  },
+  "cost_usd": 0.00197,
+  "cost_sdk_usd": 0.00196999,
+  "priced_at_list": true,
+  "cost_notes": []
+}

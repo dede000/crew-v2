@@ -2,10 +2,10 @@
 
 A second public set for the reviewer ([0016](../../docs/decisions/0016-a-harder-public-set-that-separates-models.md)). The first set, [`evals/public/`](../public/README.md), is caught in full by Haiku 5.5, Sonnet 5.5 and Opus 5.5 alike, so it cannot rank models. This one is built to.
 
-**Status: two probe batches.** 16 seeded and 4 clean cases, to test the levers before the rest is written. The full set is 30 seeded and 20 clean. Every probe case stays in it, whatever a sweep shows.
+**Status: closed at 20 cases, 16 seeded and 4 clean, without meeting 0016's rule.** The set was planned at 30 seeded and 20 clean, and two probe batches were built first to test the levers. Neither batch separated Haiku 5.5, Sonnet 5.5 and Opus 5.5, so the rest was not written. The cases stay, as a second floor that is harder than `evals/public/`. The [results](../results/2026-12-02-hard/README.md) and 0016 say why.
 
-- **First probe** (s01 to s08, c01 to c04): one lever each. Swept on 2 December 2026, Haiku 5.5 caught 7 of 8, Sonnet 5.5 6 and Opus 5.5 all 8. Most cases left a pointer to their evidence, and only the omission (s03) separated the models. Five cases (c01, c03, s03, s04, s06) were fixed afterwards because they broke 0016's bar for a clean change; their first results do not count.
-- **Second probe** (s09 to s16): built so that nothing in the diff, the issue or AGENTS.md names where the evidence is. Not swept yet.
+- **First probe** (s01 to s08, c01 to c04): one lever each. Most cases left a pointer to their evidence, and only the omission (s03) separated the models. Five cases (c01, c03, s03, s04, s06) were fixed afterwards because they broke 0016's bar for a clean change.
+- **Second probe** (s09 to s16): built so that nothing in the diff, the issue or AGENTS.md names where the evidence is. Every model caught seven of the eight and missed the same one.
 
 ## What is in it
 
@@ -37,6 +37,6 @@ uv run crew-v2 eval run --set evals/hard --out results --model claude-haiku-5-5 
 uv run crew-v2 eval compare results/claude-haiku-5-5 results/claude-opus-5-5
 ```
 
-0016 says when the set counts as separating models: Haiku 5.5 misses at least 10 of the 30 seeded cases, Opus 5.5 catches at least 15, the paired test between them gives p < 0.05, and two runs of Sonnet 5.5 disagree on fewer cases than Haiku and Opus do.
+0016 set the rule for when the set counts as separating models: Haiku 5.5 misses at least 10 of 30 seeded cases, Opus 5.5 catches at least 15, the paired test between them gives p < 0.05, and two runs of Sonnet 5.5 disagree on fewer cases than Haiku and Opus do. The probes came nowhere near it.
 
 Everything here is synthetic and AI-written.

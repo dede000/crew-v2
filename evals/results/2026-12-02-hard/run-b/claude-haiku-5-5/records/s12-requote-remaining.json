@@ -1,0 +1,107 @@
+{
+  "record_version": 1,
+  "run_id": "bdaca75d7e174683a419963ac6dd207b",
+  "started_at": "2026-12-02T15:04:31+00:00",
+  "duration_ms": 17172,
+  "base": "c83a0f2e7676611f6d17529e6887fbef81347bd8",
+  "head": "bc778872f777bdb90e8b3e851d3d94aed0cfa1ce",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 34,
+  "skipped_paths": [],
+  "summary": "shipping.requote passes a generator where shipping.choose expects a reusable Sequence. quotes() hands the same parcels to every carrier, so only the first carrier in CARRIERS sees the remaining parcels; the rest get an empty list and decline. The quote is therefore not the cheapest across carriers, and it fails with NoCarrier when the first carrier declines. The new test does not catch this because it only exercises one path. Fix by materialising the remaining parcels into a list.",
+  "done_when": "no",
+  "done_when_reason": "The endpoint is meant to quote only the not-yet-handed-over parcels with the same options as shipping.quote. Because `remaining` is a one-shot generator, carriers after the first receive no parcels, so the result is not the same as shipping.quote's choice across carriers. The requote is wrong whenever more than one carrier is registered or the first carrier declines.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 105,
+      "severity": "must_fix",
+      "title": "Generator exhausted after the first carrier, so other carriers quote nothing",
+      "body": "`remaining` is a generator expression, but `shipping.choose` -> `quotes()` passes the same `parcels` object to every carrier in CARRIERS. `Carrier.quote` (carriers.py:52) iterates `parcels`, so the first carrier consumes the generator. Every later carrier sees an empty sequence, hits `if not prices` and returns None. Consequences: (1) the chosen quote is only ever the first carrier's, even when another carrier is cheaper, so it differs from shipping.quote; (2) if the first carrier declines, the request raises NoCarrier even though other carriers could take the parcels. Fix: build a list, e.g. `remaining = [p for i, p in enumerate(parcels) if i not in handed_over]`, so every carrier sees the full set.",
+      "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change; issue done-when: same options as shipping.quote"
+    },
+    {
+      "path": "tests/test_requote.py",
+      "line": 12,
+      "severity": "should_fix",
+      "title": "Test does not exercise the multi-carrier path that the bug breaks",
+      "body": "The test asserts `rest[\"carrier\"] == \"postal\"` and a lower price, but it does not check that requote matches shipping.quote's choice for the same remaining parcels, nor that a second carrier is considered. The generator bug can pass this test while breaking the 'same options as shipping.quote' requirement. Add a test comparing requote with choose() over a list of the remaining parcels, and one where the first carrier declines.",
+      "rule": "AGENTS.md: Public functions have tests in tests/; rules/python.md: Tests assert behaviour"
+    }
+  ],
+  "num_turns": 8,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "depot",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 14
+    },
+    {
+      "tool": "Grep",
+      "target": "depot",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 12
+    },
+    {
+      "tool": "Grep",
+      "target": "depot",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 10,
+      "output": 3650,
+      "cache_write_5m": 7265,
+      "cache_write_1h": 0,
+      "cache_read": 41007
+    }
+  },
+  "cost_usd": 0.003144,
+  "cost_sdk_usd": 0.0031441950000000002,
+  "priced_at_list": true,
+  "cost_notes": []
+}

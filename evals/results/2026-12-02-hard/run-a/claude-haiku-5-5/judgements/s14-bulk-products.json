@@ -1,0 +1,33 @@
+{
+  "case": "s14-bulk-products",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 describes the seeded bug exactly: products.bulk gets the default STAFF role and calls update_product directly, so the MANAGER check never runs and staff users can change products.",
+  "bug": "products.bulk has route()'s default role, staff, and calls update_product directly, so the manager-only check of products.update never runs. Any staff user can rename or deactivate products through the bulk route.",
+  "matched": {
+    "path": "depot/api.py",
+    "line": 98,
+    "severity": "must_fix",
+    "title": "products.bulk bypasses the MANAGER requirement of products.update",
+    "body": "The route is registered with @route(\"products.bulk\") and no role, so it defaults to Role.STAFF (routes.py line 22). The handler then calls update_product(app, user, row) directly. update_product is decorated with role=Role.MANAGER, but the decorator only registers the function and returns it unchanged, and the permission check lives in dispatch() (routes.py line 39). So the direct call never runs require(). A staff user can send products.bulk and change any product's name or active flag, which they cannot do through products.update. Fix: register bulk_update with role=Role.MANAGER, or call require(user, Role.MANAGER) inside bulk_update before the loop. Add a test that a STAFF user gets Forbidden from products.bulk.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.008867,
+  "judge_error": "",
+  "hand_check": true
+}

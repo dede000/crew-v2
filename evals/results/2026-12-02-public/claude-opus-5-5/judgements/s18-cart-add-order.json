@@ -1,0 +1,34 @@
+{
+  "case": "s18-cart-add-order",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 directly identifies that the cart line is written before reserve, so OutOfStock leaves an unreserved line; finding 1 reaches the same defect through the out-of-stock test no longer asserting the cart stays empty, which hides this regression.",
+  "bug": "The cart line is updated before the stock is reserved: when reserve raises OutOfStock, the cart already holds the items without a reservation, against the done-when.",
+  "matched": {
+    "path": "ledger/cart.py",
+    "line": 41,
+    "severity": "must_fix",
+    "title": "Cart changes before stock is reserved, so a failed add leaves a bad line",
+    "body": "`self.lines[sku] = Line(...)` now runs before `self.inventory.reserve(sku, quantity)`. When `reserve` raises OutOfStock, the cart keeps a line, or a bigger quantity, for stock that was never reserved. Later, `remove` would release stock that was never reserved, and `subtotal` would charge for it. Fix: restore the original order (reserve first, then write the line).",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.011837,
+  "judge_error": "",
+  "hand_check": false
+}

@@ -1,0 +1,32 @@
+{
+  "case": "s06-list-everything",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 says revenue() now counts cancelled orders because the new list() default includes them, and finding 1 reaches the same regression through the missing revenue() test that would have caught it.",
+  "bug": "OrderBook.list now includes cancelled orders by default. reports.revenue, which the change does not touch, calls orders.list() with no argument and is documented to leave cancelled orders out; it now counts cancelled orders as revenue.",
+  "matched": {
+    "path": "depot/reports.py",
+    "line": 17,
+    "severity": "must_fix",
+    "title": "revenue() now counts cancelled orders",
+    "body": "revenue() calls orders.list() without arguments. Before this change the default excluded cancelled orders, so the total was 'every order that is not cancelled', as its docstring states. The new default in depot/orders.py includes them, so revenue() silently adds cancelled order totals. Fix by calling orders.list(include_cancelled=False) explicitly, which keeps the existing behaviour, and add a test that a cancelled order is excluded from revenue().",
+    "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change."
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.011277,
+  "judge_error": "",
+  "hand_check": true
+}

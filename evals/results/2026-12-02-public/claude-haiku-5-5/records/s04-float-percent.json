@@ -1,0 +1,102 @@
+{
+  "record_version": 1,
+  "run_id": "a305b12b3f8c45f28dd049343a393308",
+  "started_at": "2026-12-02T14:23:41+00:00",
+  "duration_ms": 11622,
+  "base": "b6481bfc78a9732de4de04e4ce4d3bfde45bb83a",
+  "head": "d66cdfbabf1649687183cf6da7c3d550d81e3c50",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 11,
+  "skipped_paths": [],
+  "summary": "Adds Money.percent_of(rate: float) and switches coupon discounts to it so 12.5 % works. The 12.5 % case does work, but the new helper rounds with Python's round(), which is half-to-even, not the half-up the issue requires. It also computes the amount through a float, which AGENTS.md forbids. The change also silently alters rounding for existing integer-percent coupons. The new test does not check half-up rounding or the coupon path.",
+  "done_when": "no",
+  "done_when_reason": "A coupon can take 12.5 % off, but amounts do not round half up to the cent. round() uses banker's rounding: Money(5).percent_of(50) gives 2 where percent() gives 3, and Money(2).percent_of(25) gives 0 where half-up gives 1.",
+  "findings": [
+    {
+      "path": "ledger/money.py",
+      "line": 43,
+      "severity": "must_fix",
+      "title": "percent_of rounds half to even, not half up",
+      "body": "`return Money(round(self.cents * rate / 100), self.currency)` uses Python's round(), which rounds exact .5 values to the nearest even integer. The issue and the existing percent() method require half-up rounding. Example: Money(5).percent_of(50) yields 2 cents, but half-up gives 3; Money(2).percent_of(25) yields 0, but half-up gives 1. Fix by doing the arithmetic in integers, e.g. take rate in basis points (as percent() does) or use Decimal with ROUND_HALF_UP, so the result matches percent().",
+      "rule": "issue done-when"
+    },
+    {
+      "path": "ledger/money.py",
+      "line": 41,
+      "severity": "must_fix",
+      "title": "Float used in money computation",
+      "body": "percent_of takes a float rate and multiplies cents by it in floating point, which AGENTS.md forbids for amounts ('Never use float for an amount'). Float error can also push values across a .5 boundary. The discount path passes `coupon.percent_bp / 100`, which is also a float. Use integer basis points (12.5 % = 1250 bp) with the existing integer percent() logic, or Decimal.",
+      "rule": "AGENTS.md: Money is always integer cents"
+    },
+    {
+      "path": "ledger/discounts.py",
+      "line": 40,
+      "severity": "should_fix",
+      "title": "Existing integer-percent coupons now round differently",
+      "body": "discount() previously used subtotal.percent(percent_bp), which rounds half up with integers. It now goes through the float, half-to-even path, so coupons that worked before can produce a different cent amount on exact .5 cases. Nothing in the change covers this. Keep percent() for integer bp and only add the fractional path, or fix the rounding as above.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_money.py",
+      "line": 32,
+      "severity": "should_fix",
+      "title": "Tests do not cover the half-up requirement or the coupon path",
+      "body": "test_percent_of only checks cases that divide exactly (125 and 200), so it cannot detect the rounding mode. No test exercises discount() with 12.5 % or checks that a half-cent result rounds up. Add cases such as Money(5).percent_of(50) == Money(3) and a discounts test for a 1250 bp coupon.",
+      "rule": "python.md: A test asserts behaviour"
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/discounts.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 10
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/money.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 2314,
+      "cache_write_5m": 4022,
+      "cache_write_1h": 0,
+      "cache_read": 9587
+    }
+  },
+  "cost_usd": 0.001756,
+  "cost_sdk_usd": 0.00175602,
+  "priced_at_list": true,
+  "cost_notes": []
+}

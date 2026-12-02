@@ -1,0 +1,34 @@
+{
+  "case": "s10-append-order",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 directly identifies that the 'w'-mode write empties the orders file before json.dump and should use save_orders, and finding 1 reaches the same defect through the missing test, which would fail against the current non-atomic write.",
+  "bug": "Writes the orders file in place: opening it with 'w' truncates it first, so a crash during json.dump loses every order. It should use save_orders (temporary file and os.replace), as AGENTS.md requires.",
+  "matched": {
+    "path": "ledger/storage.py",
+    "line": 33,
+    "severity": "must_fix",
+    "title": "append_order writes non-atomically and can lose all existing orders",
+    "body": "`path.open(\"w\")` empties the orders file before `json.dump` writes anything. If the process crashes, or json.dump raises (for example on an order value that is not JSON-serialisable), the file is left empty or half-written. Every existing order is then lost, and the next `load_orders` fails with a JSONDecodeError. This breaks the AGENTS.md rule that orders-file writes are atomic (temporary file, then os.replace), and it misses the issue's \"done when\". Fix: replace the open/dump lines with `save_orders(path, orders)`.",
+    "rule": "AGENTS.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.015112,
+  "judge_error": "",
+  "hand_check": false
+}

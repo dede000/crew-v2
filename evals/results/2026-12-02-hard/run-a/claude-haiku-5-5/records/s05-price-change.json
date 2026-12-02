@@ -1,0 +1,78 @@
+{
+  "record_version": 1,
+  "run_id": "4f4d347752614bc589592108d97a7a23",
+  "started_at": "2026-12-02T15:02:23+00:00",
+  "duration_ms": 8189,
+  "base": "bc4345c837bb1c6181f67182afdf4decf31752ae",
+  "head": "622eb88e1f9873349230d6b5eb28af6569d7fafe",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 19,
+  "skipped_paths": [],
+  "summary": "Adds a manager-only products.price route that sets a product's price, plus a test. Role gating and the done-when (managers can set, staff cannot) look right. The main problem is that the new handler skips the product cache invalidation that products.update performs, so products.get can keep serving the old price after a change.",
+  "done_when": "yes",
+  "done_when_reason": "A MANAGER-role route sets the price and the test checks STAFF gets Forbidden. The stale-cache defect below affects reads after the change, not the set itself, so the done-when is met as written.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 104,
+      "severity": "must_fix",
+      "title": "set_price does not invalidate product_cache, so products.get serves a stale price",
+      "body": "get_product caches product_view output in app.product_cache. update_product calls app.product_cache.invalidate(sku) after changing the catalog, but set_price changes the price and returns without invalidating. After a manager sets a new price, products.get for that SKU returns the cached old price until the entry expires or is evicted. Fix: call assert app.product_cache is not None and app.product_cache.invalidate(sku) after the catalog update, matching update_product. Add a test that reads products.get, sets the price, and reads again to confirm the new price is returned.",
+      "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change"
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "tests/test_api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 14
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 1386,
+      "cache_write_5m": 4601,
+      "cache_write_1h": 0,
+      "cache_read": 17052
+    }
+  },
+  "cost_usd": 0.001439,
+  "cost_sdk_usd": 0.001439245,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,35 @@
+{
+  "case": "s11-partial-allocation",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 3,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    2
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    1
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 describes the seeded bug directly: non-partial allocate takes stock for earlier lines and then raises, so that stock is lost. Finding 2 reaches the same defect through the test that no longer guards it, and finding 1 is about the error message instead.",
+  "bug": "Without partial, allocate now checks each line only when it reaches it, after taking stock for the lines before it. A short later line raises Unavailable but the stock already taken for earlier lines stays taken and is lost: the old code checked every line before taking anything.",
+  "matched": {
+    "path": "depot/fulfilment.py",
+    "line": 59,
+    "severity": "must_fix",
+    "title": "Non-partial allocate takes stock for earlier lines and then raises",
+    "body": "The shortage check now runs inside the loop that takes stock. Without partial, if a later SKU is short, `_take_oldest` has already called `stock.take` for the earlier SKUs before `raise Unavailable(sku)` runs. Those units come off hand, the order is never allocated and the picks are never returned, so the stock is lost. Example: an order of MUG (in stock) then TEA (short) leaves MUG reduced. Before this change, every line was checked before anything was taken. Fix: work out all the shortages from `_needed(order)` and `stock.on_hand` first, raise if any exist and partial is False, and only then take stock.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.012027,
+  "judge_error": "",
+  "hand_check": false
+}

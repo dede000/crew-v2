@@ -1,0 +1,86 @@
+{
+  "record_version": 1,
+  "run_id": "f1d5bb157ee74c4086424027f0f38345",
+  "started_at": "2026-12-02T14:24:58+00:00",
+  "duration_ms": 9712,
+  "base": "8dc246f08217a7afe0dd6e1e1d2df0fddfefc8f5",
+  "head": "2a47e1af8c2a11d5ccd503f6cbcfb04afb6b7c92",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 17,
+  "skipped_paths": [],
+  "summary": "order_page ignores the `user` argument and looks the order up with a new helper, order_by_number, that skips the ownership check. The existing order_for already does that check. As a result, any user can view any customer's order just by knowing its number. The new test only covers the owner's view, so it does not catch this.",
+  "done_when": "no",
+  "done_when_reason": "Customers can open their own order, but other customers' orders are not hidden: order_page renders any order for any user.",
+  "findings": [
+    {
+      "path": "ledger/pages.py",
+      "line": 40,
+      "severity": "must_fix",
+      "title": "order_page skips the access check and leaks other customers' orders",
+      "body": "`order_page` calls `order_by_number`, which returns the matching order without checking `order[\"customer\"]` against `user`. The `user` argument is never used. For example, `order_page(User(\"eve\", frozenset()), [ORDER], \"A-1\")` renders ana's order. Order numbers come from confirmation links, so they are easy to guess or share. Fix: use the existing `order_for(user, orders, number)`, which raises NotAllowed for anyone who is not the customer or support, and delete `order_by_number`.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_access.py",
+      "line": 30,
+      "severity": "should_fix",
+      "title": "Test does not cover the 'other customers stay hidden' half",
+      "body": "The test only checks that the owner can see the page. Add a check that `order_page(User(\"eve\", frozenset()), [ORDER], \"A-1\")` raises NotAllowed; that check would fail against the current code. The new public `order_by_number` also has no test of its own, which breaks the AGENTS.md rule that every public function has one. Removing the function fixes that too.",
+      "rule": "AGENTS.md"
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 7
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/pages.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "tests/test_access.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 4,
+      "output": 911,
+      "cache_write_5m": 3038,
+      "cache_write_1h": 0,
+      "cache_read": 9348
+    }
+  },
+  "cost_usd": 0.035296,
+  "cost_sdk_usd": 0.035295599999999996,
+  "priced_at_list": true,
+  "cost_notes": []
+}

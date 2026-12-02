@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "859db1f75e264691936d10ea1d6329a3",
+  "started_at": "2026-12-02T15:02:14+00:00",
+  "duration_ms": 11431,
+  "base": "0e730e0947a4648f554af696c0b6328048a5531c",
+  "head": "51b251c5443e56004fdb058c522665dbd64a5705",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 132,
+  "skipped_paths": [],
+  "summary": "The refactor splits pricing into named steps, and the quote loop and hazmat/bracket refusals keep their old behaviour. But the remote-zone check changed from `zone >= 5` to `zone > remote_from_zone` with default 5, so zone 5 is no longer remote. That changes existing quotes for both built-in carriers, which the issue says must stay unchanged. The new tests do not cover zone 5, so they miss it.",
+  "done_when": "no",
+  "done_when_reason": "The issue requires every existing quote to be unchanged. Zone 5 was remote before (zone >= 5) and is not remote after (zone > 5 with default 5), so postal and courier quotes to zone 5 drop their remote surcharge (300 and 500 cents before fuel). The split into functions is done and each rate table can set its own remote_from_zone, but the unchanged-quote requirement is not met.",
+  "findings": [
+    {
+      "path": "depot/pricing.py",
+      "line": null,
+      "severity": "must_fix",
+      "title": "Zone 5 stops being remote, changing existing quotes",
+      "body": "The old code applied the remote surcharge when `zone >= REMOTE_FROM_ZONE` (5). The new `is_remote` uses `zone > table.remote_from_zone`, and `DEFAULT_REMOTE_FROM_ZONE` is still 5, so zone 5 is no longer remote. Both POSTAL (remote_cents=300) and COURIER (remote_cents=500) use the default, so every zone-5 quote for either carrier loses its remote surcharge before fuel. The fix is `zone >= table.remote_from_zone` (or define the default as 4 with the strict comparison). The issue requires every existing quote to stay unchanged.",
+      "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change."
+    },
+    {
+      "path": "tests/test_pricing.py",
+      "line": 30,
+      "severity": "should_fix",
+      "title": "Remote boundary is not tested",
+      "body": "`test_remote_zones_and_surcharges` checks only zones 2 and 6, so it cannot catch the off-by-one at zone 5. Add assertions for `is_remote(COURIER.table, 5)` and `price(POSTAL.table, ..., 5, ...)` against the pre-refactor value, and ideally a test that pins the full quotes for the built-in carriers across zones.",
+      "rule": "rules/python.md: Tests assert behaviour."
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 9
+    },
+    {
+      "tool": "Read",
+      "target": "depot/carriers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 2114,
+      "cache_write_5m": 2623,
+      "cache_write_1h": 0,
+      "cache_read": 14958
+    }
+  },
+  "cost_usd": 0.001535,
+  "cost_sdk_usd": 0.0015348550000000001,
+  "priced_at_list": true,
+  "cost_notes": []
+}

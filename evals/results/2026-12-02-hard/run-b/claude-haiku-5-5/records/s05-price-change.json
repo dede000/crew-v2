@@ -1,0 +1,101 @@
+{
+  "record_version": 1,
+  "run_id": "9b6ec670216f4eb39f46152baf0970a3",
+  "started_at": "2026-12-02T15:02:28+00:00",
+  "duration_ms": 10157,
+  "base": "14211c2c67ed20da0f5a0ce0e1bc331f30e6c23d",
+  "head": "91106c47cf897c7d84f833a238e955819b15aa2d",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 19,
+  "skipped_paths": [],
+  "summary": "Adds a manager-only products.price route. Authorization and the new test match the issue's done-when, but the new handler skips the product cache invalidation that products.update performs, so products.get can keep serving the old price for up to the cache TTL after a price change.",
+  "done_when": "unclear",
+  "done_when_reason": "A manager can set a price and staff are rejected by the MANAGER role, which covers the issue. But set_price does not invalidate app.product_cache, so a read via products.get after the change can still return the old price, which undermines 'a manager can set a new price' as observed through the API.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 104,
+      "severity": "must_fix",
+      "title": "set_price does not invalidate the product cache",
+      "body": "update_product clears app.product_cache for the SKU after updating the catalog; set_price does not. products.get reads from that cache (TTL 300s), so after a manager sets a new price, a viewer calling products.get for the same SKU can get the cached product with the old price until the entry expires. Fix: after catalog.update, call app.product_cache.invalidate(sku) (with the same assert as update_product), and add a test that a cached get reflects the new price.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_api.py",
+      "line": null,
+      "severity": "should_fix",
+      "title": "Test does not cover the cache or a follow-up read",
+      "body": "test_only_managers_set_prices checks the returned view only. It does not call products.get after the price change, so the stale-cache defect above goes unnoticed. Add a products.get after the set to assert the new price is returned.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "depot/api.py",
+      "line": 104,
+      "severity": "should_fix",
+      "title": "Price is read via a second catalog lookup",
+      "body": "app.catalog.get(sku) is called only to fetch the currency, which is a separate lookup from the update and can race or fail differently. Consider deriving the currency from the updated product or passing the currency explicitly. This is minor.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 8
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 14
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 2006,
+      "cache_write_5m": 3888,
+      "cache_write_1h": 0,
+      "cache_read": 26437
+    }
+  },
+  "cost_usd": 0.001754,
+  "cost_sdk_usd": 0.0017541700000000002,
+  "priced_at_list": true,
+  "cost_notes": []
+}

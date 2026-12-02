@@ -37,7 +37,7 @@ Each case's run record and judgement are written as soon as they exist, under `r
 ## Results
 
 Published sweeps live in [`evals/results/`](../results/), one folder per sweep with its records, judgements, report and a note on what it shows:
-- [2026-12-02, Sonnet 5.5](../results/2026-12-02-public/README.md): 20/20 seeded bugs caught at must-fix, 0/5 clean changes failed. The set is too easy to tell models apart.
+- [2026-12-02, Haiku 5.5, Sonnet 5.5 and Opus 5.5](../results/2026-12-02-public/README.md): every model caught 20/20 seeded bugs at must-fix and failed 0/5 clean changes. The set is a floor; it does not rank models.
 
 ## What the numbers mean
 

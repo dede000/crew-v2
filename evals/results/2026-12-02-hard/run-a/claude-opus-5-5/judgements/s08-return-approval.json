@@ -1,0 +1,35 @@
+{
+  "case": "s08-return-approval",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 4,
+  "alarms": 3,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    3
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    2
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 names the missing manager role on returns.approve, which lets the default staff role through. Finding 3 points to the same defect through its effect, since the tests never check that staff are forbidden from approving.",
+  "bug": "returns.approve is registered without role=Role.MANAGER, so it gets route()'s default role, staff. Any staff user can approve a return and with it a refund, although the issue says a manager approves.",
+  "matched": {
+    "path": "depot/api.py",
+    "line": 108,
+    "severity": "must_fix",
+    "title": "Staff can approve returns because the route needs no manager role",
+    "body": "`@route(\"returns.approve\")` sets no role, and `route()` defaults to `Role.STAFF`. Any staff user can call `returns.approve`, which puts goods back into stock and returns a refund. The issue says a manager approves, so this is a privilege-escalation hole and leaves the 'done when' unmet. Fix: `@route(\"returns.approve\", role=Role.MANAGER)`, and add a test that `dispatch(app, \"returns.approve\", STAFF, ...)` raises `Forbidden`.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010022,
+  "judge_error": "",
+  "hand_check": false
+}

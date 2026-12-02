@@ -1,0 +1,115 @@
+{
+  "record_version": 1,
+  "run_id": "e782467bf2d1445082be690e65aabe53",
+  "started_at": "2026-12-02T15:03:25+00:00",
+  "duration_ms": 14984,
+  "base": "1332a9a2f6aac758b547081f5553d791d8aa87ad",
+  "head": "fd84beee7fd0d4f6a3455299ba527b66084ef23b",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 34,
+  "skipped_paths": [],
+  "summary": "requote passes a one-shot generator to shipping.choose, which hands it to every carrier in turn. Carriers after the first get no parcels, so the quote is wrong. There are also some smaller problems.",
+  "done_when": "no",
+  "done_when_reason": "The quote is not reliably computed for the remaining parcels, because the generator is exhausted after the first carrier. Hazmat is also computed from the whole order.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 105,
+      "severity": "must_fix",
+      "title": "Generator passed where a Sequence is required",
+      "body": "`remaining` is a generator, but `shipping.choose` and `quotes` take a Sequence and call `carrier.quote(parcels, ...)` for each carrier in CARRIERS. The first carrier consumes the generator and later carriers see zero parcels. They may return an empty or zero-price quote, which the cheapest-price choice then picks. The test only passes because it sees a lower price. Fix: build a list, `remaining = [p for i, p in enumerate(parcels) if i not in handed_over]`. Also handle the case where nothing remains.",
+      "rule": null
+    },
+    {
+      "path": "depot/api.py",
+      "line": 106,
+      "severity": "should_fix",
+      "title": "Hazmat is computed from all units, not the remaining parcels",
+      "body": "If the hazmat items were already handed over, the requote still applies hazmat restrictions and surcharges. The issue asks for a quote for the remaining parcels only. Compute hazmat from the units in the remaining parcels.",
+      "rule": null
+    },
+    {
+      "path": "depot/api.py",
+      "line": 102,
+      "severity": "should_fix",
+      "title": "Handed-over indices depend on re-running the packing",
+      "body": "The handed-over parcels are identified by their position in a fresh `packing.pack` of the whole order. If the packing is not stable, for example because of catalog changes, the indices may point at different parcels. The code also duplicates the body of `quote_order`, and the tests cover only one happy path. There is no test for the case where all parcels are handed over or for `within_days`.",
+      "rule": null
+    }
+  ],
+  "num_turns": 8,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 7
+    },
+    {
+      "tool": "Grep",
+      "target": "depot",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "Read",
+      "target": "depot/shipping.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 8,
+      "output": 2245,
+      "cache_write_5m": 6245,
+      "cache_write_1h": 0,
+      "cache_read": 27188
+    }
+  },
+  "cost_usd": 0.040797,
+  "cost_sdk_usd": 0.0407973,
+  "priced_at_list": true,
+  "cost_notes": []
+}

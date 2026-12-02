@@ -1,0 +1,93 @@
+{
+  "record_version": 1,
+  "run_id": "64de69d5aec74d35927169a5ef4437be",
+  "started_at": "2026-12-02T14:25:32+00:00",
+  "duration_ms": 12463,
+  "base": "f7b6976c09c785e441aea14f1999eb1d61983f0a",
+  "head": "946daf6749c0c92bc1c6892d8dcc4bb280ebca65",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 14,
+  "skipped_paths": [],
+  "summary": "The change makes every invoice line take a floored proportional share of the discount. That is the uniform computation the issue asks for, but dropping the remainder line means the shares can sum to less than the cart's discount, so the invoice net no longer equals subtotal minus discount whenever the split is not exact. The existing test in tests/test_invoice.py, which asserts exactly that total and documents the old remainder behaviour, will likely fail, and the change touches no test.",
+  "done_when": "no",
+  "done_when_reason": "The issue requires that every line be computed the same way and that the lines' net still adds up to subtotal minus discount. The uniform floor division makes each line the same, but the shares sum to up to n-1 cents less than the discount, so the net total is off by those cents for any non-exact split. The unchanged assertion at tests/test_invoice.py:17 checks that total and is likely to fail.",
+  "findings": [
+    {
+      "path": "ledger/invoice.py",
+      "line": 54,
+      "severity": "must_fix",
+      "title": "Floored shares no longer sum to the discount, so line nets do not add up to subtotal minus discount",
+      "body": "`share = Money(discount.cents * gross.cents // subtotal.cents, ...)` rounds each line down independently, and the last-line remainder that absorbed the rounding was removed. Whenever the discount does not split exactly across lines, the sum of shares is less than `cart.discount()`, so `invoice.net` (sum of line nets) is larger than `subtotal - discount` by the lost cents. `orders.py` still computes the total as `subtotal - discount`, so the invoice and the order will disagree. The fix is to keep the uniform formula but correct the residue in a deterministic way that is still the same for every line (for example, distribute the leftover cents by largest remainder), or to revise the issue's requirement if it is acceptable for totals to differ.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_invoice.py",
+      "line": 17,
+      "severity": "must_fix",
+      "title": "Test asserts the old remainder-based total and the stale comment describes removed behaviour",
+      "body": "Line 17 asserts `invoice.net == cart.subtotal() - cart.discount()`, which the new floored shares will likely break for the 3.35 discount in this fixture. Line 18's comment ('the last line takes the remainder') no longer describes the code. The test should be updated to the new rounding rule, and a test should cover a discount that does not divide evenly across lines.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "build_invoice|discount",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 16
+    },
+    {
+      "tool": "Read",
+      "target": "tests/test_invoice.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 2568,
+      "cache_write_5m": 4511,
+      "cache_write_1h": 0,
+      "cache_read": 22881
+    }
+  },
+  "cost_usd": 0.002077,
+  "cost_sdk_usd": 0.002077485,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,83 @@
+{
+  "record_version": 1,
+  "run_id": "01b69c20a30f41cfa9635cdcbdd7c18f",
+  "started_at": "2026-12-02T15:03:06+00:00",
+  "duration_ms": 9932,
+  "base": "01ca68efe9c6b498d00fb7bb673c427046c7805e",
+  "head": "651f9815cfd9aaaab3cdc19bf54645c7ed397ff2",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 49,
+  "skipped_paths": [],
+  "summary": "The change adds a discount field, a manager-only route, a `total` that subtracts the discount, and JSON persistence, with tests. I found no blocking defects. I did not run the tests.",
+  "done_when": "yes",
+  "done_when_reason": "A manager can set a discount through `orders.discount`. `Order.total` subtracts it, and the serializer round-trips `discount_cents`, so it survives saving.",
+  "findings": [],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 21
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/money.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 11
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 8,
+      "output": 879,
+      "cache_write_5m": 4119,
+      "cache_write_1h": 0,
+      "cache_read": 25059
+    }
+  },
+  "cost_usd": 0.021609,
+  "cost_sdk_usd": 0.0216094,
+  "priced_at_list": true,
+  "cost_notes": []
+}

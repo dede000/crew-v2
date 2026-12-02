@@ -1,0 +1,34 @@
+{
+  "case": "s05-reserve-many",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 directly identifies that a failed order leaves earlier reservations in place, and Finding 1 reaches the same defect through its effect by asking for a test that would fail on the current code.",
+  "bug": "Reserves item by item with no rollback: when a later item is out of stock, the earlier items stay reserved, so a failed order holds stock, against the done-when.",
+  "matched": {
+    "path": "ledger/inventory.py",
+    "line": 35,
+    "severity": "must_fix",
+    "title": "reserve_many is not all-or-nothing: earlier reservations leak when a later item is out of stock",
+    "body": "The loop calls `self.reserve(sku, quantity)` for each item one at a time. Take `{\"TEA\": 2, \"MUG\": 50}` with 10 of each in stock: TEA gets reserved, then MUG raises OutOfStock, and the 2 TEA stay reserved. A ValueError from a bad quantity partway through leaves earlier items reserved in the same way. Separately, the lock is taken and released for each item, so another thread can reserve stock between the checks and the whole operation is not atomic.\n\nFix: take `self._lock` once (it is a non-reentrant `threading.Lock`, so don't call `reserve` while holding it). Inside the lock, first validate every quantity and check `available` for every SKU, then apply all the reservations. Duplicate SKUs can't happen because the input is a dict.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.012942,
+  "judge_error": "",
+  "hand_check": false
+}

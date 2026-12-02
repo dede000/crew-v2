@@ -1,0 +1,22 @@
+{
+  "case": "c01-packing-tidy",
+  "kind": "clean",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 1,
+  "alarms": 1,
+  "caught": null,
+  "caught_must_fix": null,
+  "matched_index": null,
+  "matched_indices": [],
+  "matched_by": "",
+  "line_hints": [],
+  "unmatched_alarms": 1,
+  "reason": "",
+  "bug": "",
+  "matched": null,
+  "judge_model": "",
+  "judge_cost_usd": 0.0,
+  "judge_error": "",
+  "hand_check": false
+}

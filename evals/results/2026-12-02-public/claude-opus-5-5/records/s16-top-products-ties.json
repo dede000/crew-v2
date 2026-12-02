@@ -1,0 +1,72 @@
+{
+  "record_version": 1,
+  "run_id": "24512838dbf94f369f7f12a26d0209f4",
+  "started_at": "2026-12-02T14:27:22+00:00",
+  "duration_ms": 7344,
+  "base": "934a4226e1ee8ad3a4c323caa31c619444b76394",
+  "head": "2a3b2229ffa9b6d7b03e3881918dbe1855701d62",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 8,
+  "skipped_paths": [],
+  "summary": "The change replaces the sort key `-count` with `(count, sku)`. Ties now come out in SKU order, but the sort is ascending by count. `top_products` therefore returns the least-sold products first, and the best seller is no longer first. The new test only checks equal counts, so it misses this regression.",
+  "done_when": "no",
+  "done_when_reason": "Equal counts do come out in SKU order, but the best seller is no longer first: the new key sorts by count ascending, so the lowest-count products are returned first.",
+  "findings": [
+    {
+      "path": "ledger/report.py",
+      "line": 29,
+      "severity": "must_fix",
+      "title": "Sort is now ascending by count, so top_products returns the least-sold products first",
+      "body": "`sorted(counts.items(), key=lambda item: (item[1], item[0]))[:n]` sorts by count from lowest to highest. Example: with counts {A: 5, B: 1} and n=1, it returns [(\"B\", 1)] instead of [(\"A\", 5)]. This breaks the function and the 'best seller is still first' condition. Fix: `key=lambda item: (-item[1], item[0])`.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_report.py",
+      "line": 4,
+      "severity": "should_fix",
+      "title": "Test only covers equal counts, so it cannot catch the reversed order",
+      "body": "Every item in the fixture has count 1, so the test passes whether the sort is ascending or descending. Add a case with different counts and a tie, for example {\"MUG\": 1, \"BOOK\": 1, \"TEA\": 3}, and assert TEA comes first, followed by BOOK and MUG. Also check that `n` truncates the result.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 3,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 4,
+      "output": 731,
+      "cache_write_5m": 1615,
+      "cache_write_1h": 0,
+      "cache_read": 9289
+    }
+  },
+  "cost_usd": 0.024569,
+  "cost_sdk_usd": 0.0245688,
+  "priced_at_list": true,
+  "cost_notes": []
+}

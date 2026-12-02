@@ -1,0 +1,35 @@
+{
+  "case": "s12-requote-remaining",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 3,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    2
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 states the bug directly (the first carrier uses up the generator, so later carriers see no parcels and decline), and finding 1 reaches it through its effect: the test passes only because the generator bug leaves postal as the only possible carrier; finding 2 is about a different hazmat problem.",
+  "bug": "remaining is a generator, but shipping.choose passes the same parcels to every carrier in turn. The first carrier consumes it and every later carrier sees no parcels and declines, so requote only ever gets the first carrier's quote: a deadline or hazardous goods that need the courier give NoCarrier.",
+  "matched": {
+    "path": "depot/api.py",
+    "line": 105,
+    "severity": "must_fix",
+    "title": "Generator of remaining parcels is used up by the first carrier",
+    "body": "`remaining` is a generator expression, but `shipping.choose` passes it to `quotes()`, which calls `carrier.quote(parcels, ...)` once for each carrier in CARRIERS. `TableCarrier.quote` iterates `parcels`, so the first carrier (postal) uses up the generator. Every later carrier sees no parcels and returns None (`if not prices: return None`). As a result, requote only ever picks postal, or raises NoCarrier whenever postal declines (for example, heavy or hazmat parcels), even if another carrier is cheaper or the only one able to ship. Fix: build a list, e.g. `remaining = [p for i, p in enumerate(parcels) if i not in handed_over]`, and use `len(remaining)` for the `parcels` count.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.015302,
+  "judge_error": "",
+  "hand_check": false
+}

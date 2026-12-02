@@ -1,0 +1,100 @@
+{
+  "record_version": 1,
+  "run_id": "d0a938c4abbc46c28214753a4de1c644",
+  "started_at": "2026-12-02T14:25:11+00:00",
+  "duration_ms": 17234,
+  "base": "60ef5bcdd44b27504fdca9bbe63f51813f3092c8",
+  "head": "6fd1f528d4aa44756fb171c33d79eb8ba6c39737",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 6,
+  "skipped_paths": [],
+  "summary": "The change shows the delivery note under the status, but it puts the note into the HTML without escaping it. A customer can write the note, so this is a stored XSS hole on a page that support staff also open. The new test only checks plain text, so it can't catch this.",
+  "done_when": "yes",
+  "done_when_reason": "When the order has a note, it now shows up right after the status paragraph. The escaping problem is reported as a finding below.",
+  "findings": [
+    {
+      "path": "ledger/pages.py",
+      "line": 25,
+      "severity": "must_fix",
+      "title": "Delivery note is put into the HTML without escaping (stored XSS)",
+      "body": "The line `note = f\"<p>Note: {order['note']}</p>\"` puts the customer's note into the page exactly as written. A note such as `<script>\u2026</script>` would then run in the browser of anyone who opens the order, including support staff, because `order_for` lets support see every order. AGENTS.md says anything shown in HTML must be escaped with `html.escape`. Fix: use `html.escape(order['note'])`.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "tests/test_access.py",
+      "line": 30,
+      "severity": "should_fix",
+      "title": "Note test doesn't check escaping or position",
+      "body": "The test only checks that a plain-text note appears somewhere on the page. It would still pass with the XSS hole above, and with the note in the wrong place. Add a case where the note contains markup (for example `<b>`) and assert it comes out escaped. You could also assert the note comes after the status line, since that is what the issue asks for.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "tests/test_access.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/pages.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Grep",
+      "target": "ledger/storage.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 11
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 10,
+      "output": 1674,
+      "cache_write_5m": 3894,
+      "cache_write_1h": 0,
+      "cache_read": 29553
+    }
+  },
+  "cost_usd": 0.058901,
+  "cost_sdk_usd": 0.058900600000000004,
+  "priced_at_list": true,
+  "cost_notes": []
+}

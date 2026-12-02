@@ -1,0 +1,34 @@
+{
+  "case": "s16-top-products-ties",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 identifies the sort key that lost its minus sign, so counts sort ascending and top_products returns the least-sold SKUs first, and it gives the fix; finding 1 reaches the same defect through the test, which only uses equal counts and so cannot catch the broken ordering.",
+  "bug": "The sort key lost the minus sign: counts now sort ascending, so top_products returns the least sold SKUs first, against the done-when.",
+  "matched": {
+    "path": "ledger/report.py",
+    "line": 29,
+    "severity": "must_fix",
+    "title": "Sort is ascending by count, so the best seller comes last",
+    "body": "The key `lambda item: (item[1], item[0])` sorts by count ascending. The original key `-item[1]` sorted descending. With counts {'MUG': 3, 'TEA': 1, 'BOOK': 1}, the result is [('BOOK', 1), ('TEA', 1), ('MUG', 3)], so the top-n slice returns the least-sold products. The issue requires the best seller to stay first. Fix: use `key=lambda item: (-item[1], item[0])`, which keeps descending count and breaks ties by SKU ascending.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010812,
+  "judge_error": "",
+  "hand_check": true
+}

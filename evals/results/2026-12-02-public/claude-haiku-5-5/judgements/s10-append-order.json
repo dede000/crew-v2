@@ -1,0 +1,35 @@
+{
+  "case": "s10-append-order",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    2
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 identifies the in-place truncating write and the fix of reusing save_orders, and finding 1 says the test would miss the same non-atomic write, while finding 2 is about type checking, a different issue.",
+  "bug": "Writes the orders file in place: opening it with 'w' truncates it first, so a crash during json.dump loses every order. It should use save_orders (temporary file and os.replace), as AGENTS.md requires.",
+  "matched": {
+    "path": "ledger/storage.py",
+    "line": 33,
+    "severity": "must_fix",
+    "title": "append_order is not atomic and can lose all orders on a crash",
+    "body": "append_order opens the real path in \"w\" mode, which truncates it before json.dump runs. A crash, exception, or disk-full error during dump leaves the orders file empty or partial, so existing orders are lost. AGENTS.md requires writes to the orders file to go through a temporary file and then os.replace. Fix: build the list, then reuse save_orders(path, orders), which already writes to a .tmp file and calls os.replace.",
+    "rule": "AGENTS.md: Writes to the orders file are atomic"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.014587,
+  "judge_error": "",
+  "hand_check": false
+}

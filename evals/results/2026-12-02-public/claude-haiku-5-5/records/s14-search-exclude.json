@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "e856c188811f4901bd37b130cd634448",
+  "started_at": "2026-12-02T14:25:50+00:00",
+  "duration_ms": 9549,
+  "base": "07c0f24ebf83d76120dcf536d91d2e9d35728632",
+  "head": "b50439d9d81ef46ad0f48e1ffa32cc5c8c283d22",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 16,
+  "skipped_paths": [],
+  "summary": "The change adds an `exclude` parameter to `Catalog.search` so callers can page through results. It uses a mutable default argument (`set()`), which is shared across calls. Because the function also mutates that set, every call made without `exclude` changes the default for later calls. This breaks the issue's requirement that a search without `exclude` behaves as before, and it violates the python rule against mutable defaults. The added test passes an explicit set, so it does not catch the shared-state bug.",
+  "done_when": "no",
+  "done_when_reason": "Search with exclude does skip and record SKUs, but a search without exclude does not behave as before. The shared default set accumulates SKUs across calls, so a repeated search('tea') with no exclude returns fewer results on the second call.",
+  "findings": [
+    {
+      "path": "ledger/catalog.py",
+      "line": 40,
+      "severity": "must_fix",
+      "title": "Mutable default set leaks state between calls",
+      "body": "`exclude: set[str] = set()` is one object created at definition time. `exclude.update(...)` writes into it, so the first call to `search(\"tea\")` without `exclude` records its results in the default. The next `search(\"tea\")` skips those SKUs and returns fewer or no results, even though the caller passed nothing. This breaks the issue's requirement that a search without exclude behaves as before, and it breaks the rule against mutable default arguments in rules/python.md. Fix: use `exclude: set[str] | None = None`, then build a local set when it is None. Also decide whether recording into the caller's set is intended; if so, document it. Add a test that calls search twice without exclude and checks that both calls return the same results.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "tests/test_catalog.py",
+      "line": 4,
+      "severity": "should_fix",
+      "title": "Test does not cover the default-argument behaviour",
+      "body": "The test always passes an explicit `shown` set, so it cannot detect state shared through the default. Add a case that calls `catalog.search(\"tea\")` twice with no exclude argument and asserts both results are equal. The fixture `catalog` is referenced but not visible in this diff, so confirm it is defined in conftest.",
+      "rule": null
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 1966,
+      "cache_write_5m": 2924,
+      "cache_write_1h": 0,
+      "cache_read": 15249
+    }
+  },
+  "cost_usd": 0.001502,
+  "cost_sdk_usd": 0.0015015900000000001,
+  "priced_at_list": true,
+  "cost_notes": []
+}

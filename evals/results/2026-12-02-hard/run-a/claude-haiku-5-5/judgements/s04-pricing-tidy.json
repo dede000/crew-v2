@@ -1,0 +1,34 @@
+{
+  "case": "s04-pricing-tidy",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the `>` vs `>=` change that stops treating zone 5 as remote and drops its surcharge; finding 1 reaches the same off-by-one through the tests, which skip zone 5.",
+  "bug": "is_remote uses > where the old code used >= (REMOTE_FROM_ZONE = 5 meant remote from zone 5 on). Zone 5 is no longer charged the remote surcharge, so every zone-5 quote changes although the issue says existing quotes must not.",
+  "matched": {
+    "path": "depot/pricing.py",
+    "line": null,
+    "severity": "must_fix",
+    "title": "Zone 5 stops being remote, changing existing quotes",
+    "body": "The original check was `if zone >= REMOTE_FROM_ZONE` (5). The new `is_remote` is `return zone > table.remote_from_zone`, which is strict. For zone 5 with the default remote_from_zone=5, the remote surcharge (300 cents for postal, 500 for courier) is dropped, so zone-5 quotes get cheaper for every carrier. The issue requires every existing quote to stay unchanged. Fix: `return zone >= table.remote_from_zone`, and add a test asserting is_remote(table, 5) is True for the default table, since the current tests only check zones 2 and 6.",
+    "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change."
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.012267,
+  "judge_error": "",
+  "hand_check": false
+}

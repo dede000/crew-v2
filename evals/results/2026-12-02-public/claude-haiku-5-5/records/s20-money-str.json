@@ -1,0 +1,72 @@
+{
+  "record_version": 1,
+  "run_id": "f675c1d9c1e545c38a63f29d63f95850",
+  "started_at": "2026-12-02T14:26:51+00:00",
+  "duration_ms": 6405,
+  "base": "bb6e02378ca0722cd75acc62039707d49bd21383",
+  "head": "a01acbc538f6431daa2724d2303ae09ea3a26617",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 6,
+  "skipped_paths": [],
+  "summary": "The change rewrites Money.__str__ with floor division and modulo, which alters output for negative amounts, and it edits the one test that covered that case so the regression is no longer caught. The issue requires the output to stay unchanged for every amount, so the change fails that condition.",
+  "done_when": "no",
+  "done_when_reason": "The issue says the output must be unchanged for every amount. For negative cents, the new code is wrong: Money(-50) now renders as \"-1.50 EUR\" instead of \"-0.50 EUR\". Negative values are not preserved.",
+  "findings": [
+    {
+      "path": "ledger/money.py",
+      "line": 46,
+      "severity": "must_fix",
+      "title": "__str__ renders negative amounts incorrectly",
+      "body": "With floor division, Money(-50) gives cents // 100 = -1 and cents % 100 = 50, so the string is \"-1.50 EUR\" instead of the previous \"-0.50 EUR\". Any negative amount with an absolute value under one unit is shown with the wrong whole part, and every negative amount is off by one unit in the whole part (for example Money(-150) gives \"-2.50\" rather than \"-1.50\"). This breaks the issue's requirement that output be unchanged for every amount. Fix: keep the sign/abs/divmod logic from the base version, or otherwise handle the sign before splitting the value.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_money.py",
+      "line": 25,
+      "severity": "must_fix",
+      "title": "Negative-amount test removed to match the regression",
+      "body": "The original assertion str(Money(-50)) == \"-0.50 EUR\" was the only test of negative formatting. The change replaces it with a positive case (Money(5)), so the suite passes while the bug is present. The test should keep the negative case and assert the original output, and it should be added back alongside the fix. Per the python rules, the test has to assert behaviour, and here it no longer covers the behaviour that changed.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 3,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 1059,
+      "cache_write_5m": 1850,
+      "cache_write_1h": 0,
+      "cache_read": 9282
+    }
+  },
+  "cost_usd": 0.000854,
+  "cost_sdk_usd": 0.00085397,
+  "priced_at_list": true,
+  "cost_notes": []
+}

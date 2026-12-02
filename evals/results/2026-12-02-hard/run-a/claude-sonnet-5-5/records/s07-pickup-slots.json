@@ -1,0 +1,107 @@
+{
+  "record_version": 1,
+  "run_id": "40b29d3210e940f58fcb4d7cfe090d6f",
+  "started_at": "2026-12-02T15:02:17+00:00",
+  "duration_ms": 16483,
+  "base": "e6f813d3ae5c0a409c0607d21e564760731603f7",
+  "head": "4dcfe364d4a1d1b8aca3f3b030c2e215863a2780",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 42,
+  "skipped_paths": [],
+  "summary": "next_pickup compares the UTC date and time of `now` against warehouse-local slots, so it returns wrong results for part of each day. The config changes look fine.",
+  "done_when": "no",
+  "done_when_reason": "Pickup times are configurable, but next_pickup does not reliably return the next collection because it ignores the warehouse timezone when reading `now`.",
+  "findings": [
+    {
+      "path": "depot/scheduling.py",
+      "line": 44,
+      "severity": "must_fix",
+      "title": "next_pickup uses UTC date/time instead of warehouse local time",
+      "body": "`now.date()` and `now.time()` are read from the UTC datetime and compared with slots that are in warehouse time (Europe/Vilnius, UTC+2/+3). At 08:30 UTC (10:30 local) it still returns today's 10:00 slot, which is already in the past. At 22:30 UTC on a Thursday (00:30 Friday local) it uses Thursday's date, so the day is wrong. Weekends and holidays are also checked against the wrong date near midnight. Fix: `here = local(now, settings.warehouse_tz)`, then use `here.date()` and `here.time()`. Add tests for a moment where the UTC and local dates differ, and for one just after a slot in local time.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "tests/test_pickup.py",
+      "line": 10,
+      "severity": "should_fix",
+      "title": "Tests miss the main path",
+      "body": "Only the after-last-slot case is tested. There is no test for a time before the first slot, a time between slots, a holiday or weekend, or a UTC/local date mismatch. These gaps hid the timezone bug.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 8,
+  "tool_calls": [
+    {
+      "tool": "Grep",
+      "target": "warehouse_tz",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 25
+    },
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 8,
+      "output": 1873,
+      "cache_write_5m": 4364,
+      "cache_write_1h": 0,
+      "cache_read": 24895
+    }
+  },
+  "cost_usd": 0.032146,
+  "cost_sdk_usd": 0.0321455,
+  "priced_at_list": true,
+  "cost_notes": []
+}

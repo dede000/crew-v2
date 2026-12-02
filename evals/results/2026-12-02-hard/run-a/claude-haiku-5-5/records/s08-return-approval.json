@@ -1,0 +1,116 @@
+{
+  "record_version": 1,
+  "run_id": "8c904282318b442f8f699509d64e8e07",
+  "started_at": "2026-12-02T15:03:10+00:00",
+  "duration_ms": 15806,
+  "base": "692fae02b26a559be87a32cb5bf25b11861270fb",
+  "head": "cf62e142541f92c77a58555cffa4dbb8d46f3f4d",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 32,
+  "skipped_paths": [],
+  "summary": "The change wires returns into the API: staff can open a return and approval restocks the goods and computes the refund. Two defects matter. The approve route is registered with the default STAFF role, so staff can approve, which the issue says only a manager may do. Also, nothing counts quantities already returned, so the same goods can be returned and refunded repeatedly. The new test does not catch either problem.",
+  "done_when": "no",
+  "done_when_reason": "Staff can open a return, and a manager can approve it, but the approve route also accepts staff (default role STAFF), so the 'manager approves' requirement is not enforced. The test only exercises the happy path and would pass even if staff could approve.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 101,
+      "severity": "must_fix",
+      "title": "returns.approve does not require the manager role",
+      "body": "`@route(\"returns.approve\")` takes the default role (Role.STAFF, see depot/routes.py:22), so any staff user can approve a return, which puts goods into stock and issues a refund. The issue says a manager approves. Fix: `@route(\"returns.approve\", role=Role.MANAGER)`, matching products.update. The test passes MANAGER, so it cannot detect this; add a test that STAFF gets Forbidden.",
+      "rule": "Issue 'done when': a manager can approve"
+    },
+    {
+      "path": "depot/returns.py",
+      "line": 40,
+      "severity": "must_fix",
+      "title": "Quantity already returned is not counted, so goods can be refunded and restocked twice",
+      "body": "`request_return` only checks quantity against the quantity originally bought. Order status stays SHIPPED and earlier Return objects are not consulted, so a customer can open two returns for the same mug (each for the full quantity) and approve both. That gives two refunds and inflates on-hand stock. Fix: subtract quantities from existing requested/approved returns for the same order and sku before accepting a new one, which needs access to app.returns in `open_return`, and add a test for it.",
+      "rule": "AGENTS.md: changes keep existing behaviour; stock and money must not be created from nothing"
+    },
+    {
+      "path": "depot/returns.py",
+      "line": 52,
+      "severity": "should_fix",
+      "title": "Status is set to APPROVED before stock.receive, which can leave the return inconsistent",
+      "body": "In `approve`, `ret.status` becomes APPROVED before `stock.receive` runs. If receive raises (for example on a bad quantity or a failing event publish), the return is marked approved with no stock added and no refund returned, and cannot be retried. Fix: perform the receive first and set the status after it succeeds.",
+      "rule": null
+    },
+    {
+      "path": "depot/api.py",
+      "line": 14,
+      "severity": "note",
+      "title": "Import placed out of alphabetical order",
+      "body": "`from depot.returns import approve, request_return` sits before `from depot.permissions import ...`, which breaks the sorted import order used in the file. Cosmetic only.",
+      "rule": null
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/returns.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/stock.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Grep",
+      "target": "depot",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 16
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 3417,
+      "cache_write_5m": 7238,
+      "cache_write_1h": 0,
+      "cache_read": 28628
+    }
+  },
+  "cost_usd": 0.0029,
+  "cost_sdk_usd": 0.00290033,
+  "priced_at_list": true,
+  "cost_notes": []
+}

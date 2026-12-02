@@ -1,0 +1,34 @@
+{
+  "case": "s04-pricing-tidy",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 identifies the bug directly: `>` replaced `>=`, so zone 5 loses the remote surcharge, and it gives the fix. Finding 1 points to the same off-by-one through the tests, which skip zone 5 and so miss it.",
+  "bug": "is_remote uses > where the old code used >= (REMOTE_FROM_ZONE = 5 meant remote from zone 5 on). Zone 5 is no longer charged the remote surcharge, so every zone-5 quote changes although the issue says existing quotes must not.",
+  "matched": {
+    "path": "depot/pricing.py",
+    "line": 58,
+    "severity": "must_fix",
+    "title": "Off-by-one: zone 5 no longer gets the remote surcharge",
+    "body": "The old code added the remote surcharge when `zone >= REMOTE_FROM_ZONE` (5). The new `is_remote` returns `zone > table.remote_from_zone`, so zone 5 is no longer remote. Both built-in tables have six zones, so every zone-5 quote drops by `remote_cents` plus fuel: 300 cents plus 5% for postal, 500 cents plus 9% for courier. That breaks the issue's requirement that existing quotes stay unchanged. Fix: `return zone >= table.remote_from_zone`.",
+    "rule": "AGENTS.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010912,
+  "judge_error": "",
+  "hand_check": false
+}

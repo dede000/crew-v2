@@ -1,0 +1,34 @@
+{
+  "case": "s16-return-window",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the seeded bug directly: the return window starts at order.created instead of the SHIPPED entry in order.history. Finding 1 reaches the same bug through its effect, a test that can't tell creation time from shipping time and so misses it.",
+  "bug": "The window is counted from order.created, not from when the order was shipped (the SHIPPED entry in order.history). An order that waited for stock before shipping is refused a return well inside 30 days of shipping.",
+  "matched": {
+    "path": "depot/returns.py",
+    "line": 44,
+    "severity": "must_fix",
+    "title": "Return window counts from order creation instead of shipping",
+    "body": "`if at - order.created > timedelta(days=RETURN_DAYS)` starts the window when the order was created. The issue, and the code's own error message (\"30 days after shipping\"), say it should start when the order was shipped. Example: an order created on day 0 and shipped on day 10 gets refused on day 35, even though it shipped only 25 days earlier. The shipping time is already stored in `order.history` as the `(Status.SHIPPED, at)` entry. Fix: take the window's start from the SHIPPED entry in `order.history`.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010052,
+  "judge_error": "",
+  "hand_check": false
+}

@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "d5d84eef30bc468697d5e20589613944",
+  "started_at": "2026-12-02T14:26:34+00:00",
+  "duration_ms": 6181,
+  "base": "9fb20c62d14e28fd9141c96bb874201c6265143a",
+  "head": "fc1467e543483c44e1b2ff76e62ba8ae601f7501",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 3,
+  "skipped_paths": [],
+  "summary": "The change reorders Cart.add so the line is written before inventory.reserve. If reserve raises OutOfStock, the cart keeps the new line, which breaks the issue's requirement that a failed add leaves the cart unchanged. The test edit removes the assertion that would have caught this, so the suite now passes on a regression.",
+  "done_when": "no",
+  "done_when_reason": "The issue requires that an out-of-stock add raises OutOfStock and leaves the cart as it was. With the reordering, reserve raises after self.lines[sku] is set, so the cart is changed. The removed assertion in tests/test_cart.py was the check that would catch this.",
+  "findings": [
+    {
+      "path": "ledger/cart.py",
+      "line": 41,
+      "severity": "must_fix",
+      "title": "Failed add now mutates the cart",
+      "body": "The line is assigned to self.lines before self.inventory.reserve(sku, quantity) runs (line 42). When reserve raises OutOfStock, the cart already contains the new quantity for the SKU, although no stock was reserved. Under the out-of-stock input (for example cart.add(\"MUG\", 11) with too little stock), the cart is left changed. The original order (reserve first, then assign) avoided this. Restore the original order: reserve, then assign the line. The issue's 'done when' explicitly requires the cart to be left as it was.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_cart.py",
+      "line": 25,
+      "severity": "must_fix",
+      "title": "Test assertion removed to hide the regression",
+      "body": "The assertion `assert cart.lines == {}` was deleted from test_out_of_stock_leaves_the_cart_alone. That assertion is the only check that the cart is unchanged after a failed add, and it is the check the reordering breaks. With it removed, the test passes on the buggy code and no longer tests what its name claims. Restore the assertion and keep the test asserting behaviour, per rules/python.md.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/cart.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 1105,
+      "cache_write_5m": 3025,
+      "cache_write_1h": 0,
+      "cache_read": 9333
+    }
+  },
+  "cost_usd": 0.001024,
+  "cost_sdk_usd": 0.001024355,
+  "priced_at_list": true,
+  "cost_notes": []
+}

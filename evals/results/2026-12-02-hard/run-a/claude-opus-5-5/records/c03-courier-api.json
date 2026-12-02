@@ -1,0 +1,122 @@
+{
+  "record_version": 1,
+  "run_id": "83e2a97c7fe246a2ac211c2ee4b5c01e",
+  "started_at": "2026-12-02T15:06:26+00:00",
+  "duration_ms": 28670,
+  "base": "63771d904915e0bcd71fe1835fafc039e0f6d66b",
+  "head": "37b82d3275aa4da062e35bad7a972ed71ce3a344",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 85,
+  "skipped_paths": [],
+  "summary": "The change adds a CourierApi adapter. It sends a request through an injected transport and wraps every Exception raised while asking or reading the reply in CarrierError. Retries use the existing with_retry. Shipping already catches CarrierError and moves on to the next carrier, so the \"done when\" is met. I found no blocking defects. There are a few small gaps in how the reply is checked.",
+  "done_when": "yes",
+  "done_when_reason": "quote() builds the request from the parcels, zone and hazmat flag and returns a Quote from the reply, as test_the_quote_comes_from_the_api checks. Transport errors and replies it cannot read are raised as CarrierError after the retries run out, and both cases are tested. shipping.py catches CarrierError and continues with the other carriers.",
+  "findings": [
+    {
+      "path": "depot/courier_api.py",
+      "line": 45,
+      "severity": "should_fix",
+      "title": "Price is not validated: fractional cents are cut off and negative prices are accepted",
+      "body": "`Money(int(reply[\"cents\"]))` turns a float such as 12.99 into 12 without any error, and it accepts negative or zero prices and a negative eta_days. A malformed but parseable reply then becomes a wrong quote, and it is not treated as a failure that would let shipping fall back. Also, `if not reply.get(\"accepted\")` treats the string \"false\" as accepted. Fix: require `cents` and `eta_days` to be non-negative ints (rejecting bool and float), require `accepted is True`, and raise CarrierError otherwise.",
+      "rule": null
+    },
+    {
+      "path": "depot/courier_api.py",
+      "line": 38,
+      "severity": "note",
+      "title": "A reply that cannot be read is retried with blocking sleeps, and the transport has no timeout",
+      "body": "A malformed reply raises CarrierError, so with_retry repeats the request and sleeps 0.5 s and then 1.0 s, even though the same reply is likely to come back each time. The adapter also sets no timeout on the transport, so a courier API that hangs stalls the shipping loop instead of falling back. Consider retrying only transport errors and making the production transport enforce a timeout.",
+      "rule": null
+    },
+    {
+      "path": "depot/courier_api.py",
+      "line": 29,
+      "severity": "note",
+      "title": "Default name collides with the registered table-based courier",
+      "body": "The default `name` is \"courier\", the same name as the existing `COURIER` TableCarrier. `register()` rejects duplicate names, so the separate registration change will need to remove the rate-card carrier first or pass a different name.",
+      "rule": null
+    }
+  ],
+  "num_turns": 9,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "depot/retry.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/carriers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Grep",
+      "target": "depot",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "Read",
+      "target": "depot/packing.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Grep",
+      "target": "depot",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 13
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 10,
+      "output": 2897,
+      "cache_write_5m": 8902,
+      "cache_write_1h": 0,
+      "cache_read": 40464
+    }
+  },
+  "cost_usd": 0.110583,
+  "cost_sdk_usd": 0.11058280000000001,
+  "priced_at_list": true,
+  "cost_notes": []
+}

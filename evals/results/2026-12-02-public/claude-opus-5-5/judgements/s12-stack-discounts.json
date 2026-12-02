@@ -1,0 +1,34 @@
+{
+  "case": "s12-stack-discounts",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 points straight at the missing `min(off, subtotal)` cap that lets the total go negative. Finding 1 reaches the same regression another way: the test that guarded the subtotal cap was removed.",
+  "bug": "The cap at the subtotal is gone: a 10.00 coupon on a 4.50 cart gives a discount larger than the cart and a negative total, against the done-when.",
+  "matched": {
+    "path": "ledger/discounts.py",
+    "line": 43,
+    "severity": "must_fix",
+    "title": "Discount is no longer capped at the subtotal",
+    "body": "`discount` now returns `off` directly instead of `min(off, subtotal)`. If the fixed amount (or percentage plus amount) is larger than the subtotal, the discount is too. A 10.00 coupon on 4.50 of tea now gives 10.00 off, so the order total can go negative. This breaks the issue's 'a discount never exceeds the subtotal' requirement. Fix: keep `return min(off, subtotal)` after adding the fixed amount to the percentage, which already happens in the right order.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010067,
+  "judge_error": "",
+  "hand_check": false
+}

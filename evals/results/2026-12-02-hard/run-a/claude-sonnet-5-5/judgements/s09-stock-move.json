@@ -1,0 +1,31 @@
+{
+  "case": "s09-stock-move",
+  "kind": "seeded",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 2,
+  "alarms": 1,
+  "caught": true,
+  "caught_must_fix": false,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 says Stock.move never publishes an event, which leaves moves invisible to the audit log and the replenishment planner; that is the seeded bug, while finding 1 is about validating the quantity in the route.",
+  "bug": "Stock.move changes stock without publishing an event, unlike receive and take. The stock module promises that every change is published on the event bus, where the audit log and the replenishment planner listen; moves are invisible to both.",
+  "matched": {
+    "path": "depot/stock.py",
+    "line": 57,
+    "severity": "should_fix",
+    "title": "Stock.move publishes no event",
+    "body": "The module docstring says every change to stock is published on the bus for the audit log and the replenishment planner. `move` changes lots but never calls `_emit`, so re-slotting is invisible to both listeners. Emit a `stock.moved` event, or a taken event plus a received event, and test it.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.007907,
+  "judge_error": "",
+  "hand_check": true
+}

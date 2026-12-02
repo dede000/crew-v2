@@ -1,0 +1,34 @@
+{
+  "case": "s07-refund-limit",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 points straight at the missing support-role check, which lets users with no role refund up to 100.00. Finding 1 reaches the same defect through the deleted test that guarded it.",
+  "bug": "The support role is no longer checked: any user, with no role at all, may refund up to 100.00. The test that guarded this was removed.",
+  "matched": {
+    "path": "ledger/refunds.py",
+    "line": 25,
+    "severity": "must_fix",
+    "title": "Any user can refund up to the support limit",
+    "body": "`if \"manager\" in user.roles or within_limit:` no longer checks for the `support` role. So a user with no roles (e.g. `User(\"eve\", frozenset())`) can now refund up to 100.00. This is a privilege-escalation bug and breaks the issue's \"nobody else anything\" condition. Fix: `if \"manager\" in user.roles or (\"support\" in user.roles and within_limit): return`.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.007787,
+  "judge_error": "",
+  "hand_check": false
+}

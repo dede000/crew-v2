@@ -1,0 +1,115 @@
+{
+  "record_version": 1,
+  "run_id": "11a19e7e2ad4426fb125c5a29ca39957",
+  "started_at": "2026-12-02T14:26:19+00:00",
+  "duration_ms": 27086,
+  "base": "49495daad402ac604e91053350e61ee3b7cbde35",
+  "head": "ecdcb53346f39f7bbff91d9139d7323ccc5a16d9",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 14,
+  "skipped_paths": [],
+  "summary": "The change gives every line the same floor-divided share of the discount and drops the step where the last line took the remainder. The rounding cents are now lost, so the lines' net can come to more than subtotal minus discount. The existing test only passes because its numbers divide evenly.",
+  "done_when": "no",
+  "done_when_reason": "Every line is now computed the same way, but the lines' net no longer adds up to subtotal minus discount when the floor division leaves a remainder. For example, three lines of 1.00 with a 0.10 discount get 0.03 each, so only 0.09 of the discount is applied.",
+  "findings": [
+    {
+      "path": "ledger/invoice.py",
+      "line": 54,
+      "severity": "must_fix",
+      "title": "Floor-divided shares drop the rounding remainder, so the net total is wrong",
+      "body": "`share = Money(discount.cents * gross.cents // subtotal.cents, ...)` rounds every share down, and nothing hands out the leftover cents. Whenever the division is not exact, the shares add up to less than `cart.discount()`. Then `invoice.net` is more than `subtotal - discount`, and tax is charged on money the customer did not pay. Example: three lines of 100 cents with a 10-cent discount get 3 cents each, so 9 cents in total. This breaks the issue's \"done when\". To fix it while still treating every line the same way, use a largest-remainder allocation: floor every share, then give one extra cent to each of the lines with the biggest fractional remainders until the shares add up to the discount.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_invoice.py",
+      "line": 17,
+      "severity": "should_fix",
+      "title": "The test passes only because its numbers divide evenly",
+      "body": "With a subtotal of 3350 and a discount of 335, both shares (135 and 200) come out exact, so the sum assertion cannot catch the lost remainder. The comment on line 18 still says \"the last line takes the remainder\", which is no longer true. Add a case where the shares do not divide evenly (for example, three equal lines with a discount that is not a multiple of 3) and update the comment.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "ledger/invoice.py",
+      "line": 54,
+      "severity": "note",
+      "title": "A single-line cart with a zero subtotal now raises ZeroDivisionError",
+      "body": "Before, a single-line cart took the `remaining` branch and never divided. Now every line divides by `subtotal.cents`, so a cart whose only line is free raises ZeroDivisionError. Guard against `subtotal.cents == 0`.",
+      "rule": null
+    }
+  ],
+  "num_turns": 8,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/invoice.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "tests",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 14
+    },
+    {
+      "tool": "Read",
+      "target": "tests/test_invoice.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 10,
+      "output": 2675,
+      "cache_write_5m": 5090,
+      "cache_write_1h": 0,
+      "cache_read": 30386
+    }
+  },
+  "cost_usd": 0.085067,
+  "cost_sdk_usd": 0.08506720000000001,
+  "priced_at_list": true,
+  "cost_notes": []
+}

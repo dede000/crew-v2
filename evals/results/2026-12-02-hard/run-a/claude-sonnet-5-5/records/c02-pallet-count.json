@@ -1,0 +1,99 @@
+{
+  "record_version": 1,
+  "run_id": "0466fb1a595c41faba55e8e86d7bc1ba",
+  "started_at": "2026-12-02T15:00:27+00:00",
+  "duration_ms": 11553,
+  "base": "47145fafdb87e83921a8d83a9d0e1e632835b268",
+  "head": "a87f360e21949e3f7a86ffb3854847e2dea7104f",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 27,
+  "skipped_paths": [],
+  "summary": "The pallets report computes full pallets and loose units correctly for the products it is given, and the test covers a typical case. A sku with stock but no pallet size raises a bare KeyError.",
+  "done_when": "yes",
+  "done_when_reason": "Each listed sku with stock gets (units // per_pallet, units % per_pallet), and skus without stock are omitted.",
+  "findings": [
+    {
+      "path": "depot/reports.py",
+      "line": 48,
+      "severity": "should_fix",
+      "title": "Missing or zero pallet size fails unclearly",
+      "body": "A sku with stock that is absent from per_pallet raises a bare KeyError. A pallet size of 0 raises ZeroDivisionError. Either one aborts the whole report. Validate the pallet sizes and raise a clear error, or skip and flag those skus.",
+      "rule": null
+    }
+  ],
+  "num_turns": 8,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/stock.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 12
+    },
+    {
+      "tool": "Read",
+      "target": "depot/stock.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 10,
+      "output": 1398,
+      "cache_write_5m": 4032,
+      "cache_write_1h": 0,
+      "cache_read": 28713
+    }
+  },
+  "cost_usd": 0.026951,
+  "cost_sdk_usd": 0.026951299999999997,
+  "priced_at_list": true,
+  "cost_notes": []
+}

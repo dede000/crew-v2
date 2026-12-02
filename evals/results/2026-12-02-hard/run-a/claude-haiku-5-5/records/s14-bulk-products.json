@@ -1,0 +1,100 @@
+{
+  "record_version": 1,
+  "run_id": "d68480b8a1a84527a36de6eaa92af0fe",
+  "started_at": "2026-12-02T15:04:50+00:00",
+  "duration_ms": 15212,
+  "base": "340990398c996ed64d290eace89b6c076bedaad7",
+  "head": "8a733e6b4db251a422ed9c4b9334477d0a727374",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 24,
+  "skipped_paths": [],
+  "summary": "Adds a products.bulk route that loops over rows and calls update_product for each, collecting updated and failed SKUs. The per-row reporting matches the issue, but the route is registered with the default STAFF role while the handler it calls requires MANAGER. Because the decorator does not wrap the function, the direct call skips the permission check, so any staff user can change product names and active flags. The test only runs as MANAGER, so it does not catch this.",
+  "done_when": "yes",
+  "done_when_reason": "One request processes every row, catches per-row KeyError/ValueError, and returns the failed SKUs with reasons, which is what the issue asks for. The permission bypass is a separate defect that should block the merge, but it does not change whether the batch behaviour is implemented.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 98,
+      "severity": "must_fix",
+      "title": "products.bulk bypasses the MANAGER requirement of products.update",
+      "body": "The route is registered with @route(\"products.bulk\") and no role, so it defaults to Role.STAFF (routes.py line 22). The handler then calls update_product(app, user, row) directly. update_product is decorated with role=Role.MANAGER, but the decorator only registers the function and returns it unchanged, and the permission check lives in dispatch() (routes.py line 39). So the direct call never runs require(). A staff user can send products.bulk and change any product's name or active flag, which they cannot do through products.update. Fix: register bulk_update with role=Role.MANAGER, or call require(user, Role.MANAGER) inside bulk_update before the loop. Add a test that a STAFF user gets Forbidden from products.bulk.",
+      "rule": null
+    },
+    {
+      "path": "depot/api.py",
+      "line": 104,
+      "severity": "should_fix",
+      "title": "A malformed row aborts the whole batch instead of being reported",
+      "body": "Inside the loop, row.get(...) runs before the try block. A row that is not a mapping (for example a string or null in the rows list) raises AttributeError, which is not caught, so the request fails and the rows after it are never applied. Likewise, a non-list rows value fails outright. The issue asks that the request apply every row it can and report the rest. Move the sku extraction inside the try, or check isinstance(row, dict) and record the row as failed. Also consider catching the error types the catalog can raise beyond KeyError and ValueError.",
+      "rule": null
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "depot",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "Read",
+      "target": "depot/routes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 10,
+      "output": 3111,
+      "cache_write_5m": 8193,
+      "cache_write_1h": 0,
+      "cache_read": 37580
+    }
+  },
+  "cost_usd": 0.002956,
+  "cost_sdk_usd": 0.002956425,
+  "priced_at_list": true,
+  "cost_notes": []
+}

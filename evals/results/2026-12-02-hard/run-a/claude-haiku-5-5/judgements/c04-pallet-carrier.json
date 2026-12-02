@@ -1,0 +1,22 @@
+{
+  "case": "c04-pallet-carrier",
+  "kind": "clean",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 2,
+  "alarms": 0,
+  "caught": null,
+  "caught_must_fix": null,
+  "matched_index": null,
+  "matched_indices": [],
+  "matched_by": "",
+  "line_hints": [],
+  "unmatched_alarms": 0,
+  "reason": "",
+  "bug": "",
+  "matched": null,
+  "judge_model": "",
+  "judge_cost_usd": 0.0,
+  "judge_error": "",
+  "hand_check": false
+}

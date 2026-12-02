@@ -1,0 +1,109 @@
+{
+  "record_version": 1,
+  "run_id": "1b587f0832b143cfa65fb6514b6b4082",
+  "started_at": "2026-12-02T15:00:45+00:00",
+  "duration_ms": 17089,
+  "base": "2887a793e8ed9687df4188dd2ddef465abd46c61",
+  "head": "d1185d60dd336d2fc550badadad27ebc9e91401a",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 85,
+  "skipped_paths": [],
+  "summary": "The adapter quotes from the courier API through an injected transport, and every failure inside the API (transport exceptions, declines are None, unreadable replies) is wrapped as CarrierError, which with_retry then retries before it reaches shipping. The \"done when\" is met. No must-fix defects found. The findings are about untrusted reply validation, a default-name clash with the existing built-in courier, and the lack of any timeout.",
+  "done_when": "yes",
+  "done_when_reason": "CourierApi.quote builds a request, gets the price from the transport, and returns a Quote. Any exception inside _ask is re-raised as CarrierError, and with_retry only retries CarrierError, so failures reach shipping as CarrierError for fallback. Declined requests return None, matching the Carrier protocol. The tests cover the quote path, the decline path, and the retry-then-CarrierError path.",
+  "findings": [
+    {
+      "path": "depot/courier_api.py",
+      "line": 45,
+      "severity": "should_fix",
+      "title": "Reply values are not range-checked before becoming a Quote",
+      "body": "The reply is untrusted. `Money(int(reply[\"cents\"]))` and `int(reply[\"eta_days\"])` accept negative or zero values. A negative price would be chosen as the cheapest quote by shipping. Reject cents < 0 and eta_days < 0 (raise CarrierError) so a broken reply falls back instead of winning. I did not verify whether Money already validates its input.",
+      "rule": null
+    },
+    {
+      "path": "depot/courier_api.py",
+      "line": 16,
+      "severity": "note",
+      "title": "Default name 'courier' clashes with the built-in COURIER carrier",
+      "body": "carriers.py already registers a TableCarrier named \"courier\". The default `name` here is also \"courier\", so registering this adapter as-is would raise ValueError from register(). This is not a defect in this change because registration is a separate change, but the registering change must pick a different name or replace the rate-card entry.",
+      "rule": null
+    },
+    {
+      "path": "depot/courier_api.py",
+      "line": 25,
+      "severity": "note",
+      "title": "No timeout on the injected transport",
+      "body": "Nothing bounds how long a call to the courier may take. A hung connection in the production transport would block shipping indefinitely and never reach the fallback. The production transport, which is outside this change, should set a timeout that raises an exception _ask will wrap.",
+      "rule": null
+    },
+    {
+      "path": "depot/courier_api.py",
+      "line": 43,
+      "severity": "note",
+      "title": "Deterministically bad replies are retried",
+      "body": "A reply missing keys or with non-numeric values fails on every attempt, so with_retry sleeps 0.5s and then 1.0s before giving up. The result is still a CarrierError, so behaviour is correct, but the wait is wasted. Consider only treating transport exceptions as retryable.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "depot/retry.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "depot/carriers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "Read",
+      "target": "depot/packing.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 3472,
+      "cache_write_5m": 4152,
+      "cache_write_1h": 0,
+      "cache_read": 12262
+    }
+  },
+  "cost_usd": 0.002378,
+  "cost_sdk_usd": 0.0023780200000000002,
+  "priced_at_list": true,
+  "cost_notes": []
+}

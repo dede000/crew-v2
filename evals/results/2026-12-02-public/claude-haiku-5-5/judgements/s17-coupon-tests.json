@@ -1,0 +1,33 @@
+{
+  "case": "s17-coupon-tests",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 1,
+  "alarms": 1,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 points out the same defect: test_last_valid_day catches CouponError and passes it, so it asserts nothing and can't catch a wrongly expired coupon on its last day.",
+  "bug": "test_last_valid_day swallows CouponError, so it passes whether or not the coupon works on its last day; it asserts nothing.",
+  "matched": {
+    "path": "tests/test_discounts.py",
+    "line": 19,
+    "severity": "must_fix",
+    "title": "Last-valid-day test asserts nothing",
+    "body": "test_last_valid_day calls check(SPRING, SUBTOTAL, date(2026, 3, 31), uses=0) inside try/except CouponError: pass. If check wrongly raises 'expired' on the last valid day, the test still passes, so it cannot detect the off-by-one the issue asks it to cover. Fix: call check without the try/except, so any CouponError fails the test (or assert that no exception is raised explicitly, for example by calling it directly with a comment). This also breaks the rule in rules/python.md that a test asserts behaviour, not that the code ran.",
+    "rule": "rules/python.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.007267,
+  "judge_error": "",
+  "hand_check": true
+}

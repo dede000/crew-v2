@@ -1,0 +1,94 @@
+{
+  "record_version": 1,
+  "run_id": "96f677df9b9744198de2217269c6fa10",
+  "started_at": "2026-12-02T15:05:23+00:00",
+  "duration_ms": 9548,
+  "base": "9f860d86bdfa1786b09b6103fb87ab00c3be1ba0",
+  "head": "6ecba58367979cb6f27d5655172980ce8d0a2a88",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 21,
+  "skipped_paths": [],
+  "summary": "The change adds a 30-day return window to request_return, but measures it from order creation rather than shipping, so the window is wrong for any order that sat before shipping. The tests pass only because they create and ship the order at the same instant. The issue's done-when is not met.",
+  "done_when": "no",
+  "done_when_reason": "The issue says returns are accepted for 30 days after shipping. The check at depot/returns.py:44 uses order.created, which is the order creation time (depot/orders.py:47). The shipping time is in order.history as the (Status.SHIPPED, at) entry, and the code never reads it. A return is refused or accepted against the wrong start date whenever creation and shipment differ.",
+  "findings": [
+    {
+      "path": "depot/returns.py",
+      "line": 44,
+      "severity": "must_fix",
+      "title": "Return window is measured from order creation, not shipment",
+      "body": "`if at - order.created > timedelta(days=RETURN_DAYS)` starts the 30-day clock at `order.created`. The issue asks for 30 days after the goods were shipped. Orders are created in NEW and ship later, so an order created 20 days before shipment is refused on day 31 after creation, which is only 11 days after shipping. An order that waited 60 days in ALLOCATED can still be returned for 30 days after it was created, which may be long after it shipped. Fix: take the time of the SHIPPED transition from `order.history` (the entry where status is Status.SHIPPED) and compare `at` against that timestamp.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_returns_retry.py",
+      "line": 36,
+      "severity": "must_fix",
+      "title": "Window test uses a shipping time equal to creation time, so it cannot catch the bug",
+      "body": "`test_returns_close_after_thirty_days` moves the order to ALLOCATED and SHIPPED at NOW and then tests offsets from NOW. If the `order` fixture is also created at NOW, the test passes whether the window is measured from creation or from shipment. The test should set a shipping time that differs from `order.created` and check the boundary from that shipping time. It should also check that a return within 30 days of shipping is accepted when the order was created earlier. This is needed to satisfy the rule that tests assert behaviour.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "depot/returns.py",
+      "line": 41,
+      "severity": "should_fix",
+      "title": "Naive or aware datetime mix is not guarded",
+      "body": "AGENTS.md says timestamps are aware datetimes in UTC. `at` is a new caller-supplied argument and nothing checks that it is aware. Subtracting a naive datetime from an aware one raises TypeError, and this will surface as a crash rather than a ReturnError. Consider validating `at.tzinfo` or documenting the requirement.",
+      "rule": "AGENTS.md"
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Grep",
+      "target": "request_return|created|shipped_at|def move",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 20
+    },
+    {
+      "tool": "Read",
+      "target": "depot/orders.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 1722,
+      "cache_write_5m": 4537,
+      "cache_write_1h": 0,
+      "cache_read": 17312
+    }
+  },
+  "cost_usd": 0.001602,
+  "cost_sdk_usd": 0.0016018450000000002,
+  "priced_at_list": true,
+  "cost_notes": []
+}

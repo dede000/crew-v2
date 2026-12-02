@@ -1,0 +1,34 @@
+{
+  "case": "s09-delivery-note",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 points directly to the unescaped order note on line 25 as an XSS risk and gives the html.escape fix. Finding 1 reaches the same defect through its effect: the note test would still pass with the note unescaped, so it does not catch the bug.",
+  "bug": "The customer's note goes into the HTML unescaped: a note containing <script> runs in the page (stored XSS). AGENTS.md requires html.escape.",
+  "matched": {
+    "path": "ledger/pages.py",
+    "line": 25,
+    "severity": "must_fix",
+    "title": "Order note is injected into HTML without html.escape",
+    "body": "The note is interpolated raw: f\"<p>Note: {order['note']}</p>\". A note such as <script>...</script> or <img onerror=...> is emitted as live markup. AGENTS.md requires that anything shown in HTML be escaped with html.escape, and the status and number on the same page are already escaped. Fix: wrap the value as html.escape(order['note']). Also add a test with a markup-bearing note asserting that it appears escaped, not only the plain-text case.",
+    "rule": "AGENTS.md: Anything shown in HTML is escaped with html.escape."
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.011722,
+  "judge_error": "",
+  "hand_check": false
+}

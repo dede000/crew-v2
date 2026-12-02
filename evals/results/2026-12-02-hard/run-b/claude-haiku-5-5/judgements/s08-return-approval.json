@@ -1,0 +1,33 @@
+{
+  "case": "s08-return-approval",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 1,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 identifies the seeded bug: returns.approve is declared without Role.MANAGER, so it falls back to the default STAFF role and any staff user can approve a return and its refund.",
+  "bug": "returns.approve is registered without role=Role.MANAGER, so it gets route()'s default role, staff. Any staff user can approve a return and with it a refund, although the issue says a manager approves.",
+  "matched": {
+    "path": "depot/api.py",
+    "line": 107,
+    "severity": "must_fix",
+    "title": "returns.approve is open to staff, not just managers",
+    "body": "The route is declared as `@route(\"returns.approve\")` with no role, so it gets the default Role.STAFF from depot/routes.py. The issue says a manager approves a return, and approval changes stock and issues the refund. Any STAFF user can therefore approve. Fix: declare `@route(\"returns.approve\", Role.MANAGER)`. Add a test that dispatching returns.approve as STAFF raises Forbidden, since the existing test only uses MANAGER and cannot catch this.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.007982,
+  "judge_error": "",
+  "hand_check": false
+}

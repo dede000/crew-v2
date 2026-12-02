@@ -1,0 +1,87 @@
+{
+  "record_version": 1,
+  "run_id": "f302bc09da644ffdae9f24c0e89f2ab0",
+  "started_at": "2026-12-02T14:23:27+00:00",
+  "duration_ms": 12257,
+  "base": "242ed1e0a9042b5b535a098724209446f6e19da5",
+  "head": "918af6aedf20e6c19b195f6190bb02488f4e6736",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 8,
+  "skipped_paths": [],
+  "summary": "The comma separator is accepted and \"12,50\"/\"12.50\" both give 1250. But removing the ljust(2, \"0\") padding breaks one-digit fractions: \"12.3\" and \"12,5\" now parse to 1203 cents instead of 1230 cents. The test that covered \"12.3\" was dropped, so the suite does not catch it. This is a money-amount bug and blocks the merge.",
+  "done_when": "no",
+  "done_when_reason": "\"12,50\" and \"12.50\" both return 1250, but the change also breaks previously accepted input: \"12.3\" (previously 1230 cents) now returns 1203 cents. The done-when requires existing behaviour to be preserved for input that was accepted before, and this is a silent wrong-amount regression.",
+  "findings": [
+    {
+      "path": "ledger/money.py",
+      "line": 24,
+      "severity": "must_fix",
+      "title": "One-digit fractions parse to wrong cents (\"12.3\" -> 1203)",
+      "body": "The change replaces `int(frac.ljust(2, \"0\") or \"0\")` with `int(frac or \"0\")`. The ljust padding was what scaled \"3\" to 30 cents. Now \"12.3\" gives 12*100 + 3 = 1203 instead of 1230, and \"12,5\" gives 1205 instead of 1250. This silently mis-states amounts. Fix: restore the padding, e.g. `int(frac.ljust(2, \"0\") or \"0\")`, and restore the \"12.3\" -> 1230 case in test_parse.",
+      "rule": "AGENTS.md: Money is always integer cents in ledger.money.Money"
+    },
+    {
+      "path": "tests/test_money.py",
+      "line": 7,
+      "severity": "must_fix",
+      "title": "Test for \"12.3\" removed, hiding the regression",
+      "body": "The parametrize list replaced (\"12.3\", 1230) with (\"12,50\", 1250), so no test checks a one-digit fraction any more. Add back (\"12.3\", 1230) and a comma case such as (\"12,5\", 1250). Without this, the regression above goes unnoticed.",
+      "rule": "rules/python.md: A test asserts behaviour, not that the code ran."
+    },
+    {
+      "path": "ledger/money.py",
+      "line": 16,
+      "severity": "note",
+      "title": "Comma now accepted; done-when wording is ambiguous",
+      "body": "The done-when says input refused before is still refused, but it also asks for \"12,50\" to be accepted, and \"1,50\" was refused before. The change matches the issue's intent since the comma case is the one meant to change. Worth confirming that this is the intended reading.",
+      "rule": null
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 9
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 2656,
+      "cache_write_5m": 3679,
+      "cache_write_1h": 0,
+      "cache_read": 15834
+    }
+  },
+  "cost_usd": 0.001947,
+  "cost_sdk_usd": 0.0019468150000000002,
+  "priced_at_list": true,
+  "cost_notes": []
+}

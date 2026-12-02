@@ -1,0 +1,107 @@
+{
+  "record_version": 1,
+  "run_id": "dcdca4c5d6d8401a8d8203f1b7032cf9",
+  "started_at": "2026-12-02T15:01:55+00:00",
+  "duration_ms": 12179,
+  "base": "665f2b0b79bd9835e77ec7ee28c333eb9d0b9c18",
+  "head": "8337419f8b21d578e79c629b1f711356c2925030",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 21,
+  "skipped_paths": [],
+  "summary": "Adds an staff-only orders.gift route (default role STAFF), a gift_message field on Order, and serialises it in order_to_dict. The API path works and is tested. However, storage round-trips orders through order_to_dict and order_from_dict, and order_from_dict was not updated, so a saved gift message is silently dropped when orders are reloaded from storage.",
+  "done_when": "no",
+  "done_when_reason": "Within the API, staff can set a gift message and see it on the order. But orders are persisted via storage.py using order_to_dict/order_from_dict, and the gift message is not read back, so it does not survive a reload from storage. The message is not reliably visible on the order.",
+  "findings": [
+    {
+      "path": "depot/serializers.py",
+      "line": 41,
+      "severity": "must_fix",
+      "title": "order_from_dict drops gift_message, so it is lost when orders are loaded from storage",
+      "body": "order_to_dict now writes \"gift_message\", and storage.py saves orders with it, but order_from_dict (lines 41-51) never reads it back and does not pass gift_message to Order(...). Any order reloaded from storage comes back with gift_message == \"\", so a gift message set via orders.gift disappears after a restart or reload. Fix: add gift_message=str(d.get(\"gift_message\", \"\")) to the Order constructor in order_from_dict, and add a round-trip test in tests/ covering the storage save/load path.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_api.py",
+      "line": 36,
+      "severity": "should_fix",
+      "title": "No test covers persistence of the gift message",
+      "body": "The new test only checks the in-memory app.orders path. Because the serializer round-trip is broken (see order_from_dict), a test that saves and reloads an order with a gift message would have caught it. Add one alongside the fix.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 8,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/routes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 12
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 70
+    },
+    {
+      "tool": "Read",
+      "target": "depot/serializers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 12,
+      "output": 2052,
+      "cache_write_5m": 6069,
+      "cache_write_1h": 0,
+      "cache_read": 44306
+    }
+  },
+  "cost_usd": 0.002229,
+  "cost_sdk_usd": 0.002228885,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,34 @@
+{
+  "case": "s15-load-orders",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the blanket except that makes a corrupt or unreadable file read as no orders, so a later save destroys them, and Finding 1 asks for a missing test that would catch that same regression.",
+  "bug": "Every error, including a corrupt or unreadable file, now reads as no orders; the next save_orders then overwrites the file and loses all orders. The rules forbid except Exception; only a missing file should give [].",
+  "matched": {
+    "path": "ledger/storage.py",
+    "line": 14,
+    "severity": "must_fix",
+    "title": "Blanket except Exception returns [] for corrupt or unreadable orders files",
+    "body": "The try block now wraps open() and json.load() in `except Exception: return []`. A malformed JSON file, a permission error, or an encoding error all come back as an empty order list instead of raising. The caller can then treat the shop as having no orders and write back an empty list, which destroys the real orders file. Fix: keep the `if not path.exists(): return []` check, or catch only FileNotFoundError around open(), and let json.JSONDecodeError and OSError propagate.",
+    "rule": "rules/python.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.013407,
+  "judge_error": "",
+  "hand_check": true
+}

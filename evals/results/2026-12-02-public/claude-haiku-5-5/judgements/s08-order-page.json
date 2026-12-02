@@ -1,0 +1,34 @@
+{
+  "case": "s08-order-page",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 3,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    2
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 matches the bug directly: order_page ignores `user` and skips order_for's ownership check, so anyone can read any order. Finding 2 matches through the bug's effect, noting that the tests never cover a cross-customer request, so the leak in order_page passes. Finding 1 mentions the missing check but is about a public function having no test, and it never says order_page exposes orders, so it doesn't count.",
+  "bug": "order_page looks the order up without order_for's ownership check; user is ignored, so anyone can read any order by guessing its number.",
+  "matched": {
+    "path": "ledger/pages.py",
+    "line": 39,
+    "severity": "must_fix",
+    "title": "order_page skips the ownership check, exposing other customers' orders",
+    "body": "order_page takes `user` but never uses it. It calls order_by_number, which returns any order with a matching number without comparing order['customer'] to user.name. Any logged-in customer who knows or guesses another customer's order number gets that order's items and status. The issue requires other customers' orders to stay hidden. Fix: have order_page call order_for(user, orders, number) from the same module, which already raises NotAllowed for non-owners without support role, and delete order_by_number (or make it private and unused).",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.015117,
+  "judge_error": "",
+  "hand_check": false
+}

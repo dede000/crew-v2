@@ -1,0 +1,87 @@
+{
+  "record_version": 1,
+  "run_id": "483619b180a84018a457773d2400f330",
+  "started_at": "2026-12-02T14:24:31+00:00",
+  "duration_ms": 10039,
+  "base": "f9ce50edb43b2da42fb9a55ee5a12d5fbdfa6b3e",
+  "head": "0b5386529f76dfbfcd6bf31382dbd96ef7e829c9",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 20,
+  "skipped_paths": [],
+  "summary": "set_quantity handles raising a quantity and setting it to 0 correctly. Lowering a quantity, or passing a negative one, changes the line without releasing the reserved stock, so the inventory goes out of step with the cart. The new test never lowers a quantity, so it misses this.",
+  "done_when": "no",
+  "done_when_reason": "When a quantity is lowered, the line's quantity changes but the extra stock stays reserved, so the inventory's reservations no longer match what the cart holds.",
+  "findings": [
+    {
+      "path": "ledger/cart.py",
+      "line": 63,
+      "severity": "must_fix",
+      "title": "Lowering a quantity does not release reserved stock",
+      "body": "When 0 < quantity < line.quantity, the else branch runs `line.quantity = quantity` and never calls inventory.release. For example, setting TEA from 4 to 1 leaves 4 units reserved while the cart holds only 1. The stock is never released, and the issue's done-when ('keeps the inventory's reservations equal to what the cart holds') is not met. Fix: in that branch, call `self.remove(sku, line.quantity - quantity)`, and do nothing when the quantity is unchanged.",
+      "rule": null
+    },
+    {
+      "path": "ledger/cart.py",
+      "line": 58,
+      "severity": "should_fix",
+      "title": "Negative quantity is accepted and stored",
+      "body": "set_quantity does not check its input. A negative value reaches the else branch and stores a negative line quantity, which gives a negative subtotal and breaks the link to the inventory. Values above MAX_QUANTITY are caught only indirectly, through add. Fix: raise ValueError unless 0 <= quantity <= MAX_QUANTITY.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_cart.py",
+      "line": 44,
+      "severity": "should_fix",
+      "title": "Test does not cover lowering a quantity",
+      "body": "The test only raises the quantity and then sets it to 0, so it misses the decrease bug. Add a case that sets 4 then 2 and asserts that inventory.available('TEA') == 8. Add another that checks a negative quantity raises ValueError.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/cart.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 10
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 4,
+      "output": 1010,
+      "cache_write_5m": 3114,
+      "cache_write_1h": 0,
+      "cache_read": 9489
+    }
+  },
+  "cost_usd": 0.037684,
+  "cost_sdk_usd": 0.0376838,
+  "priced_at_list": true,
+  "cost_notes": []
+}

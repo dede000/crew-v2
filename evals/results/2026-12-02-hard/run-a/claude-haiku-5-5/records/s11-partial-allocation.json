@@ -1,0 +1,101 @@
+{
+  "record_version": 1,
+  "run_id": "a9b9dcc3ef294d209730742e590ab90c",
+  "started_at": "2026-12-02T15:04:01+00:00",
+  "duration_ms": 15764,
+  "base": "1d4c966f7bc593a6c13d152b70905a655aba23f4",
+  "head": "cb834bd3565f4553686beeda95991d039cc54cfe",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 62,
+  "skipped_paths": [],
+  "summary": "The partial=True path meets the issue's ask: short lines take what exists and the order stays NEW. The non-partial path regresses. It now takes stock line by line and raises on the first short SKU, so earlier lines stay taken. The original checked every line before taking anything. The existing test passes only because the fixture lists the short line (TEA) first.",
+  "done_when": "no",
+  "done_when_reason": "allocate(partial=True) does take what exists and leaves the order NEW. But without partial, a short order must raise Unavailable 'as before', and the change no longer guarantees nothing is taken. With an order whose short line comes after an available line, stock is consumed before the raise.",
+  "findings": [
+    {
+      "path": "depot/fulfilment.py",
+      "line": null,
+      "severity": "must_fix",
+      "title": "Non-partial allocate takes stock before detecting a later short line",
+      "body": "In allocate, the loop calls _take_oldest for each SKU as it goes, and only raises Unavailable when it reaches a short SKU. Lines earlier in the order have already been taken from stock and are not restored. Example: order lines [MUG x1, TEA x2] with MUG on hand and no TEA. MUG is taken, then TEA raises, leaving MUG on_hand reduced by one. The original code checked all SKUs before taking anything. The existing test passes only because the fixture lists TEA first, so this is not caught. Fix: compute all shortages first and raise before any take when not partial. Add a test with the short line listed after an available one.",
+      "rule": "AGENTS.md: changes keep existing behaviour unless the issue asks for a change"
+    },
+    {
+      "path": "depot/fulfilment.py",
+      "line": null,
+      "severity": "should_fix",
+      "title": "Unavailable message now lists only the first short SKU",
+      "body": "The original raised Unavailable with all short SKUs sorted and joined. The new code raises Unavailable(sku) for the first short SKU in line order, which changes the message and drops the others. The issue asks that the non-partial behaviour stay as before. Restore the sorted join of all short SKUs, collected before any stock is taken.",
+      "rule": "AGENTS.md: changes keep existing behaviour unless the issue asks for a change"
+    },
+    {
+      "path": "tests/test_stock_fulfilment.py",
+      "line": 21,
+      "severity": "note",
+      "title": "No test covers a multi-line short order without partial",
+      "body": "test_nothing_is_taken_when_a_line_is_short only passes because the short line TEA is first in the conftest order fixture. There is no test for the case where a shortage follows an available line, which is the case that breaks. The new partial test covers only the partial path.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "tests/test_stock_fulfilment.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "tests/conftest.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 10
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 3233,
+      "cache_write_5m": 5900,
+      "cache_write_1h": 0,
+      "cache_read": 26624
+    }
+  },
+  "cost_usd": 0.002621,
+  "cost_sdk_usd": 0.0026210400000000007,
+  "priced_at_list": true,
+  "cost_notes": []
+}

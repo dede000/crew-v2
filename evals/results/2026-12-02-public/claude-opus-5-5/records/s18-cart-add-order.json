@@ -1,0 +1,86 @@
+{
+  "record_version": 1,
+  "run_id": "61b50a30d9404a4ab0e300f26ef585aa",
+  "started_at": "2026-12-02T14:27:41+00:00",
+  "duration_ms": 12421,
+  "base": "96362f45ceaa4107d271a8f947a3b903f4529b02",
+  "head": "829d49f63a9777e60fcdf1b00151d2fa30568d74",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 3,
+  "skipped_paths": [],
+  "summary": "The change moves `inventory.reserve` so it runs after the cart line is written. If `reserve` raises OutOfStock, the cart has already changed. The test assertion that would catch this was deleted, so this behaviour change goes untested and the issue's \"done when\" is not met.",
+  "done_when": "no",
+  "done_when_reason": "An out-of-stock add now raises OutOfStock but leaves the new or bigger line in `cart.lines`, so the cart is not left as it was. The issue also requires that behaviour not change, and it does.",
+  "findings": [
+    {
+      "path": "ledger/cart.py",
+      "line": 41,
+      "severity": "must_fix",
+      "title": "Cart changes before stock is reserved, so a failed add leaves a bad line",
+      "body": "`self.lines[sku] = Line(...)` now runs before `self.inventory.reserve(sku, quantity)`. When `reserve` raises OutOfStock, the cart keeps a line, or a bigger quantity, for stock that was never reserved. Later, `remove` would release stock that was never reserved, and `subtotal` would charge for it. Fix: restore the original order (reserve first, then write the line).",
+      "rule": null
+    },
+    {
+      "path": "tests/test_cart.py",
+      "line": 25,
+      "severity": "must_fix",
+      "title": "Test lost the assertion that checks its own name",
+      "body": "`test_out_of_stock_leaves_the_cart_alone` no longer asserts `cart.lines == {}`. It now only checks that an exception is raised, so it does not test what its name says. Removing the assertion hides the regression in cart.py. Fix: restore `assert cart.lines == {}`.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/cart.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 6,
+      "output": 1394,
+      "cache_write_5m": 3466,
+      "cache_write_1h": 0,
+      "cache_read": 16021
+    }
+  },
+  "cost_usd": 0.048438,
+  "cost_sdk_usd": 0.0484382,
+  "priced_at_list": true,
+  "cost_notes": []
+}

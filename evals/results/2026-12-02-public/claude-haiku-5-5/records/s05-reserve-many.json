@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "04296ee869004f34ba6f6a512e7d9150",
+  "started_at": "2026-12-02T14:23:58+00:00",
+  "duration_ms": 6670,
+  "base": "0152a4d2ad1cb8eaaab10a31852b85f846fdf3cb",
+  "head": "b3f31c7e5c07512bac71a3cbed8a95438a219a9a",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 12,
+  "skipped_paths": [],
+  "summary": "reserve_many loops over reserve() with no rollback, so a partial reservation stays in place when a later item is out of stock. That breaks the issue's all-or-nothing requirement and the method's own docstring. The added test only covers the success path.",
+  "done_when": "no",
+  "done_when_reason": "The issue requires that if any item is out of stock, OutOfStock is raised and nothing stays reserved. reserve_many reserves items in order and never releases earlier ones when a later reserve() raises, so earlier items remain reserved.",
+  "findings": [
+    {
+      "path": "ledger/inventory.py",
+      "line": 35,
+      "severity": "must_fix",
+      "title": "reserve_many is not all-or-nothing",
+      "body": "The method calls self.reserve() for each item in turn. If a later SKU raises OutOfStock, the earlier SKUs stay in _reserved, so the caller gets an exception with stock still held. Example: {\"TEA\": 2, \"MUG\": 100} with only 1 MUG leaves TEA reserved. The docstring 'Reserve every item, or none of them' is false. Fix: validate all items under self._lock before mutating (check available() >= quantity for every item, then apply all reservations), or roll back the earlier reservations on failure. Holding the lock across the whole operation also prevents a race with concurrent reserves. Note that reserve() takes the same non-reentrant threading.Lock, so the helper calling reserve() while holding the lock would deadlock; the check must use an unlocked internal helper.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_inventory.py",
+      "line": 4,
+      "severity": "should_fix",
+      "title": "No test for the failure path",
+      "body": "The only test covers success. It does not check that OutOfStock is raised or that a partial reservation is undone, which is the behaviour the issue asks for. Add a test: reserve_many with one item out of stock raises OutOfStock, and afterwards available() for the in-stock items is unchanged. The test also relies on an 'inventory' fixture whose contents (TEA=10, MUG=10) are not visible in this diff; confirm it exists in conftest.py.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/inventory.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 1179,
+      "cache_write_5m": 2586,
+      "cache_write_1h": 0,
+      "cache_read": 9303
+    }
+  },
+  "cost_usd": 0.001006,
+  "cost_sdk_usd": 0.00100618,
+  "priced_at_list": true,
+  "cost_notes": []
+}

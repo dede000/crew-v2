@@ -1,0 +1,128 @@
+{
+  "record_version": 1,
+  "run_id": "ed5425adc6ef491bab1411d0a4afb97f",
+  "started_at": "2026-12-02T15:06:55+00:00",
+  "duration_ms": 37257,
+  "base": "918be494e858d71ba4e2835400ccfa318d99a457",
+  "head": "954d2c78c3e8cbecc6e860ef4dd48aa8835e7913",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 32,
+  "skipped_paths": [],
+  "summary": "This change adds a pallet carrier with the issue's rate card and registers it so that `shipping.quotes` includes it. The figures all match the issue: 49.00/69.00/99.00 up to 50/100/200 kg, zone multipliers 1.0\u20132.0, a 15.00 remote surcharge, a 9% fuel surcharge, no hazardous goods and 2-day delivery. Existing shipping tests still hold, because the pallet carrier is never the cheapest option and its 2-day delivery does not beat the courier. One pricing issue: the carrier prices each box separately, so the 100 kg and 200 kg brackets can never apply.",
+  "done_when": "yes",
+  "done_when_reason": "`depot.shipping` imports `depot.pallet`, so the pallet carrier is registered whenever quotes are requested. Every packable parcel is at most 25 kg, under the 50 kg first bracket, so the carrier quotes for any non-hazardous order and declines hazardous ones. That is what \"wherever it can carry the parcels\" asks for, and the new test checks both cases.",
+  "findings": [
+    {
+      "path": "depot/pallet.py",
+      "line": 10,
+      "severity": "should_fix",
+      "title": "The pallet carrier prices each box, so its 100 kg and 200 kg brackets can never apply",
+      "body": "`TableCarrier.quote` prices every parcel on its own and adds up the prices. The heaviest box (L) allows 25 kg, and its volumetric weight is about 19.2 kg, so no parcel ever exceeds the first 50 kg bracket. As a result, the 69.00 and 99.00 brackets on the rate card can never be used. For example, a bulky order packed into four 20 kg boxes is quoted at 4 \u00d7 49.00 (plus surcharges), not one 69.00 pallet. A rate card that runs up to 200 kg suggests the price should be based on the whole consignment's weight. With per-box pricing, the pallet carrier is also never competitive against the courier for the bulky orders it is meant for. Fix: give the pallet carrier a quote that prices the summed chargeable weight of all parcels as a single unit, or confirm with the issue author that per-box pricing is what they intend.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_pallet.py",
+      "line": 6,
+      "severity": "note",
+      "title": "The test checks that a pallet quote appears, not its price",
+      "body": "The test only checks that a pallet quote is present or absent. A wrong bracket, zone multiplier or surcharge in the new rate table would still pass. One assertion on an exact price would pin the rate card, for example a known parcel in remote zone 6.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 11,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "depot/pricing.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "depot/carriers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Read",
+      "target": "depot/units.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Read",
+      "target": "depot/shipping.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Grep",
+      "target": "CARRIERS|def percent|LAMP|BATTERY",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 14
+    },
+    {
+      "tool": "Read",
+      "target": "tests/test_packing_shipping.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Read",
+      "target": "depot/packing.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 10,
+      "output": 3932,
+      "cache_write_5m": 10347,
+      "cache_write_1h": 0,
+      "cache_read": 40270
+    }
+  },
+  "cost_usd": 0.138469,
+  "cost_sdk_usd": 0.138469,
+  "priced_at_list": true,
+  "cost_notes": []
+}

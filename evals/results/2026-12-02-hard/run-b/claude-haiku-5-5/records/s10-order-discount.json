@@ -1,0 +1,130 @@
+{
+  "record_version": 1,
+  "run_id": "8801f7c9c3b3441e9a8f5ef667167b6a",
+  "started_at": "2026-12-02T15:03:49+00:00",
+  "duration_ms": 17182,
+  "base": "b81d464be6de9bb57f68e1fc88144c07f89ad0fb",
+  "head": "4305c0fd25908b5fc3749c6051f93ce283fdc49c",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 49,
+  "skipped_paths": [],
+  "summary": "The change adds a manager-only `orders.discount` route, a persisted `discount_cents` field on Order, and a `total` that subtracts it. The route is registered with the right role, the serializers round-trip the field, and the tests cover the role check, the cap, and the save/load path. I found no must-fix defects. The remaining points are a missing status guard and a few edge cases worth a follow-up.",
+  "done_when": "yes",
+  "done_when_reason": "A manager can call orders.discount to set a fixed amount (0 to gross). Order.total subtracts discount_cents, and order_to_dict/order_from_dict persist it through JsonStore.save_orders/load_orders. The test test_the_discount_is_stored covers the save path and checks the total after reload.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 96,
+      "severity": "should_fix",
+      "title": "No order-status guard on setting a discount",
+      "body": "set_discount accepts any order regardless of status, so a discount can be applied to an order that has already shipped, been invoiced or cancelled, changing a total that may already have been acted on. The issue does not say whether that is allowed. If it is not, add a check against the order status (for example refuse once shipped or cancelled) and a test for it.",
+      "rule": null
+    },
+    {
+      "path": "depot/api.py",
+      "line": 100,
+      "severity": "should_fix",
+      "title": "Discount cap is checked once; total can go negative if lines change later",
+      "body": "The 0..gross check runs only when the discount is set. If an order's lines are later reduced or repriced, gross can fall below discount_cents and Order.total goes negative with no error. Either re-validate in Order.total or clamp, or confirm that lines cannot change after creation.",
+      "rule": null
+    },
+    {
+      "path": "depot/api.py",
+      "line": 98,
+      "severity": "note",
+      "title": "int() coercion accepts floats and numeric strings silently",
+      "body": "int(request[\"cents\"]) truncates 5.9 to 5 and accepts \"500\". That may be acceptable, but rejecting non-integer input would be stricter for money.",
+      "rule": null
+    },
+    {
+      "path": "depot/api.py",
+      "line": 84,
+      "severity": "note",
+      "title": "order_value now returns the discounted total",
+      "body": "Because Order.total now includes the discount, order_value and any other caller of .total (quotes, shipping) will see discounted amounts. This follows from the issue, but callers that expect the pre-discount amount, such as carrier or customs values, should be checked.",
+      "rule": null
+    }
+  ],
+  "num_turns": 9,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 17
+    },
+    {
+      "tool": "Read",
+      "target": "depot/storage.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 8
+    },
+    {
+      "tool": "Read",
+      "target": "depot/money.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Read",
+      "target": "depot/routes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Read",
+      "target": "depot/serializers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 3338,
+      "cache_write_5m": 6088,
+      "cache_write_1h": 0,
+      "cache_read": 30282
+    }
+  },
+  "cost_usd": 0.002734,
+  "cost_sdk_usd": 0.00273362,
+  "priced_at_list": true,
+  "cost_notes": []
+}

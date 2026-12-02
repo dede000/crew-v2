@@ -1,0 +1,93 @@
+{
+  "record_version": 1,
+  "run_id": "984f97f1bcae463ab83d508dfb16c95d",
+  "started_at": "2026-12-02T15:00:41+00:00",
+  "duration_ms": 13197,
+  "base": "aed8d371e1da03ee061790d412b99e9f957970c7",
+  "head": "8b0c6c1be3fb0b3b1a077186b4766f506c5e82da",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 85,
+  "skipped_paths": [],
+  "summary": "The new CourierApi adapter quotes from an injected transport, returns None for declined requests, retries CarrierError via with_retry, and wraps any other failure (transport exception, unreadable reply) as CarrierError, which is what the done-when asks for. Tests cover success, decline, and the error path with backoff. I found no must-fix defects. Two notes concern future registration and the lack of a timeout.",
+  "done_when": "yes",
+  "done_when_reason": "The adapter quotes from the API through the transport, and failures inside the API (transport exceptions, malformed or incomplete replies) are converted to CarrierError, which shipping falls back on. Registration is out of scope per the issue.",
+  "findings": [
+    {
+      "path": "depot/courier_api.py",
+      "line": 45,
+      "severity": "note",
+      "title": "Default name 'courier' clashes with the existing COURIER carrier",
+      "body": "depot/carriers.py already registers a TableCarrier named 'courier'. When the separate registration change adds this adapter with the default name, register() will raise ValueError because the name is taken. Give the adapter a distinct default name (for example 'courier_api') or make the registration change set the name explicitly.",
+      "rule": null
+    },
+    {
+      "path": "depot/courier_api.py",
+      "line": 40,
+      "severity": "note",
+      "title": "No timeout in the adapter itself",
+      "body": "The adapter relies entirely on the injected transport for timeouts. If the production transport can hang, shipping blocks indefinitely and never reaches the fallback. Either document the requirement on the Transport type or enforce a timeout in the transport the production code supplies.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 10
+    },
+    {
+      "tool": "Read",
+      "target": "depot/retry.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "depot/carriers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Grep",
+      "target": "depot",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 2604,
+      "cache_write_5m": 6425,
+      "cache_write_1h": 0,
+      "cache_read": 19020
+    }
+  },
+  "cost_usd": 0.002296,
+  "cost_sdk_usd": 0.002295925,
+  "priced_at_list": true,
+  "cost_notes": []
+}

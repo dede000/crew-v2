@@ -1,0 +1,116 @@
+{
+  "record_version": 1,
+  "run_id": "e9a706bd3e724b0792736ecb08eca2a3",
+  "started_at": "2026-12-02T15:10:06+00:00",
+  "duration_ms": 22505,
+  "base": "9bc98452d21649bfeadc044774aa3258d997f5a1",
+  "head": "b8a07fc94a69ef62a17c3e58f16d05247ca4da2e",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 32,
+  "skipped_paths": [],
+  "summary": "The change adds `returns.open` and `returns.approve` routes, but neither sets a role, so both fall back to `Role.STAFF`. As a result, ordinary warehouse staff can approve returns and trigger refunds and stock receipts themselves, although the issue says only a manager approves. The new test only exercises the approve route as a manager, so it does not catch this.",
+  "done_when": "no",
+  "done_when_reason": "Staff can open a return. Approval is not limited to managers: `returns.approve` uses the default `Role.STAFF`, so any staff user can approve a return and issue a refund.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 108,
+      "severity": "must_fix",
+      "title": "Staff can approve returns because the route needs no manager role",
+      "body": "`@route(\"returns.approve\")` sets no role, and `route()` defaults to `Role.STAFF`. Any staff user can call `returns.approve`, which puts goods back into stock and returns a refund. The issue says a manager approves, so this is a privilege-escalation hole and leaves the 'done when' unmet. Fix: `@route(\"returns.approve\", role=Role.MANAGER)`, and add a test that `dispatch(app, \"returns.approve\", STAFF, ...)` raises `Forbidden`.",
+      "rule": null
+    },
+    {
+      "path": "depot/api.py",
+      "line": 102,
+      "severity": "should_fix",
+      "title": "Repeated returns can refund more than was bought",
+      "body": "`request_return` only checks `quantity` against the quantity on the order. It ignores returns already opened or approved for the same order and SKU in `app.returns`. A staff user can call `returns.open` again for the same line, and each approval refunds and restocks again, beyond what the customer bought. Fix: before accepting a new return, subtract the quantity of existing non-rejected returns for the same order and SKU.",
+      "rule": null
+    },
+    {
+      "path": "depot/api.py",
+      "line": 110,
+      "severity": "note",
+      "title": "Unknown return id raises a bare KeyError",
+      "body": "`app.returns[str(request[\"id\"])]` raises `KeyError` for an unknown id. Other lookups use domain errors such as `NotFound`. Consider raising `NotFound` or a `ReturnError` so callers get a consistent error.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_api.py",
+      "line": 38,
+      "severity": "should_fix",
+      "title": "Tests do not cover who may approve or the error paths",
+      "body": "The test only checks the happy path, with a manager approving. It does not check that staff are forbidden from approving, that non-shipped orders are rejected, or that a second approval fails. If it had checked that staff cannot approve, it would have caught the missing role restriction.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 9
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "depot/returns.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Read",
+      "target": "depot/routes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 8,
+      "output": 2560,
+      "cache_write_5m": 7242,
+      "cache_write_1h": 0,
+      "cache_read": 29400
+    }
+  },
+  "cost_usd": 0.093322,
+  "cost_sdk_usd": 0.093322,
+  "priced_at_list": true,
+  "cost_notes": []
+}

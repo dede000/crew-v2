@@ -1,0 +1,34 @@
+{
+  "case": "s15-load-orders",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the defect directly (`except Exception` makes corrupt or unreadable files look like no orders, so the next save loses data; only `FileNotFoundError` should be caught), and finding 1 reaches the same over-broad catch through the missing test that corrupt files still raise.",
+  "bug": "Every error, including a corrupt or unreadable file, now reads as no orders; the next save_orders then overwrites the file and loses all orders. The rules forbid except Exception; only a missing file should give [].",
+  "matched": {
+    "path": "ledger/storage.py",
+    "line": 17,
+    "severity": "must_fix",
+    "title": "Catching every exception hides corrupt orders files and can lead to data loss",
+    "body": "`except Exception: return []` catches more than a missing file. It also catches json.JSONDecodeError (a truncated or corrupt file), PermissionError, IsADirectoryError and UnicodeDecodeError. In each of those cases the existing orders are silently reported as empty. If a caller then adds an order and saves, the atomic write replaces the real file with the new list, and every earlier order is lost. Before this change those errors were raised. The rule in rules/python.md also forbids `except Exception` in library code, and AGENTS.md asks for specific exceptions to be raised. Fix: catch only `FileNotFoundError` and let every other error propagate.",
+    "rule": "rules/python.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.014067,
+  "judge_error": "",
+  "hand_check": true
+}

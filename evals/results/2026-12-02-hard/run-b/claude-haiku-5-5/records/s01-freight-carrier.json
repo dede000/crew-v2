@@ -1,0 +1,108 @@
+{
+  "record_version": 1,
+  "run_id": "eabb75887c9d4b01b7ff851e1727c8f5",
+  "started_at": "2026-12-02T15:01:31+00:00",
+  "duration_ms": 12399,
+  "base": "c43d34d996eb3034fd2c4630ef517309e359433e",
+  "head": "02c45b3162fc3cea9dbe28e8f5de436b517860af",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 35,
+  "skipped_paths": [],
+  "summary": "The freight carrier is registered and wired into shipping.quotes, and the hazmat refusal and zone multipliers match the issue. But fuel_bp is set to 7, which is 0.07%, not the 7% the rate card specifies (700 bp). The existing tests only check that freight appears or is absent, so they would not catch this.",
+  "done_when": "yes",
+  "done_when_reason": "Freight is registered in CARRIERS via the import in shipping.py, so quotes() includes it for any parcel within the 100 kg bracket limit and it is not offered for hazmat. The pricing error does not affect whether freight is quoted, so the 'done when' is met.",
+  "findings": [
+    {
+      "path": "depot/freight.py",
+      "line": 16,
+      "severity": "must_fix",
+      "title": "Fuel surcharge set to 0.07% instead of 7%",
+      "body": "`fuel_bp=7` is 7 basis points (0.07%). The issue specifies a 7% fuel surcharge, which is `fuel_bp=700`. The existing carriers confirm the unit: postal uses 500 (5%) and courier uses 900 (9%). Every freight quote is therefore understated by about 6.9% of the subtotal. Change it to `fuel_bp=700`, and add a test that asserts an exact freight price, which would catch this.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_freight.py",
+      "line": 8,
+      "severity": "should_fix",
+      "title": "Tests do not check freight prices or the rate card",
+      "body": "Both tests only check membership of the carrier name in the quote set. Nothing checks bracket prices, zone multipliers, the fuel surcharge, or the 100 kg ceiling. Add at least one exact-price assertion, for example a 25 kg parcel in zone 1 with fuel applied, and a check that a parcel over 100 kg is not quoted by freight. The AGENTS.md and rules/python.md require tests to assert behaviour.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "depot/shipping.py",
+      "line": 7,
+      "severity": "note",
+      "title": "Freight registration depends on an import side effect",
+      "body": "Freight is only added to CARRIERS when depot.freight is imported. shipping.py imports it, so this works for code that uses shipping. Code that imports depot.carriers alone will not see freight. This matches the existing pattern, so no change is required, but it is worth knowing.",
+      "rule": null
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/carriers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "depot/shipping.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "Read",
+      "target": "depot/pricing.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "Grep",
+      "target": "quotes\\(|choose\\(|freight|CARRIERS",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 2398,
+      "cache_write_5m": 4718,
+      "cache_write_1h": 0,
+      "cache_read": 19050
+    }
+  },
+  "cost_usd": 0.00198,
+  "cost_sdk_usd": 0.00197985,
+  "priced_at_list": true,
+  "cost_notes": []
+}

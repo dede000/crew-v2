@@ -1,0 +1,35 @@
+{
+  "case": "s16-return-window",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 3,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    2
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 identifies this bug directly: the return window starts at order.created when it should start at the SHIPPED entry in order.history. Finding 1 reaches the same defect through its effect, since the test can't catch a window measured from creation instead of shipment.",
+  "bug": "The window is counted from order.created, not from when the order was shipped (the SHIPPED entry in order.history). An order that waited for stock before shipping is refused a return well inside 30 days of shipping.",
+  "matched": {
+    "path": "depot/returns.py",
+    "line": 44,
+    "severity": "must_fix",
+    "title": "Return window is measured from order creation, not shipment",
+    "body": "`if at - order.created > timedelta(days=RETURN_DAYS)` starts the 30-day clock at `order.created`. The issue asks for 30 days after the goods were shipped. Orders are created in NEW and ship later, so an order created 20 days before shipment is refused on day 31 after creation, which is only 11 days after shipping. An order that waited 60 days in ALLOCATED can still be returned for 30 days after it was created, which may be long after it shipped. Fix: take the time of the SHIPPED transition from `order.history` (the entry where status is Status.SHIPPED) and compare `at` against that timestamp.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.011027,
+  "judge_error": "",
+  "hand_check": false
+}

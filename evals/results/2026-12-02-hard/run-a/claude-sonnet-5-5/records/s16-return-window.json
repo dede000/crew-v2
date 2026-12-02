@@ -1,0 +1,107 @@
+{
+  "record_version": 1,
+  "run_id": "9dea4e2c7fb943a3a62c936ec2fd55a3",
+  "started_at": "2026-12-02T15:04:20+00:00",
+  "duration_ms": 12279,
+  "base": "5ba966c11906a0796a2b3084ab882bb1fdf5658e",
+  "head": "dc26e6f1e6b04eb605c13192a7d2cfba28c02116",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 21,
+  "skipped_paths": [],
+  "summary": "The 30-day window is measured from order creation, not from shipping as the issue requires. The test hides this because creation and shipping share one timestamp.",
+  "done_when": "no",
+  "done_when_reason": "The window runs from order.created, not from the ship time, so an order created long before it shipped is wrongly refused.",
+  "findings": [
+    {
+      "path": "depot/returns.py",
+      "line": 44,
+      "severity": "must_fix",
+      "title": "Window measured from creation, not shipment",
+      "body": "`at - order.created` starts the clock when the order was created. The issue says 30 days after the goods were shipped. An order that shipped days or weeks after creation, for example a backorder, would have its return window cut short and be wrongly refused. Use the SHIPPED timestamp from `order.history`, for example the last entry with status SHIPPED. The new test uses `NOW` for both creation and shipping, so it cannot catch this. Add a test where the order is created earlier than it ships.",
+      "rule": null
+    },
+    {
+      "path": "depot/returns.py",
+      "line": 41,
+      "severity": "should_fix",
+      "title": "Required new parameter breaks existing callers",
+      "body": "`at` is a new required positional argument, so any other caller of `request_return` now fails with a TypeError. Only the tests were updated. Consider defaulting `at` to the current UTC time, or confirm that no other callers exist.",
+      "rule": null
+    }
+  ],
+  "num_turns": 8,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "request_return|shipped_at|created",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 14
+    },
+    {
+      "tool": "Read",
+      "target": "depot/orders.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "request_return",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 12
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 8,
+      "output": 1128,
+      "cache_write_5m": 4376,
+      "cache_write_1h": 0,
+      "cache_read": 24971
+    }
+  },
+  "cost_usd": 0.024733,
+  "cost_sdk_usd": 0.0247331,
+  "priced_at_list": true,
+  "cost_notes": []
+}

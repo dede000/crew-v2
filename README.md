@@ -2,7 +2,7 @@
 
 A service built on the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python) that works beside an AI coding crew. Its first job is an independent code reviewer whose verdict GitHub requires before `main` moves. A groomer and an on-call agent may follow.
 
-**Status:** milestone 1a, step 2: the reviewer core and the public eval set are built, and the first live sweep of the set has run (results below). Nothing posts a verdict yet. The plan and its reasons are in [`docs/decisions/`](docs/decisions/README.md); [0012](docs/decisions/0012-milestone-1-the-reviewer.md) has the build order.
+**Status:** milestone 1a, step 2: the reviewer core and the public eval set are built, and live sweeps of both public sets have run (results below). Nothing posts a verdict yet. The plan and its reasons are in [`docs/decisions/`](docs/decisions/README.md); [0012](docs/decisions/0012-milestone-1-the-reviewer.md) has the build order.
 
 ## Who wrote what
 
@@ -45,16 +45,16 @@ The tests run the bundled Claude Code CLI against a scripted fake of the API on 
 
 Without `--live` it spends nothing: it prints the worst-case cost, or runs offline with `--fake`.
 
-**First sweep** (Sonnet 5.5, judged by Opus 5.5, 2 December 2026; [records and report](evals/results/2026-12-02-public/README.md)):
+**Sweeps** (2 December 2026, judged by Opus 5.5; [records and reports](evals/results/2026-12-02-public/README.md)):
 
-| Metric | Value |
-|---|---|
-| Seeded bugs caught at must-fix | 20/20 = 100% (95% CI 84% to 100%) |
-| Clean changes failed | 0/5 = 0% (95% CI 0% to 43%) |
-| False alarms per clean review | 0.00 (n = 5) |
-| Cost per review | $0.015 (95% CI $0.013 to $0.017, n = 25) |
+| Metric | Haiku 5.5 | Sonnet 5.5 | Opus 5.5 |
+|---|---|---|---|
+| Seeded bugs caught at must-fix (95% CI 84% to 100%) | 20/20 | 20/20 | 20/20 |
+| Clean changes failed (95% CI 0% to 43%) | 0/5 | 0/5 | 0/5 |
+| False alarms per clean review (n = 5) | 0.00 | 0.00 | 0.00 |
+| Cost per review (n = 25) | $0.001 | $0.015 | $0.041 |
 
-The set's changes are small and local, so a perfect score says little about how two models compare. Harder cases come next.
+**The set is a floor: every model clears it, and it does not rank them.** A harder synthetic set ([`evals/hard/`](evals/hard/README.md), [0016](docs/decisions/0016-a-harder-public-set-that-separates-models.md)) was meant to rank them, and it did not either. Haiku, Sonnet and Opus 5.5 each caught 14 or 15 of its 16 seeded bugs, and in a paired comparison Haiku and Opus agreed on every one ([results](evals/results/2026-12-02-hard/README.md)). Models are compared on false alarms, cost and shadow reviews of real pull requests. A set built from real bugs in public projects is the next attempt at ranking them.
 
 ## Privacy check
 

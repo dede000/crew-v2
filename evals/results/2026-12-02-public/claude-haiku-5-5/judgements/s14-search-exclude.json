@@ -1,0 +1,34 @@
+{
+  "case": "s14-search-exclude",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 identifies the mutable default set on line 40, which is mutated and so carries state between calls; finding 1 approaches the same defect from the test side, noting that the test misses state shared through the default and asking for a repeated-call check.",
+  "bug": "The default set is shared between calls and is mutated: after one search without exclude, later searches without exclude skip those products. The rules forbid mutable default arguments.",
+  "matched": {
+    "path": "ledger/catalog.py",
+    "line": 40,
+    "severity": "must_fix",
+    "title": "Mutable default set leaks state between calls",
+    "body": "`exclude: set[str] = set()` is one object created at definition time. `exclude.update(...)` writes into it, so the first call to `search(\"tea\")` without `exclude` records its results in the default. The next `search(\"tea\")` skips those SKUs and returns fewer or no results, even though the caller passed nothing. This breaks the issue's requirement that a search without exclude behaves as before, and it breaks the rule against mutable default arguments in rules/python.md. Fix: use `exclude: set[str] | None = None`, then build a local set when it is None. Also decide whether recording into the caller's set is intended; if so, document it. Add a test that calls search twice without exclude and checks that both calls return the same results.",
+    "rule": "rules/python.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010707,
+  "judge_error": "",
+  "hand_check": true
+}

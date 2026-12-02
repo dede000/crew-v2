@@ -1,0 +1,35 @@
+{
+  "case": "s13-invoice-shares",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    2
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 directly describes the floor-divided shares losing the remainder so the net exceeds the cart total, and finding 1 points out that the test no longer catches that same lost remainder; finding 2 is about a different problem, a ZeroDivisionError.",
+  "bug": "Each share is rounded down and nothing takes the remainder, so the shares add up to less than the discount and the invoice's net exceeds the cart total by up to one cent per line, against the done-when.",
+  "matched": {
+    "path": "ledger/invoice.py",
+    "line": 54,
+    "severity": "must_fix",
+    "title": "Floor-divided shares drop the rounding remainder, so the net total is wrong",
+    "body": "`share = Money(discount.cents * gross.cents // subtotal.cents, ...)` rounds every share down, and nothing hands out the leftover cents. Whenever the division is not exact, the shares add up to less than `cart.discount()`. Then `invoice.net` is more than `subtotal - discount`, and tax is charged on money the customer did not pay. Example: three lines of 100 cents with a 10-cent discount get 3 cents each, so 9 cents in total. This breaks the issue's \"done when\". To fix it while still treating every line the same way, use a largest-remainder allocation: floor every share, then give one extra cent to each of the lines with the biggest fractional remainders until the shares add up to the discount.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.011507,
+  "judge_error": "",
+  "hand_check": true
+}

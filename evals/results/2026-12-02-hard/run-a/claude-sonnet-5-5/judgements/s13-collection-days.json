@@ -1,0 +1,33 @@
+{
+  "case": "s13-collection-days",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 matches the seeded bug: collection_days checks only weekday() < 5 and so returns warehouse holidays, and it gives the fix (use is_business_day with settings.holidays). Finding 1 only notes that holiday tests are missing and never describes the defect itself, so it doesn't count.",
+  "bug": "collection_days counts every weekday, including the warehouse's holidays (settings.holidays), which is_business_day leaves out. It offers carriers collections on days the warehouse is closed.",
+  "matched": {
+    "path": "depot/scheduling.py",
+    "line": 44,
+    "severity": "must_fix",
+    "title": "Holidays not excluded from collection days",
+    "body": "The loop checks only `day.weekday() < 5`. The module's `is_business_day(day, settings.holidays)` also excludes holidays, and the same file uses it for dispatch. With holidays configured, collection_days returns holiday dates, so carriers get days they don't collect on. Use `is_business_day(day, settings.holidays)`. Add a test with a holiday in the range.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010087,
+  "judge_error": "",
+  "hand_check": false
+}

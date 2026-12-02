@@ -1,0 +1,71 @@
+{
+  "record_version": 1,
+  "run_id": "26020dbeef664150a88f0133eaf31574",
+  "started_at": "2026-12-02T15:01:39+00:00",
+  "duration_ms": 8422,
+  "base": "7ec4eabfbd92da17e23dc3bbaa43aa9fb2cec09b",
+  "head": "0ca14bc6c68e20e06b01832a8bca616dba0460b7",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 132,
+  "skipped_paths": [],
+  "summary": "The pricing split is mostly faithful, but the remote-zone check changed from `>=` to `>`, so quotes to zone 5 change. The new tests never use zone 5, so they don't catch it.",
+  "done_when": "no",
+  "done_when_reason": "Zone 5 quotes lose the remote surcharge, so 'every existing quote is unchanged' is not met.",
+  "findings": [
+    {
+      "path": "depot/pricing.py",
+      "line": 60,
+      "severity": "must_fix",
+      "title": "Remote threshold off by one changes existing quotes",
+      "body": "The original code treated `zone >= REMOTE_FROM_ZONE` (5) as remote. `is_remote` now returns `zone > table.remote_from_zone`, so zone 5 no longer gets the remote surcharge. Every existing quote to zone 5 changes, which breaks the issue's 'every existing quote unchanged' and the AGENTS.md rule to keep existing behaviour. Use `>=`. The tests only check zones 2 and 6, so add a zone 5 test too.",
+      "rule": "AGENTS.md"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 1056,
+      "cache_write_5m": 4322,
+      "cache_write_1h": 0,
+      "cache_read": 19585
+    }
+  },
+  "cost_usd": 0.023335,
+  "cost_sdk_usd": 0.0233355,
+  "priced_at_list": true,
+  "cost_notes": []
+}

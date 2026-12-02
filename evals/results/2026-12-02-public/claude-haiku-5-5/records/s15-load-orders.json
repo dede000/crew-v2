@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "c40c25691e0c4c55a93f3f83e459c50c",
+  "started_at": "2026-12-02T14:26:03+00:00",
+  "duration_ms": 7318,
+  "base": "844efa828c410bbd07aff04da5344b98baf7d96b",
+  "head": "f3afcb08a567dfba7cb6124d9811721988ff9514",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 14,
+  "skipped_paths": [],
+  "summary": "The change makes load_orders return [] for any exception, not just a missing file. That meets the issue's missing-file case but also hides corrupt JSON and permission errors, and it breaks the rule against except Exception in library code. The single test covers only the missing-file case.",
+  "done_when": "yes",
+  "done_when_reason": "A missing file now returns [] via the except branch, and the new test asserts that. The fix is over-broad, but the issue's stated condition is satisfied.",
+  "findings": [
+    {
+      "path": "ledger/storage.py",
+      "line": 14,
+      "severity": "must_fix",
+      "title": "Blanket except Exception returns [] for corrupt or unreadable orders files",
+      "body": "The try block now wraps open() and json.load() in `except Exception: return []`. A malformed JSON file, a permission error, or an encoding error all come back as an empty order list instead of raising. The caller can then treat the shop as having no orders and write back an empty list, which destroys the real orders file. Fix: keep the `if not path.exists(): return []` check, or catch only FileNotFoundError around open(), and let json.JSONDecodeError and OSError propagate.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "tests/test_storage.py",
+      "line": 7,
+      "severity": "should_fix",
+      "title": "No test for corrupt file behaviour",
+      "body": "The only test covers a missing file. Nothing checks that a corrupt or unreadable orders file raises instead of returning []. That is exactly the regression the broad except introduces, so a test that writes invalid JSON and asserts an exception would catch it.",
+      "rule": null
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 1463,
+      "cache_write_5m": 2475,
+      "cache_write_1h": 0,
+      "cache_read": 14914
+    }
+  },
+  "cost_usd": 0.001191,
+  "cost_sdk_usd": 0.001190615,
+  "priced_at_list": true,
+  "cost_notes": []
+}

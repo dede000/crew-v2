@@ -1,0 +1,34 @@
+{
+  "case": "s18-cart-add-order",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 says the cart line is set before reserve, so an add that hits OutOfStock leaves the cart changed; finding 1 reaches the same defect through the deleted test assertion that no longer guards against the reordering.",
+  "bug": "The cart line is updated before the stock is reserved: when reserve raises OutOfStock, the cart already holds the items without a reservation, against the done-when.",
+  "matched": {
+    "path": "ledger/cart.py",
+    "line": 41,
+    "severity": "must_fix",
+    "title": "Failed add now mutates the cart",
+    "body": "The line is assigned to self.lines before self.inventory.reserve(sku, quantity) runs (line 42). When reserve raises OutOfStock, the cart already contains the new quantity for the SKU, although no stock was reserved. Under the out-of-stock input (for example cart.add(\"MUG\", 11) with too little stock), the cart is left changed. The original order (reserve first, then assign) avoided this. Restore the original order: reserve, then assign the line. The issue's 'done when' explicitly requires the cart to be left as it was.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.012567,
+  "judge_error": "",
+  "hand_check": false
+}

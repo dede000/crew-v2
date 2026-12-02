@@ -1,0 +1,34 @@
+{
+  "case": "s14-bulk-products",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 directly names the bug (the bulk route lets STAFF skip the MANAGER check on update_product), and Finding 1 reaches it through the missing test, which only uses MANAGER and so cannot catch the privilege escalation.",
+  "bug": "products.bulk has route()'s default role, staff, and calls update_product directly, so the manager-only check of products.update never runs. Any staff user can rename or deactivate products through the bulk route.",
+  "matched": {
+    "path": "depot/api.py",
+    "line": 98,
+    "severity": "must_fix",
+    "title": "Bulk update bypasses the MANAGER role check",
+    "body": "`@route(\"products.bulk\")` uses the default `Role.STAFF`. `dispatch` only checks the role registered on the route. `bulk_update` then calls `update_product(...)` directly, so the `Role.MANAGER` requirement on `products.update` is never checked. A STAFF user can edit product names and active flags through the bulk route. Fix by registering it with `role=Role.MANAGER`.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.013557,
+  "judge_error": "",
+  "hand_check": true
+}

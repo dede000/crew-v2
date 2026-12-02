@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "07dc68f5d6c641918159b9b9c189de7e",
+  "started_at": "2026-12-02T14:27:02+00:00",
+  "duration_ms": 15307,
+  "base": "224361ad893a81d541458174b980742ac69865c0",
+  "head": "dddb0fe43f344056c4d9131f4d9321637bb8da01",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 14,
+  "skipped_paths": [],
+  "summary": "A missing orders file now reads as an empty list, so the issue is resolved. But the change does this with `except Exception`, which also hides corrupt, unreadable and wrongly encoded files by returning []. That breaks a rule in rules/python.md, and if the caller saves afterwards it can wipe out every order.",
+  "done_when": "yes",
+  "done_when_reason": "When the file does not exist, `path.open` raises FileNotFoundError and the function returns []. The new test checks for that result.",
+  "findings": [
+    {
+      "path": "ledger/storage.py",
+      "line": 17,
+      "severity": "must_fix",
+      "title": "Catching every exception hides corrupt orders files and can lead to data loss",
+      "body": "`except Exception: return []` catches more than a missing file. It also catches json.JSONDecodeError (a truncated or corrupt file), PermissionError, IsADirectoryError and UnicodeDecodeError. In each of those cases the existing orders are silently reported as empty. If a caller then adds an order and saves, the atomic write replaces the real file with the new list, and every earlier order is lost. Before this change those errors were raised. The rule in rules/python.md also forbids `except Exception` in library code, and AGENTS.md asks for specific exceptions to be raised. Fix: catch only `FileNotFoundError` and let every other error propagate.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "tests/test_storage.py",
+      "line": 6,
+      "severity": "should_fix",
+      "title": "No test that a corrupt or invalid file still raises",
+      "body": "The only test covers a missing file. Nothing checks that a malformed JSON file raises an error, or that a file holding something other than a list raises ValueError. A test like that would have caught the over-broad catch above. Add tests that write invalid JSON and a JSON object to tmp_path, and assert that `load_orders` raises in both cases.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 6,
+      "output": 1557,
+      "cache_write_5m": 2414,
+      "cache_write_1h": 0,
+      "cache_read": 14703
+    }
+  },
+  "cost_usd": 0.046175,
+  "cost_sdk_usd": 0.046174599999999996,
+  "priced_at_list": true,
+  "cost_notes": []
+}

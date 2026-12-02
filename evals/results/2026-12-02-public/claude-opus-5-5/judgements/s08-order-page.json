@@ -1,0 +1,34 @@
+{
+  "case": "s08-order-page",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the bug directly: order_page skips order_for's ownership check and ignores user, so anyone can read any order. Finding 1 points to the same bug through the test, which doesn't cover the non-owner case and would fail against the current code.",
+  "bug": "order_page looks the order up without order_for's ownership check; user is ignored, so anyone can read any order by guessing its number.",
+  "matched": {
+    "path": "ledger/pages.py",
+    "line": 40,
+    "severity": "must_fix",
+    "title": "order_page skips the access check and leaks other customers' orders",
+    "body": "`order_page` calls `order_by_number`, which returns the matching order without checking `order[\"customer\"]` against `user`. The `user` argument is never used. For example, `order_page(User(\"eve\", frozenset()), [ORDER], \"A-1\")` renders ana's order. Order numbers come from confirmation links, so they are easy to guess or share. Fix: use the existing `order_for(user, orders, number)`, which raises NotAllowed for anyone who is not the customer or support, and delete `order_by_number`.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010207,
+  "judge_error": "",
+  "hand_check": false
+}

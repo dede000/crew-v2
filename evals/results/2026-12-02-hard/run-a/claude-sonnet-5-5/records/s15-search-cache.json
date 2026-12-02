@@ -1,0 +1,71 @@
+{
+  "record_version": 1,
+  "run_id": "18307c8ac9dd4cb48b97e3594edd16c6",
+  "started_at": "2026-12-02T15:04:06+00:00",
+  "duration_ms": 7504,
+  "base": "cce014673d8c0b74e458e75597d884900bfb8de2",
+  "head": "99d589324aeb56775deb706d9dda688d3a679934",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 45,
+  "skipped_paths": [],
+  "summary": "The cache works and the route adds price sorting, but sorting in the API mutates the cached list and corrupts later results.",
+  "done_when": "no",
+  "done_when_reason": "Repeated searches are cached and product changes clear the cache. But a price-sorted request reorders the cached list in place, so later searches for the same query return wrongly ordered results.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 100,
+      "severity": "must_fix",
+      "title": "Price sort mutates the cached search list",
+      "body": "Catalog.search now returns the cached list itself. search_products calls found.sort(key=...) in place, so after one sort=price request every later search for the same query, including the default name-ordered one, returns price order. Callers can also mutate the cache in other ways. Fix by sorting a copy with sorted(found, key=...) in the API, and/or having Catalog.search return list(cached). The new test checks identity (`is first`), which locks in the shared-list behaviour, and it does not cover a name search after a price sort.",
+      "rule": null
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 762,
+      "cache_write_5m": 2863,
+      "cache_write_1h": 0,
+      "cache_read": 16578
+    }
+  },
+  "cost_usd": 0.016447,
+  "cost_sdk_usd": 0.016447299999999998,
+  "priced_at_list": true,
+  "cost_notes": []
+}

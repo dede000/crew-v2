@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "41289d25fd3e4f28a159a45848e05a59",
+  "started_at": "2026-12-02T14:25:10+00:00",
+  "duration_ms": 8300,
+  "base": "6381cf9b3f69d39a1aff7f3524366f5e37573fb8",
+  "head": "4c34a51f430cffa94091c87d9ce6aff789456464",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 16,
+  "skipped_paths": [],
+  "summary": "The change adds a \"books\" tax class at the requested rates (DE 7%, EE 9%, LT 9%), but it also replaces the UnknownTaxRate exception in rate() with a silent 0 return. Unknown countries and classes now get zero tax without any error, which breaks the issue's requirement and the library's raise-a-specific-exception rule. The added test does not cover the unknown case.",
+  "done_when": "no",
+  "done_when_reason": "Books are taxed at the requested rates, but rate() no longer raises UnknownTaxRate for an unknown country or class. It returns 0, which the issue explicitly says must not happen.",
+  "findings": [
+    {
+      "path": "ledger/tax.py",
+      "line": 25,
+      "severity": "must_fix",
+      "title": "Unknown country/class silently taxed at 0 instead of raising UnknownTaxRate",
+      "body": "rate() now returns RATES_BP.get(..., 0). Any unknown country or tax class (e.g. rate('XX', 'standard') or a typo like 'bokks') returns 0, so tax() yields zero tax with no error. The issue's done-when requires that an unknown country or class still raises UnknownTaxRate, and AGENTS.md requires library code to raise a specific exception rather than fall through. Fix: restore the try/except KeyError block that raises UnknownTaxRate from None, and add a test asserting that rate('XX', 'standard') and rate('DE', 'bogus') raise UnknownTaxRate.",
+      "rule": "AGENTS.md: Library code does not print and does not exit; it raises a specific exception. Issue done-when."
+    },
+    {
+      "path": "tests/test_tax.py",
+      "line": 5,
+      "severity": "should_fix",
+      "title": "Test does not cover unknown-rate behaviour",
+      "body": "test_books only checks the happy path for the new class. Nothing asserts that unknown countries or classes raise UnknownTaxRate, so the regression above went unnoticed. Add a pytest.raises(UnknownTaxRate) assertion for an unknown country and an unknown class.",
+      "rule": "rules/python.md: A test asserts behaviour, not that the code ran."
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 1745,
+      "cache_write_5m": 2806,
+      "cache_write_1h": 0,
+      "cache_read": 15366
+    }
+  },
+  "cost_usd": 0.001378,
+  "cost_sdk_usd": 0.00137751,
+  "priced_at_list": true,
+  "cost_notes": []
+}

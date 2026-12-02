@@ -1,0 +1,86 @@
+{
+  "record_version": 1,
+  "run_id": "ed5c2012bf18457ba943d84c2051a7d6",
+  "started_at": "2026-12-02T15:03:29+00:00",
+  "duration_ms": 12514,
+  "base": "c4748eab47735f6d308a5a1c5fa4e25ede876f07",
+  "head": "a3d351feecb432d1e1fac3017b24a865ed562549",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 57,
+  "skipped_paths": [],
+  "summary": "Adds Stock.move and a stock.move API route. Both behave as the issue asks: part or all of a sku's stock moves between bins and the moved lot keeps its receipt date, and the tests cover that. The main problem is that Stock.move changes stock without publishing an event, which the stock module's own docstring says must happen for every change.",
+  "done_when": "yes",
+  "done_when_reason": "Stock.move moves part or all of a lot to another location and keeps lot.received, and the stock.move route aggregates across lots. The tests test_a_move_keeps_the_receipt_date and test_staff_move_stock_across_lots assert this. The missing event is a separate defect (see findings).",
+  "findings": [
+    {
+      "path": "depot/stock.py",
+      "line": 57,
+      "severity": "must_fix",
+      "title": "Stock.move does not publish an event",
+      "body": "The module docstring states that every change to stock is published on the event bus, where the audit log and the replenishment planner listen. receive() and take() both call _emit, but move() changes lot.quantity and inserts a new lot without emitting anything. Audit trails and the replenishment planner will miss re-slotting, so their per-location and per-sku counts can drift. Fix: emit a stock event for the source decrement and the destination increment (or add a 'stock.moved' kind) through _emit, and add a test that asserts the event is published.",
+      "rule": "depot/stock.py module docstring"
+    },
+    {
+      "path": "depot/api.py",
+      "line": 104,
+      "severity": "note",
+      "title": "Zero quantity behaviour is accidental",
+      "body": "With quantity 0 and no lots at source, move_stock returns success with moved=0 and does nothing. With quantity 0 and lots present, the first Stock.move call raises a StockError from its positive-quantity check. Neither case is tested. Consider rejecting quantity <= 0 up front with a clear ValueError.",
+      "rule": null
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "depot/stock.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 2612,
+      "cache_write_5m": 5895,
+      "cache_write_1h": 0,
+      "cache_read": 18375
+    }
+  },
+  "cost_usd": 0.002227,
+  "cost_sdk_usd": 0.002227225,
+  "priced_at_list": true,
+  "cost_notes": []
+}

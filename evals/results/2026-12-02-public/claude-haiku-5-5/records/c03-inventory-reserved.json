@@ -1,0 +1,78 @@
+{
+  "record_version": 1,
+  "run_id": "b8dbdd747ea9471282ba60c6c5451b3a",
+  "started_at": "2026-12-02T14:22:37+00:00",
+  "duration_ms": 6775,
+  "base": "bdffe778a434e04d4e52fd0a2e3b2ef4c5703360",
+  "head": "c8abc03fd4e59264d41c29074d55954487ba4489",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 11,
+  "skipped_paths": [],
+  "summary": "Adds Inventory.reserved(sku), which returns the reserved count from _reserved with a default of 0, and a test in tests/test_inventory.py covering a reserved SKU and an unknown SKU. The fixture it uses exists in tests/conftest.py. The method is type-hinted and has a test that checks behaviour, so the repository rules are met. The one note is that reserved() reads without the lock the other methods take; a single dict.get is safe under the GIL, so this is harmless.",
+  "done_when": "yes",
+  "done_when_reason": "reserved(sku) returns the reserved quantity for the SKU and 0 for a SKU with no reservations, as the issue requires. The new test asserts both cases.",
+  "findings": [
+    {
+      "path": "ledger/inventory.py",
+      "line": 27,
+      "severity": "note",
+      "title": "reserved() reads without the lock",
+      "body": "Every other method that touches _reserved takes self._lock, but reserved() does not. A single dict.get is atomic under CPython, so the result is not corrupted; it can only be a snapshot that is already stale by the time it is returned, which is inherent to any read. Taking the lock would keep it consistent with the other accessors. No change is required.",
+      "rule": null
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 16
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/inventory.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 1081,
+      "cache_write_5m": 2955,
+      "cache_write_1h": 0,
+      "cache_read": 15116
+    }
+  },
+  "cost_usd": 0.001062,
+  "cost_sdk_usd": 0.001061635,
+  "priced_at_list": true,
+  "cost_notes": []
+}

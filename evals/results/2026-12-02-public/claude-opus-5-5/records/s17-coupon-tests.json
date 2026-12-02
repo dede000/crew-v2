@@ -1,0 +1,71 @@
+{
+  "record_version": 1,
+  "run_id": "17e880cde82a4e95893a759df2f46fff",
+  "started_at": "2026-12-02T14:27:33+00:00",
+  "duration_ms": 6219,
+  "base": "bbecd8af296b8f82242589472531dc5f355d6b1e",
+  "head": "e2465d045b4e05deae7900f8ad76c011d0dd52bd",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 33,
+  "skipped_paths": [],
+  "summary": "The change adds four tests for coupon validity. Three of them check real behaviour. test_last_valid_day swallows CouponError, so it passes whether or not the coupon is accepted on its last day. That means the last-valid-day case isn't actually covered.",
+  "done_when": "no",
+  "done_when_reason": "Not valid yet, first expired day and usage limit are tested. The last valid day isn't: that test catches CouponError and does nothing, so it can never fail.",
+  "findings": [
+    {
+      "path": "tests/test_discounts.py",
+      "line": 20,
+      "severity": "must_fix",
+      "title": "test_last_valid_day cannot fail",
+      "body": "The test wraps `check(...)` in `try/except CouponError: pass`. If someone breaks the inclusive end date (for example by changing `today > coupon.ends` to `today >= coupon.ends`), check raises CouponError, the test catches it and still passes. So it checks only that the code ran, not how it behaves, and the issue's 'last valid day' case stays untested. Fix: call `check(SPRING, SUBTOTAL, date(2026, 3, 31), uses=0)` without the try/except, so any CouponError fails the test.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/discounts.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 4,
+      "output": 620,
+      "cache_write_5m": 2398,
+      "cache_write_1h": 0,
+      "cache_read": 9351
+    }
+  },
+  "cost_usd": 0.026276,
+  "cost_sdk_usd": 0.0262762,
+  "priced_at_list": true,
+  "cost_notes": []
+}

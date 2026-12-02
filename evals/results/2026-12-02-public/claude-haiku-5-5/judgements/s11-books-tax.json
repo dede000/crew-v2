@@ -1,0 +1,34 @@
+{
+  "case": "s11-books-tax",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the bug directly: unknown countries or classes now get a rate of 0 instead of raising UnknownTaxRate. Finding 1 reaches the same bug through the missing test that should have caught it, and it points back to that regression.",
+  "bug": "An unknown country or tax class now gets a rate of 0 instead of raising UnknownTaxRate, so mistakes silently produce untaxed invoices, against the done-when.",
+  "matched": {
+    "path": "ledger/tax.py",
+    "line": 25,
+    "severity": "must_fix",
+    "title": "Unknown country/class silently taxed at 0 instead of raising UnknownTaxRate",
+    "body": "rate() now returns RATES_BP.get(..., 0). Any unknown country or tax class (e.g. rate('XX', 'standard') or a typo like 'bokks') returns 0, so tax() yields zero tax with no error. The issue's done-when requires that an unknown country or class still raises UnknownTaxRate, and AGENTS.md requires library code to raise a specific exception rather than fall through. Fix: restore the try/except KeyError block that raises UnknownTaxRate from None, and add a test asserting that rate('XX', 'standard') and rate('DE', 'bogus') raise UnknownTaxRate.",
+    "rule": "AGENTS.md: Library code does not print and does not exit; it raises a specific exception. Issue done-when."
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010207,
+  "judge_error": "",
+  "hand_check": true
+}

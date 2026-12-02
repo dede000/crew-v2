@@ -1,0 +1,71 @@
+{
+  "record_version": 1,
+  "run_id": "9ec337fc9a154b66ab8ae08bafde7cf5",
+  "started_at": "2026-12-02T14:26:44+00:00",
+  "duration_ms": 4531,
+  "base": "1ecb3faf4306650a4f595ce391b8be9d196078dc",
+  "head": "37a251c9133529b33617de0c8df87aee954990a3",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 4,
+  "skipped_paths": [],
+  "summary": "The change renames Inventory.release to unreserve and updates the call in ledger/cart.py. It misses a caller in ledger/orders.py, which still calls inventory.release and will fail with AttributeError at runtime. The issue's done-when is therefore not met.",
+  "done_when": "no",
+  "done_when_reason": "The issue requires that nothing calls release any more. ledger/orders.py:32 still calls inventory.release(sku, line.quantity), and the method no longer exists after the rename.",
+  "findings": [
+    {
+      "path": "ledger/orders.py",
+      "line": 32,
+      "severity": "must_fix",
+      "title": "Remaining call to the renamed Inventory.release",
+      "body": "The rename removes Inventory.release, but ledger/orders.py line 32 still calls `inventory.release(sku, line.quantity)`. Any code path that reaches this line (for example cancelling or failing an order) will raise AttributeError at runtime, and the issue's done-when ('nothing calls release any more') is not met. Change the call to `inventory.unreserve(sku, line.quantity)`. Tests covering that path should then be run, since the grep shows no test exercises it under the new name.",
+      "rule": null
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 7
+    },
+    {
+      "tool": "Grep",
+      "target": "\\.release\\(|def release|unreserve",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 13
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 773,
+      "cache_write_5m": 1907,
+      "cache_write_1h": 0,
+      "cache_read": 9281
+    }
+  },
+  "cost_usd": 0.000718,
+  "cost_sdk_usd": 0.000718085,
+  "priced_at_list": true,
+  "cost_notes": []
+}

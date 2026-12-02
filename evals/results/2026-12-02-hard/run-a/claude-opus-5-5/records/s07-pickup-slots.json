@@ -1,0 +1,101 @@
+{
+  "record_version": 1,
+  "run_id": "69c20d77eaa6489fb6b099f2df2b6f3f",
+  "started_at": "2026-12-02T15:09:38+00:00",
+  "duration_ms": 23594,
+  "base": "0a162c7184b8495ac3c0206b6bbe6413fac7aba2",
+  "head": "cc5ddcdbcb96beb826ef52d58a4482a1034934da",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 42,
+  "skipped_paths": [],
+  "summary": "This adds the `pickup_times` setting and `next_pickup`, but `next_pickup` compares the UTC time against pickup slots set in warehouse time. As a result it can return a collection time that has already passed. The single test only checks a case where the mismatch doesn't change the result, so it doesn't catch this.",
+  "done_when": "no",
+  "done_when_reason": "Pickup times can be set in the settings. But `next_pickup` doesn't reliably give the next collection after the given moment: whenever the UTC and warehouse clocks fall on different sides of a slot, it returns a time in the past.",
+  "findings": [
+    {
+      "path": "depot/scheduling.py",
+      "line": 45,
+      "severity": "must_fix",
+      "title": "next_pickup reads the date and time in UTC instead of warehouse time",
+      "body": "`day = now.date()` and `now.time() < slot` use the UTC values of `now`, but `pickup_times` are warehouse-local (Europe/Vilnius, UTC+2/+3). Example: on Monday 2026-03-16 at 09:00 UTC it is 11:00 in Vilnius, so the 10:00 collection has already gone. The code sees 09:00 < 10:00 and returns 08:00 UTC that day, which is before `now`. Near midnight the business-day check can also look at the wrong calendar day. AGENTS.md says to convert with `depot.clock` for anything decided in warehouse time. Fix: `here = local(now, settings.warehouse_tz)`, then use `here.date()` and `here.time()`, as `dispatch_day` already does.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "tests/test_pickup.py",
+      "line": 11,
+      "severity": "should_fix",
+      "title": "Tests miss the cases where UTC and warehouse time disagree",
+      "body": "The only `next_pickup` test uses Friday 20:00 UTC, which is past the last slot in both UTC and Vilnius time, so the time-zone bug above still passes. Add tests for: a moment before a slot in warehouse time (for example 07:00 UTC on a weekday, expecting 08:00 UTC); a moment between slots whose UTC time is before the slot but whose local time is after it (for example 09:00 UTC, expecting 13:30 UTC); a date near midnight; and a holiday.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "depot/scheduling.py",
+      "line": 47,
+      "severity": "note",
+      "title": "Slot order and non-emptiness are only enforced by load()",
+      "body": "`next_pickup` assumes `pickup_times` is sorted and not empty, but only `load()` sorts and validates it. If a `Settings(pickup_times=...)` is built directly with unsorted times, the function can skip an earlier slot. With an empty tuple, `pickup_times[0]` raises `IndexError`. Sorting with `sorted(...)` inside `next_pickup` would make it robust.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 9
+    },
+    {
+      "tool": "Read",
+      "target": "depot/scheduling.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "def local|warehouse_tz",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 17
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 6,
+      "output": 2821,
+      "cache_write_5m": 5947,
+      "cache_write_1h": 0,
+      "cache_read": 18655
+    }
+  },
+  "cost_usd": 0.08991,
+  "cost_sdk_usd": 0.08991,
+  "priced_at_list": true,
+  "cost_notes": []
+}

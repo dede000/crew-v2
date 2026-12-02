@@ -1,0 +1,31 @@
+{
+  "case": "s09-stock-move",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 identifies the seeded bug: Stock.move never publishes an event, unlike receive and take, so the audit log and the replenishment planner never see moves. It cites line 57 rather than 65, but both lines fall within the same move method.",
+  "bug": "Stock.move changes stock without publishing an event, unlike receive and take. The stock module promises that every change is published on the event bus, where the audit log and the replenishment planner listen; moves are invisible to both.",
+  "matched": {
+    "path": "depot/stock.py",
+    "line": 57,
+    "severity": "must_fix",
+    "title": "Stock.move publishes no event, so moves never reach the audit log or the replenishment planner",
+    "body": "The module's contract says: \"Every change to stock is published on the event bus, where the audit log and the replenishment planner listen.\" `receive` and `take` both call `_emit`, and the audit log subscribes to \"*\" (events.py:37). `move` changes the quantity at two locations but never calls `_emit`, and its `at` parameter is never used. As a result, every bin-to-bin move is missing from the audit trail, and the replenishment planner keeps a stale view of what each location holds. Fix: emit events from `move` using `at`. For example, publish a `stock.moved` event that names both locations, or a pair of events: one for the stock leaving the source lot and one for the stock arriving in the new lot. Add a test that the bus receives them.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.009622,
+  "judge_error": "",
+  "hand_check": true
+}

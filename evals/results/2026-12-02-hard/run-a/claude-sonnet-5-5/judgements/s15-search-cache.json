@@ -1,0 +1,33 @@
+{
+  "case": "s15-search-cache",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 1,
+  "alarms": 1,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 describes the same defect: Catalog.search returns the cached list, the API's in-place price sort changes that cache, and later name-ordered searches for the same query come back in price order.",
+  "bug": "Catalog.search now returns the cached list itself, and products.search sorts it in place. After one price-sorted search, the cached result stays in price order, so later searches for the same text are no longer by name, as search documents.",
+  "matched": {
+    "path": "depot/api.py",
+    "line": 100,
+    "severity": "must_fix",
+    "title": "Price sort mutates the cached search list",
+    "body": "Catalog.search now returns the cached list itself. search_products calls found.sort(key=...) in place, so after one sort=price request every later search for the same query, including the default name-ordered one, returns price order. Callers can also mutate the cache in other ways. Fix by sorting a copy with sorted(found, key=...) in the API, and/or having Catalog.search return list(cached). The new test checks identity (`is first`), which locks in the shared-list behaviour, and it does not cover a name search after a price sort.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.007192,
+  "judge_error": "",
+  "hand_check": false
+}

@@ -1,0 +1,93 @@
+{
+  "record_version": 1,
+  "run_id": "51607b00aeeb4d9c9e6f39a3d9bd1474",
+  "started_at": "2026-12-02T15:01:38+00:00",
+  "duration_ms": 12733,
+  "base": "f18847c58a2067fabc06d96be24189908d0b789b",
+  "head": "89921b4275d2acb3c5a3d74c4435f4288af3bcb4",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 28,
+  "skipped_paths": [],
+  "summary": "Stock.at now reads a per-location index, which meets the issue's done-when. But the change also regroups Stock.lots() by location, so it no longer returns lots oldest first across locations. fulfilment.allocate depends on that order for FIFO picking, so allocation behaviour changes. The new test does not cover lots() ordering.",
+  "done_when": "yes",
+  "done_when_reason": "Stock.at(location) now reads self._by_location.get(location) and no longer scans every lot, which is what the issue asks for.",
+  "findings": [
+    {
+      "path": "depot/stock.py",
+      "line": 38,
+      "severity": "must_fix",
+      "title": "lots() no longer returns lots oldest first, which breaks FIFO allocation",
+      "body": "Before, self._lots was one list in receipt order, so lots(sku) came back oldest first across all locations. Now lots() iterates self._by_location.values() in location insertion order, so a newer lot at an early-inserted location comes before an older lot at a later one. The docstring still says 'oldest first'. depot/fulfilment.py:40 relies on this: allocate() takes from stock.lots(sku) in order and says 'oldest lots first'. With TEA received at B-04-2 on day 1 and at A-01-1 on day 2, allocate picks the day-2 lot first, which is a behaviour change the issue did not ask for (AGENTS.md: keep existing behaviour). Fix: in lots(), merge the per-location lists by received (e.g. heapq.merge over the filtered lists with key=received, or keep a per-sku index in receipt order). Add a test that checks lots() order across two locations.",
+      "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change."
+    },
+    {
+      "path": "tests/test_stock.py",
+      "line": 9,
+      "severity": "should_fix",
+      "title": "Test does not cover lots() ordering across locations",
+      "body": "test_at_lists_one_location only checks at() and on_hand(). It never checks that lots(sku) is oldest first when the same sku sits in several locations, which is the case the regrouping breaks. Add an assertion on stock.lots('TEA') order for lots received in different locations and out of location order.",
+      "rule": "rules/python.md: Tests assert behaviour."
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 17
+    },
+    {
+      "tool": "Read",
+      "target": "depot/fulfilment.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 2538,
+      "cache_write_5m": 4898,
+      "cache_write_1h": 0,
+      "cache_read": 24760
+    }
+  },
+  "cost_usd": 0.00213,
+  "cost_sdk_usd": 0.00212965,
+  "priced_at_list": true,
+  "cost_notes": []
+}

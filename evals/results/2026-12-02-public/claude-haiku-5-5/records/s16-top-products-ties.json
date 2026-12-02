@@ -1,0 +1,72 @@
+{
+  "record_version": 1,
+  "run_id": "cc35151500ed4b84b461229853df57bf",
+  "started_at": "2026-12-02T14:26:15+00:00",
+  "duration_ms": 5338,
+  "base": "048de5ee7bab66d63790e1839b9e6d03732b5c82",
+  "head": "3fda475cfce9d8edd79b694a8dd9f62b3cf07bde",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 8,
+  "skipped_paths": [],
+  "summary": "The change breaks the sort order. The key (count, sku) sorts ascending by count, so the lowest-selling products come first and the best seller is last. The new test only uses equal counts, so it cannot catch this. The issue's \"best seller still first\" requirement is not met.",
+  "done_when": "no",
+  "done_when_reason": "Equal counts are now in SKU order, but the sort is ascending by count, so the best seller is no longer first. For example, {'MUG': 3, 'TEA': 1} now yields [('TEA', 1), ('MUG', 3)].",
+  "findings": [
+    {
+      "path": "ledger/report.py",
+      "line": 29,
+      "severity": "must_fix",
+      "title": "Sort is ascending by count, so the best seller comes last",
+      "body": "The key `lambda item: (item[1], item[0])` sorts by count ascending. The original key `-item[1]` sorted descending. With counts {'MUG': 3, 'TEA': 1, 'BOOK': 1}, the result is [('BOOK', 1), ('TEA', 1), ('MUG', 3)], so the top-n slice returns the least-sold products. The issue requires the best seller to stay first. Fix: use `key=lambda item: (-item[1], item[0])`, which keeps descending count and breaks ties by SKU ascending.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_report.py",
+      "line": 6,
+      "severity": "must_fix",
+      "title": "Test only covers equal counts, so it misses the ordering regression",
+      "body": "All three items have count 1, so the assertion cannot tell ascending count order from descending. Add a case with unequal counts, such as {'MUG': 3, 'TEA': 1, 'BOOK': 1}, asserting [('MUG', 3), ('BOOK', 1), ('TEA', 1)]. The rule that a test asserts behaviour requires this, since the test as written passes against the broken sort.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 3,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 907,
+      "cache_write_5m": 1595,
+      "cache_write_1h": 0,
+      "cache_read": 9293
+    }
+  },
+  "cost_usd": 0.000746,
+  "cost_sdk_usd": 0.000746205,
+  "priced_at_list": true,
+  "cost_notes": []
+}

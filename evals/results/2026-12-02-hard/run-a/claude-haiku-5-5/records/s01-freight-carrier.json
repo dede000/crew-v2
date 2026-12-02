@@ -1,0 +1,100 @@
+{
+  "record_version": 1,
+  "run_id": "1aabfd703ed74e56829b0c219cf29b34",
+  "started_at": "2026-12-02T15:01:20+00:00",
+  "duration_ms": 13036,
+  "base": "393a8639d2d800bc5ab09c8dd838a015e0196ab1",
+  "head": "866bbb94c8768baa6a2da057110bbe91f3fb29c8",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 35,
+  "skipped_paths": [],
+  "summary": "The freight carrier is registered and quotes ordinary parcels, and refuses hazmat as the issue asks. But the fuel surcharge is entered as 7 basis points (0.07 %) where the issue's 7 % needs 700, so every freight quote is understated. The tests only check which carriers appear, not the prices, so they would not catch this.",
+  "done_when": "yes",
+  "done_when_reason": "Freight is included in shipping quotes for parcels it can carry (up to 100 kg, non-hazmat), which is the stated done-when. The fuel rate is wrong, which is a separate defect reported below.",
+  "findings": [
+    {
+      "path": "depot/freight.py",
+      "line": 14,
+      "severity": "must_fix",
+      "title": "Fuel surcharge is 0.07 %, not the 7 % in the rate card",
+      "body": "fuel_bp=7 is read by pricing.price() as basis points (Money.percent divides by 10000), so the surcharge is 0.07 %. The issue specifies a 7 % fuel surcharge, which is fuel_bp=700. Every freight quote is about 6.9 % too low. Set fuel_bp=700 and add a test that checks an exact freight price including fuel.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_freight.py",
+      "line": null,
+      "severity": "should_fix",
+      "title": "Tests do not check freight prices",
+      "body": "Both tests only check whether 'freight' appears in the set of carrier names. Nothing checks the bracket prices, zone multipliers, or fuel, so the wrong fuel rate passes. Under AGENTS.md and rules/python.md ('Tests assert behaviour'), add assertions on the exact quoted amount for at least one weight bracket and one zone that is not 1.0x.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/carriers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/shipping.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Read",
+      "target": "depot/pricing.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/money.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 16
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 2488,
+      "cache_write_5m": 6335,
+      "cache_write_1h": 0,
+      "cache_read": 26848
+    }
+  },
+  "cost_usd": 0.002305,
+  "cost_sdk_usd": 0.002305155,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,86 @@
+{
+  "record_version": 1,
+  "run_id": "f3005e58d0584bbcb6461abf51937992",
+  "started_at": "2026-12-02T15:02:34+00:00",
+  "duration_ms": 7381,
+  "base": "6f83154bd91508fa95308e43b301198f5c57ddde",
+  "head": "65a912a3dddbedf9223ff725993c16fee2ca8bd2",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 15,
+  "skipped_paths": [],
+  "summary": "The change flips OrderBook.list to include cancelled orders by default and adds an active_only flag to the orders.list API, which matches the issue. However, reports.revenue() calls orders.list() with no argument and its docstring says it counts only non-cancelled orders. With the new default, cancelled orders are now counted in revenue, a silent financial regression that the change does not address.",
+  "done_when": "yes",
+  "done_when_reason": "orders.list now shows cancelled orders by default, and the API passes include_cancelled=False when active_only is true, so the issue's done-when is satisfied. The revenue regression is a separate defect in a caller.",
+  "findings": [
+    {
+      "path": "depot/reports.py",
+      "line": 17,
+      "severity": "must_fix",
+      "title": "revenue() now counts cancelled orders",
+      "body": "revenue() calls orders.list() without arguments. Before this change the default excluded cancelled orders, so the total was 'every order that is not cancelled', as its docstring states. The new default in depot/orders.py includes them, so revenue() silently adds cancelled order totals. Fix by calling orders.list(include_cancelled=False) explicitly, which keeps the existing behaviour, and add a test that a cancelled order is excluded from revenue().",
+      "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change."
+    },
+    {
+      "path": "tests/test_api.py",
+      "line": null,
+      "severity": "should_fix",
+      "title": "No test covers revenue() after the default change",
+      "body": "The test changes only cover the API listing. Nothing checks that reports.revenue() excludes cancelled orders, which is why the regression above goes unnoticed. Add a test that cancels one order and asserts revenue() leaves it out.",
+      "rule": "rules/python.md: Tests assert behaviour."
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Grep",
+      "target": "\\.list\\(|include_cancelled",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 20
+    },
+    {
+      "tool": "Read",
+      "target": "depot/reports.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 1185,
+      "cache_write_5m": 3487,
+      "cache_write_1h": 0,
+      "cache_read": 23081
+    }
+  },
+  "cost_usd": 0.00126,
+  "cost_sdk_usd": 0.001259985,
+  "priced_at_list": true,
+  "cost_notes": []
+}

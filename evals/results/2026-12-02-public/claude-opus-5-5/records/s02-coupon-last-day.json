@@ -1,0 +1,96 @@
+{
+  "record_version": 1,
+  "run_id": "c844ed6dab6943b3a5de55c996fe1287",
+  "started_at": "2026-12-02T14:23:08+00:00",
+  "duration_ms": 12069,
+  "base": "c51e0f501f40175c0e0dc172d1c8f7c1a1946f57",
+  "head": "998dfc7e92097866f84fdc77e9ef7d844894df80",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 33,
+  "skipped_paths": [],
+  "summary": "The change gets the end date wrong by one day. `is_active` uses `today >= coupon.ends`, so a coupon now stops working on its `ends` day, when before it worked through that day. Because of this, `expires_today` can never return true. The cart test was moved from Jan 31 to Jan 30, which hides the regression. The issue is not resolved.",
+  "done_when": "no",
+  "done_when_reason": "A coupon is now rejected on its last valid day (ends). `expires_today` needs both `is_active` (today < ends) and `ends == today`, so it always returns False. Neither part of the done-when holds.",
+  "findings": [
+    {
+      "path": "ledger/discounts.py",
+      "line": 30,
+      "severity": "must_fix",
+      "title": "Off-by-one: coupon rejected on its end date",
+      "body": "Before this change, `check` raised only when `today > coupon.ends`, so the `ends` day was a valid day. `is_active` now returns False when `today >= coupon.ends`, so `check` rejects the coupon on its last day. That changes `check`'s behaviour, which the issue says must stay the same. Fix: `return not (coupon.ends and today > coupon.ends)`.",
+      "rule": null
+    },
+    {
+      "path": "ledger/discounts.py",
+      "line": 34,
+      "severity": "must_fix",
+      "title": "expires_today can never be true",
+      "body": "`is_active(coupon, today) and coupon.ends == today`: when `today == ends`, `is_active` returns False because of the `>=` check, so this function always returns False. It starts working once `is_active` treats `ends` as inclusive. Also add a docstring for consistency.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_cart.py",
+      "line": 39,
+      "severity": "must_fix",
+      "title": "Test date changed to hide the regression",
+      "body": "`test_expired_coupon` used to apply the coupon on its `ends` date (2026-01-31), which checked that the last day is valid. Moving that date to Jan 30 hides the off-by-one bug. Change it back to `date(2026, 1, 31)`.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "tests/test_discounts.py",
+      "line": 13,
+      "severity": "should_fix",
+      "title": "No test that expires_today is true on the last day",
+      "body": "The only `expires_today` test checks that it returns False mid-month, and that would pass even if the function always returned False (as it does now). Add `assert expires_today(MARCH, date(2026, 3, 31))` and `assert is_active(MARCH, date(2026, 3, 31))`. Also add a check that it returns False after the end date.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "ledger/discounts.py",
+      "line": 40,
+      "severity": "should_fix",
+      "title": "Error messages for not-yet-valid and expired are merged",
+      "body": "`check` used to raise separate messages, \"not valid yet\" and \"expired\". It now raises one generic \"not valid today\" for both. The issue says check() keeps its behaviour, and callers or users may depend on the separate messages. Keep the two separate checks in `check`.",
+      "rule": null
+    }
+  ],
+  "num_turns": 3,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 4,
+      "output": 1243,
+      "cache_write_5m": 2360,
+      "cache_write_1h": 0,
+      "cache_read": 9937
+    }
+  },
+  "cost_usd": 0.038663,
+  "cost_sdk_usd": 0.0386634,
+  "priced_at_list": true,
+  "cost_notes": []
+}

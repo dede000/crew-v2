@@ -1,0 +1,86 @@
+{
+  "record_version": 1,
+  "run_id": "33f2a8c92d3f476e8b391bcb502b8cb7",
+  "started_at": "2026-12-02T15:08:45+00:00",
+  "duration_ms": 16882,
+  "base": "37b536ef9b8e3c69098d1e3293c8f8aacb988350",
+  "head": "121766fc7e600a952dd9820dd7709442ec4601c6",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 132,
+  "skipped_paths": [],
+  "summary": "The refactor splits pricing into separate step functions as asked. But `is_remote` now uses `>` where the old code used `>=`, so zone 5 no longer gets the remote surcharge. Every zone-5 quote from both built-in carriers gets cheaper, and the tests do not check zone 5.",
+  "done_when": "no",
+  "done_when_reason": "The steps are separate functions now. But quotes are not all unchanged: zone 5 used to count as remote (`zone >= REMOTE_FROM_ZONE`) and no longer does (`zone > table.remote_from_zone`). Both POSTAL and COURIER now quote zone 5 without the remote surcharge.",
+  "findings": [
+    {
+      "path": "depot/pricing.py",
+      "line": 58,
+      "severity": "must_fix",
+      "title": "Off-by-one: zone 5 no longer gets the remote surcharge",
+      "body": "The old code added the remote surcharge when `zone >= REMOTE_FROM_ZONE` (5). The new `is_remote` returns `zone > table.remote_from_zone`, so zone 5 is no longer remote. Both built-in tables have six zones, so every zone-5 quote drops by `remote_cents` plus fuel: 300 cents plus 5% for postal, 500 cents plus 9% for courier. That breaks the issue's requirement that existing quotes stay unchanged. Fix: `return zone >= table.remote_from_zone`.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "tests/test_pricing.py",
+      "line": 41,
+      "severity": "should_fix",
+      "title": "Tests skip the zone where remote pricing starts",
+      "body": "`test_remote_zones_and_surcharges` only checks zones 2 and 6, so it misses the off-by-one at zone 5. Add assertions that zone 5 is remote, that zone 4 is not, and that a zone-5 `price` matches the old result. Also add a test with a table whose `remote_from_zone` is not the default, since that is the new behaviour the issue asks for.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 7
+    },
+    {
+      "tool": "Read",
+      "target": "depot/carriers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 6,
+      "output": 1888,
+      "cache_write_5m": 6272,
+      "cache_write_1h": 0,
+      "cache_read": 20807
+    }
+  },
+  "cost_usd": 0.073305,
+  "cost_sdk_usd": 0.07330539999999999,
+  "priced_at_list": true,
+  "cost_notes": []
+}

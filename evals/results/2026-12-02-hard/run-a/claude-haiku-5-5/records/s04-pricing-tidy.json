@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "07516cf6465a4fb994acd65c749809d8",
+  "started_at": "2026-12-02T15:02:10+00:00",
+  "duration_ms": 9200,
+  "base": "a428f627110342df8e46f2d130ffdca8793fc768",
+  "head": "2e6dfe05137e4dcb7c6641a01f1b3792c008f956",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 132,
+  "skipped_paths": [],
+  "summary": "The split into named pricing steps and the per-table remote_from_zone field are in place, but the remote-zone comparison changed from >= to >. Zone 5 is no longer remote for any table, so existing quotes for zone 5 change. That breaks the issue's \"every existing quote is unchanged\" requirement. The new tests do not cover zone 5, so they miss it.",
+  "done_when": "no",
+  "done_when_reason": "The pricing steps are now separate functions, but is_remote uses zone > remote_from_zone while the original code used zone >= REMOTE_FROM_ZONE. With the default of 5, zone 5 loses the remote surcharge for POSTAL and COURIER, so existing quotes for zone 5 change.",
+  "findings": [
+    {
+      "path": "depot/pricing.py",
+      "line": null,
+      "severity": "must_fix",
+      "title": "Zone 5 stops being remote, changing existing quotes",
+      "body": "The original check was `if zone >= REMOTE_FROM_ZONE` (5). The new `is_remote` is `return zone > table.remote_from_zone`, which is strict. For zone 5 with the default remote_from_zone=5, the remote surcharge (300 cents for postal, 500 for courier) is dropped, so zone-5 quotes get cheaper for every carrier. The issue requires every existing quote to stay unchanged. Fix: `return zone >= table.remote_from_zone`, and add a test asserting is_remote(table, 5) is True for the default table, since the current tests only check zones 2 and 6.",
+      "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change."
+    },
+    {
+      "path": "tests/test_pricing.py",
+      "line": 33,
+      "severity": "should_fix",
+      "title": "Remote-zone tests skip the boundary zone",
+      "body": "test_remote_zones_and_surcharges checks zones 2 and 6 only, so the off-by-one above passes. Add zone 5 (remote for the default table) and a case with a custom remote_from_zone so the boundary behaviour is pinned.",
+      "rule": "rules/python.md: Tests assert behaviour."
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 7
+    },
+    {
+      "tool": "Read",
+      "target": "depot/carriers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 1841,
+      "cache_write_5m": 5829,
+      "cache_write_1h": 0,
+      "cache_read": 11634
+    }
+  },
+  "cost_usd": 0.001766,
+  "cost_sdk_usd": 0.001765865,
+  "priced_at_list": true,
+  "cost_notes": []
+}

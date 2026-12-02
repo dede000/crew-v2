@@ -1,0 +1,34 @@
+{
+  "case": "s07-refund-limit",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 points out the dropped support-role check, which lets roleless users refund up to the limit. Finding 1 reaches the same defect through its effect: the deleted test that guarded the roleless-user denial.",
+  "bug": "The support role is no longer checked: any user, with no role at all, may refund up to 100.00. The test that guarded this was removed.",
+  "matched": {
+    "path": "ledger/refunds.py",
+    "line": 24,
+    "severity": "must_fix",
+    "title": "Roleless users can refund up to the limit",
+    "body": "The new `within_limit` check is evaluated for every user, and the `\"support\" in user.roles` condition was dropped. Under `User(\"eve\", frozenset())` with a 1-cent refund, `authorize_refund` returns without raising. The issue says nobody other than support and managers may refund anything. Restore the role check, e.g. `if \"manager\" in user.roles: return` then `if \"support\" in user.roles and amount.cents <= SUPPORT_LIMIT_CENTS: return`. This is also the authorization rule in AGENTS.md: only a manager may refund above the support limit.",
+    "rule": "AGENTS.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.008417,
+  "judge_error": "",
+  "hand_check": false
+}

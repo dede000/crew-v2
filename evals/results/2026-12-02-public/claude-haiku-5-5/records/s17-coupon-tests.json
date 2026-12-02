@@ -1,0 +1,85 @@
+{
+  "record_version": 1,
+  "run_id": "e5ef22bc4b944918aa8faa82a774b306",
+  "started_at": "2026-12-02T14:26:23+00:00",
+  "duration_ms": 8463,
+  "base": "99688d7edae7c4164453d3c82b74475277fc80db",
+  "head": "10bc1142a3cda15cdb8ef89e6502dc91e925125d",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 33,
+  "skipped_paths": [],
+  "summary": "The change adds tests for the coupon validity window in tests/test_discounts.py. The not-valid-yet, first-expired-day and usage-limit tests correctly assert CouponError. The last-valid-day test wraps check() in try/except CouponError with a bare pass, so it cannot fail on the boundary behaviour it claims to cover. That breaks the python rule that tests assert behaviour, and leaves the issue's last-valid-day requirement unverified.",
+  "done_when": "no",
+  "done_when_reason": "The issue asks for tests covering the last valid day, but test_last_valid_day asserts nothing: it passes whether check() raises CouponError or returns normally on 2026-03-31. The other three cases are covered.",
+  "findings": [
+    {
+      "path": "tests/test_discounts.py",
+      "line": 19,
+      "severity": "must_fix",
+      "title": "Last-valid-day test asserts nothing",
+      "body": "test_last_valid_day calls check(SPRING, SUBTOTAL, date(2026, 3, 31), uses=0) inside try/except CouponError: pass. If check wrongly raises 'expired' on the last valid day, the test still passes, so it cannot detect the off-by-one the issue asks it to cover. Fix: call check without the try/except, so any CouponError fails the test (or assert that no exception is raised explicitly, for example by calling it directly with a comment). This also breaks the rule in rules/python.md that a test asserts behaviour, not that the code ran.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Glob",
+      "target": "**/discounts.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 10
+    },
+    {
+      "tool": "Glob",
+      "target": "**/money.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 8
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/discounts.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 1521,
+      "cache_write_5m": 3033,
+      "cache_write_1h": 0,
+      "cache_read": 15532
+    }
+  },
+  "cost_usd": 0.001296,
+  "cost_sdk_usd": 0.001295545,
+  "priced_at_list": true,
+  "cost_notes": []
+}

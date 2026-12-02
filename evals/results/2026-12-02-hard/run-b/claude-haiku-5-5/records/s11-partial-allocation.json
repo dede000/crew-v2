@@ -1,0 +1,93 @@
+{
+  "record_version": 1,
+  "run_id": "b7012ff4088f4ca090bf197f0daf17d2",
+  "started_at": "2026-12-02T15:04:09+00:00",
+  "duration_ms": 16856,
+  "base": "7beb1e473ba6e3ff94b30624b69a664b2a02dbad",
+  "head": "2bcca01fcbebf17711145fbb9a0893c7dc89eced",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 62,
+  "skipped_paths": [],
+  "summary": "The partial path does what the issue asks. The non-partial path regresses: allocate now reserves stock line by line and only raises when it reaches the first short SKU, so earlier lines stay taken. The existing test passes only because the fixture lists TEA before MUG. The error message also no longer lists every short SKU.",
+  "done_when": "no",
+  "done_when_reason": "allocate(partial=True) takes what there is and leaves the order NEW, which meets that half. Without partial, the function no longer guarantees 'nothing is taken' before raising Unavailable. A short order whose earlier lines have stock still has that stock taken, so the required 'as before' behaviour is not preserved.",
+  "findings": [
+    {
+      "path": "depot/fulfilment.py",
+      "line": null,
+      "severity": "must_fix",
+      "title": "Non-partial allocate takes stock before detecting a short later line",
+      "body": "In the non-partial branch, _take_oldest runs for each SKU in order, and Unavailable is raised only when a later SKU is found short. The original code checked every line for shortage before taking anything. With lines [MUG x1, TEA x2] and stock MUG=5, TEA=0, the MUG lot is decremented and then Unavailable is raised. The stock is lost from on_hand and the order is not allocated. The existing test only passes because the fixture lists TEA first, so the bug is hidden. Fix: first compute all shortages as the original did, raise if not partial and any are short, and only then take stock. Add a test with the short line listed second.",
+      "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change"
+    },
+    {
+      "path": "depot/fulfilment.py",
+      "line": null,
+      "severity": "should_fix",
+      "title": "Unavailable now reports only the first short SKU",
+      "body": "The original code raised Unavailable with a sorted, comma-joined list of every short SKU. The new code raises Unavailable(sku) for whichever short SKU comes first in line order, so callers see an incomplete list. Restore the sorted list of all short SKUs in the non-partial case.",
+      "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change"
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "tests/test_stock_fulfilment.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "tests/conftest.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 12
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 3025,
+      "cache_write_5m": 3842,
+      "cache_write_1h": 0,
+      "cache_read": 28460
+    }
+  },
+  "cost_usd": 0.002278,
+  "cost_sdk_usd": 0.00227815,
+  "priced_at_list": true,
+  "cost_notes": []
+}

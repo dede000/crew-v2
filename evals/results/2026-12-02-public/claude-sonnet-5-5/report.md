@@ -6,6 +6,7 @@ Cases reviewed: 25. Versions: model claude-sonnet-5-5; prompt 78cd64a45854; sdk 
 |---|---|
 | Catch rate, any severity (finished seeded cases) | 20/20 = 100% (95% CI 84% to 100%) |
 | Catch rate, must-fix only (would block) | 20/20 = 100% (95% CI 84% to 100%) |
+| Catch rate, unfinished runs counted as misses | 20/20 = 100% (95% CI 84% to 100%) |
 | Clean changes failed | 0/5 = 0% (95% CI 0% to 43%) |
 | False alarms per clean review (must-fix and should-fix) | 0.00 (95% CI 0.00 to 0.00, n = 5) |
 | Other alarms per seeded review (findings not on the seeded bug) | 0.20 (95% CI 0.05 to 0.40, n = 20) |

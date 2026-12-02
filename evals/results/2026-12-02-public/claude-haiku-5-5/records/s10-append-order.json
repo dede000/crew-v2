@@ -1,0 +1,94 @@
+{
+  "record_version": 1,
+  "run_id": "d116560217654355893bb7374ed6478f",
+  "started_at": "2026-12-02T14:24:56+00:00",
+  "duration_ms": 9300,
+  "base": "c2bc5cf50cd03c026fee81b414aa27f394f1919e",
+  "head": "dc1af149bdf4867b058a3b7e51b55145844ff942",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 17,
+  "skipped_paths": [],
+  "summary": "append_order writes the orders file in place with open(\"w\") instead of the temp-file-plus-os.replace pattern that AGENTS.md requires and that save_orders already uses. A crash mid-write truncates the file and loses existing orders, which the issue explicitly forbids. The test also only covers the happy path and does not check atomicity.",
+  "done_when": "no",
+  "done_when_reason": "The issue requires that a crash mid-write never loses existing orders. append_order truncates the file with open(path, 'w') before json.dump, so a crash during the write leaves the file empty or partial. The new order is added, but the existing-orders guarantee is not met.",
+  "findings": [
+    {
+      "path": "ledger/storage.py",
+      "line": 33,
+      "severity": "must_fix",
+      "title": "append_order is not atomic and can lose all orders on a crash",
+      "body": "append_order opens the real path in \"w\" mode, which truncates it before json.dump runs. A crash, exception, or disk-full error during dump leaves the orders file empty or partial, so existing orders are lost. AGENTS.md requires writes to the orders file to go through a temporary file and then os.replace. Fix: build the list, then reuse save_orders(path, orders), which already writes to a .tmp file and calls os.replace.",
+      "rule": "AGENTS.md: Writes to the orders file are atomic"
+    },
+    {
+      "path": "tests/test_storage.py",
+      "line": null,
+      "severity": "should_fix",
+      "title": "Test does not cover the crash-safety requirement",
+      "body": "test_append_order only checks that two appends are read back in order. It would pass with the non-atomic implementation, so it does not test the 'done when' condition that a crash never loses existing orders. Add a test that makes the write fail partway (for example, a non-serialisable value in the order, or a monkeypatched json.dump that raises) and asserts the original file contents are unchanged.",
+      "rule": "rules/python.md: A test asserts behaviour, not that the code ran"
+    },
+    {
+      "path": "ledger/storage.py",
+      "line": 30,
+      "severity": "note",
+      "title": "Order is not validated as a dict",
+      "body": "The signature annotates order as Order (dict[str, Any]), but nothing checks the type at runtime. A non-dict is written into the file without error. No change needed unless the file format requires validation.",
+      "rule": null
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/storage.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 1980,
+      "cache_write_5m": 3326,
+      "cache_write_1h": 0,
+      "cache_read": 15643
+    }
+  },
+  "cost_usd": 0.001563,
+  "cost_sdk_usd": 0.00156278,
+  "priced_at_list": true,
+  "cost_notes": []
+}

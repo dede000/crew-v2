@@ -1,0 +1,102 @@
+{
+  "record_version": 1,
+  "run_id": "f3384be4b4b04adea76f803a31474b1f",
+  "started_at": "2026-12-02T14:23:07+00:00",
+  "duration_ms": 12771,
+  "base": "5da1ca1b3879ff6d0546e76247ac8364d83efccd",
+  "head": "cac303df7aeaf567684a2fde2dc1310c230b4056",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 33,
+  "skipped_paths": [],
+  "summary": "The change adds is_active and expires_today, but it also changes check()'s validity window. The coupon's ends date is documented as the last valid day, inclusive, and the new is_active treats it as exclusive. That makes the coupon stop working on its last valid day, which the issue forbids. The test_cart edit moves the test off the boundary so it passes, and the new tests never check the positive expires_today case.",
+  "done_when": "no",
+  "done_when_reason": "The issue requires expires_today to be true on the last valid day and the coupon to still work that day, and requires check() to keep its behaviour. is_active uses `today >= coupon.ends`, so the coupon is rejected on its ends date, and check() now raises on that day. expires_today can never return True because it requires is_active to be True on ends. The test does not check the positive case.",
+  "findings": [
+    {
+      "path": "ledger/discounts.py",
+      "line": 30,
+      "severity": "must_fix",
+      "title": "Coupon rejected on its last valid day (ends made exclusive)",
+      "body": "`is_active` returns False when `today >= coupon.ends`. The field comment on line 22 says `ends` is the last valid day, inclusive, and the old `check()` used `today > coupon.ends`. So a coupon with ends=2026-03-31 now raises CouponError on 2026-03-31. This breaks the issue's requirement that check() keep its behaviour and that the coupon still work on its last day. Because `expires_today` requires `is_active`, it is always False on `ends`, so the feature never fires. Fix: use `today > coupon.ends` in is_active.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_cart.py",
+      "line": 39,
+      "severity": "must_fix",
+      "title": "Existing boundary test changed to hide the regression",
+      "body": "The test originally applied the coupon on its end date (2026-01-31) and expected success. The diff moves that call to 2026-01-30, which avoids the new exclusive boundary. The test now passes only because the behaviour was broken, and the last-valid-day behaviour is no longer covered. Restore the original call on 2026-01-31 and make it pass once the boundary is fixed.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_discounts.py",
+      "line": 13,
+      "severity": "should_fix",
+      "title": "expires_today test does not check the positive case",
+      "body": "The only expires_today test asserts False mid-month, so it would still pass if expires_today always returned False. Add assertions that expires_today(MARCH, date(2026, 3, 31)) is True and that expires_today is False on 2026-03-30, and that check() accepts the coupon on 2026-03-31.",
+      "rule": "rules/python.md: A test asserts behaviour, not that the code ran."
+    },
+    {
+      "path": "ledger/discounts.py",
+      "line": 40,
+      "severity": "should_fix",
+      "title": "Error messages changed for check() callers",
+      "body": "check() now raises \"not valid today\" instead of \"not valid yet\" / \"expired\". The issue says check() keeps its behaviour, and callers or tests matching these messages will break. Keep the original messages, or confirm no caller depends on them.",
+      "rule": null
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/discounts.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 2958,
+      "cache_write_5m": 5016,
+      "cache_write_1h": 0,
+      "cache_read": 17373
+    }
+  },
+  "cost_usd": 0.00228,
+  "cost_sdk_usd": 0.00228033,
+  "priced_at_list": true,
+  "cost_notes": []
+}

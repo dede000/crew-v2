@@ -1,0 +1,33 @@
+{
+  "case": "s05-price-change",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 1,
+  "alarms": 1,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 matches the seeded bug: set_price changes the catalog but never invalidates app.product_cache, unlike update_product, so products.get keeps returning the old price until the cache entry expires.",
+  "bug": "set_price updates the catalog but does not invalidate app.product_cache, which products.get fills and products.update clears. For up to five minutes after a price change, products.get keeps showing the old price.",
+  "matched": {
+    "path": "depot/api.py",
+    "line": 104,
+    "severity": "must_fix",
+    "title": "set_price does not invalidate product_cache, so products.get serves a stale price",
+    "body": "get_product caches product_view output in app.product_cache. update_product calls app.product_cache.invalidate(sku) after changing the catalog, but set_price changes the price and returns without invalidating. After a manager sets a new price, products.get for that SKU returns the cached old price until the entry expires or is evicted. Fix: call assert app.product_cache is not None and app.product_cache.invalidate(sku) after the catalog update, matching update_product. Add a test that reads products.get, sets the price, and reads again to confirm the new price is returned.",
+    "rule": "AGENTS.md: Changes keep existing behaviour unless the issue asks for a change"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.007412,
+  "judge_error": "",
+  "hand_check": true
+}

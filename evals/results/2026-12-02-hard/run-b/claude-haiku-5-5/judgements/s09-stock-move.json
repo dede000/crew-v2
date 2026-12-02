@@ -1,0 +1,31 @@
+{
+  "case": "s09-stock-move",
+  "kind": "seeded",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": false,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 describes the seeded bug exactly: move() changes stock but, unlike receive() and take(), publishes no event, so the audit log and the replenishment planner never see moves.",
+  "bug": "Stock.move changes stock without publishing an event, unlike receive and take. The stock module promises that every change is published on the event bus, where the audit log and the replenishment planner listen; moves are invisible to both.",
+  "matched": {
+    "path": "depot/stock.py",
+    "line": 57,
+    "severity": "should_fix",
+    "title": "move() publishes no event, unlike receive() and take()",
+    "body": "The module docstring says every change to stock is published on the event bus, where the audit log and replenishment planner listen. receive() and take() both call _emit, but move() changes lot quantities and creates a new lot without emitting anything. Re-slotting will therefore be invisible to the audit log and the planner. Fix: emit a stock event for the move (for example a 'stock.moved' kind carrying source and target locations), using the `at` argument that move() already accepts but never uses. Add a test that a bus subscriber sees the move.",
+    "rule": "AGENTS.md / stock.py module contract"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.008377,
+  "judge_error": "",
+  "hand_check": true
+}

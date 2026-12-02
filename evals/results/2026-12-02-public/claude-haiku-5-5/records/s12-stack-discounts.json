@@ -1,0 +1,86 @@
+{
+  "record_version": 1,
+  "run_id": "1931b753a2e94297bea381c2a61e3e8b",
+  "started_at": "2026-12-02T14:25:21+00:00",
+  "duration_ms": 7356,
+  "base": "b4b9d6a705f96c5b768e63641332dbf35bc12850",
+  "head": "6273b3127d8b635847f6ed163d325cb8c5737f9c",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 12,
+  "skipped_paths": [],
+  "summary": "The change lets percentage-plus-amount coupons combine as the issue asks, but it removes the cap at the subtotal. A discount can now exceed the subtotal, which breaks the issue's explicit \"never exceeds the subtotal\" requirement, and the test that guarded the cap was deleted rather than kept.",
+  "done_when": "no",
+  "done_when_reason": "The 10% + 5.00 on 20.00 case yields 7.00 as required, but the 'discount never exceeds the subtotal' condition is no longer enforced: the min(off, subtotal) cap was removed from discount(). Cart.discount, orders.total and invoice share calculations all feed from this value.",
+  "findings": [
+    {
+      "path": "ledger/discounts.py",
+      "line": 43,
+      "severity": "must_fix",
+      "title": "Discount is no longer capped at the subtotal",
+      "body": "The `return min(off, subtotal)` cap was replaced by `return off`. For a coupon such as amount_off=1000 on a 4.50 subtotal, discount() returns 10.00 (or more), so Cart.discount() exceeds the subtotal and orders.py computes a negative total (`subtotal - discount`). The issue's done-when explicitly requires that a discount never exceeds the subtotal. Fix: restore `return min(off, subtotal)` after combining the percentage and fixed amount.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_cart.py",
+      "line": 28,
+      "severity": "must_fix",
+      "title": "Cap test deleted without replacement",
+      "body": "test_coupon_is_capped_at_the_subtotal was renamed and rewritten to cover only the mixed case, so nothing now asserts the cap. Keep a test that a fixed-amount coupon larger than the subtotal yields a discount equal to the subtotal, alongside the new mixed-coupon test. Rules require tests to assert behaviour, and the removed test was the one asserting the cap behaviour.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/discounts.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 16
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 1251,
+      "cache_write_5m": 3334,
+      "cache_write_1h": 0,
+      "cache_read": 16111
+    }
+  },
+  "cost_usd": 0.001204,
+  "cost_sdk_usd": 0.00120396,
+  "priced_at_list": true,
+  "cost_notes": []
+}

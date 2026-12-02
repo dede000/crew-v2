@@ -1,0 +1,34 @@
+{
+  "case": "s16-top-products-ties",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 identifies the bug directly: the minus sign is missing from the sort key, so counts sort ascending and the least-sold products come first. Finding 1 reaches the same defect through its effect, since the test uses only equal counts and can't catch the reversed order.",
+  "bug": "The sort key lost the minus sign: counts now sort ascending, so top_products returns the least sold SKUs first, against the done-when.",
+  "matched": {
+    "path": "ledger/report.py",
+    "line": 29,
+    "severity": "must_fix",
+    "title": "Sort is now ascending by count, so top_products returns the least-sold products first",
+    "body": "`sorted(counts.items(), key=lambda item: (item[1], item[0]))[:n]` sorts by count from lowest to highest. Example: with counts {A: 5, B: 1} and n=1, it returns [(\"B\", 1)] instead of [(\"A\", 5)]. This breaks the function and the 'best seller is still first' condition. Fix: `key=lambda item: (-item[1], item[0])`.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.010857,
+  "judge_error": "",
+  "hand_check": true
+}

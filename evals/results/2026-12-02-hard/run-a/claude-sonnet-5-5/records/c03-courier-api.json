@@ -1,0 +1,90 @@
+{
+  "record_version": 1,
+  "run_id": "d5c16785c76348a19ace69d9cb06e770",
+  "started_at": "2026-12-02T15:00:38+00:00",
+  "duration_ms": 14564,
+  "base": "fa87ca45c2eca3453f4eaa34520e70c4f7161eaa",
+  "head": "66e0ba8e86bbed8dd3934735381e2c9ea11231cc",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 85,
+  "skipped_paths": [],
+  "summary": "The adapter quotes from an injected transport and wraps every transport failure or unreadable reply in CarrierError. It retries through the existing `with_retry` helper. I found no defects.",
+  "done_when": "yes",
+  "done_when_reason": "The adapter builds a quote from the API reply. Transport exceptions, and replies missing fields or with bad values, all become CarrierError, and the tests cover both cases. Registering the adapter is left out, as the issue asks.",
+  "findings": [],
+  "num_turns": 8,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 7
+    },
+    {
+      "tool": "Read",
+      "target": "depot/retry.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Grep",
+      "target": "depot",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 35
+    },
+    {
+      "tool": "Read",
+      "target": "depot/packing.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 10,
+      "output": 1137,
+      "cache_write_5m": 5553,
+      "cache_write_1h": 0,
+      "cache_read": 34645
+    }
+  },
+  "cost_usd": 0.028737,
+  "cost_sdk_usd": 0.028737,
+  "priced_at_list": true,
+  "cost_notes": []
+}

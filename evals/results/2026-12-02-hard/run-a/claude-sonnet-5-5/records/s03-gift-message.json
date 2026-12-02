@@ -1,0 +1,83 @@
+{
+  "record_version": 1,
+  "run_id": "26bc03a1d49c4a41bd3404b884aedd60",
+  "started_at": "2026-12-02T15:01:32+00:00",
+  "duration_ms": 6880,
+  "base": "58adfd4dbb1d60410b7c307b595160f54a686c81",
+  "head": "cf75eeed712a9eba7d69ca92dd6d80b12ff2f2b5",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 21,
+  "skipped_paths": [],
+  "summary": "The change adds an `orders.gift` route, a `gift_message` field on `Order`, and the field in the serializer. It also adds a test. I found no defects.",
+  "done_when": "yes",
+  "done_when_reason": "Staff can set the message through `orders.gift`, which defaults to the STAFF role. The message then shows on the order through `orders.get`, and the test covers this.",
+  "findings": [],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/routes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 12
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 8,
+      "output": 756,
+      "cache_write_5m": 4652,
+      "cache_write_1h": 0,
+      "cache_read": 25957
+    }
+  },
+  "cost_usd": 0.021802,
+  "cost_sdk_usd": 0.0218017,
+  "priced_at_list": true,
+  "cost_notes": []
+}

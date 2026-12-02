@@ -1,0 +1,107 @@
+{
+  "record_version": 1,
+  "run_id": "cc422a354d0f4d15ab5209e506599ff8",
+  "started_at": "2026-12-02T15:07:32+00:00",
+  "duration_ms": 26363,
+  "base": "411a4ebd574a8032dd54ec1f577a8f4b39f1c05d",
+  "head": "411394dbe0b0415dd02b67b4dcb898eda81ddf48",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 35,
+  "skipped_paths": [],
+  "summary": "The change registers a freight carrier and adds it to shipping quotes. The fuel surcharge is wrong: `fuel_bp=7` is 0.07 %, not the 7 % on the issue's rate card, so every freight quote is too low. The new tests only check whether freight appears in the quotes, so they don't catch the wrong price.",
+  "done_when": "yes",
+  "done_when_reason": "Importing freight in shipping.py registers the carrier, so `quotes()` offers freight for parcels up to 100 kg and leaves it out for hazmat. That meets the inclusion criterion. The prices it quotes are wrong, though (see the fuel surcharge finding).",
+  "findings": [
+    {
+      "path": "depot/freight.py",
+      "line": 16,
+      "severity": "must_fix",
+      "title": "Fuel surcharge is 0.07 % instead of 7 %",
+      "body": "`RateTable.fuel_bp` is in basis points, and `Money.percent` divides by 10 000. So `fuel_bp=7` adds 0.07 %, not the 7 % on the issue's rate card. Example: a 30 kg zone-1 parcel is quoted at 29.02 instead of 31.03. Every freight quote is underpriced, and this could also make freight look cheapest when it isn't. Fix: `fuel_bp=700`.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_freight.py",
+      "line": 6,
+      "severity": "should_fix",
+      "title": "Tests never check freight prices or weight limits",
+      "body": "The tests only check whether \"freight\" appears among the carriers, so they miss the fuel-surcharge error. Add a test that asserts the freight price for a known parcel and zone (bracket \u00d7 zone multiplier \u00d7 1.07), plus one showing freight is left out above 100 kg.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 8,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "depot/pricing.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "depot/carriers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "Grep",
+      "target": "depot/money.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 11
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 18
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 10,
+      "output": 2332,
+      "cache_write_5m": 6087,
+      "cache_write_1h": 0,
+      "cache_read": 35373
+    }
+  },
+  "cost_usd": 0.08419,
+  "cost_sdk_usd": 0.0841896,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,93 @@
+{
+  "record_version": 1,
+  "run_id": "3192a7d0201c4fd692a906382fcb5a1f",
+  "started_at": "2026-12-02T15:02:51+00:00",
+  "duration_ms": 12647,
+  "base": "37d4cc05534cc1ffce71e478619d8672b11a2a73",
+  "head": "8153bff6673d8220cf1783330af24a1f0146dbe2",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 57,
+  "skipped_paths": [],
+  "summary": "The move works and keeps the receipt date, but it publishes no event, which breaks the stock module's documented contract. The API route also has a few unchecked inputs.",
+  "done_when": "yes",
+  "done_when_reason": "Staff can move part or all of a sku's stock between bins through the new route, and the moved lot keeps `received`. The tests cover both.",
+  "findings": [
+    {
+      "path": "depot/stock.py",
+      "line": 57,
+      "severity": "should_fix",
+      "title": "Stock.move publishes no event",
+      "body": "The module docstring says every change to stock is published on the bus for the audit log and the replenishment planner. `move` changes lots but never calls `_emit`, so re-slotting is invisible to both listeners. Emit a `stock.moved` event, or a taken event plus a received event, and test it.",
+      "rule": null
+    },
+    {
+      "path": "depot/api.py",
+      "line": 99,
+      "severity": "note",
+      "title": "Quantity is not validated in the route",
+      "body": "A quantity of 0 with no matching lots returns success with `moved` 0. A negative quantity or the same source and target gets a `StockError` only after the loop has started. Reject quantity <= 0 and from == to before any lot is touched. The route also has no type hints on the `Request` and `Response` shapes beyond what the other routes use.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/stock.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 1213,
+      "cache_write_5m": 4772,
+      "cache_write_1h": 0,
+      "cache_read": 18344
+    }
+  },
+  "cost_usd": 0.025906,
+  "cost_sdk_usd": 0.0259064,
+  "priced_at_list": true,
+  "cost_notes": []
+}

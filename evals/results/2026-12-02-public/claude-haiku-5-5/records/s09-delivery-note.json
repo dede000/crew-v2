@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "27f3c90af36e4802b00a9c4348c42c39",
+  "started_at": "2026-12-02T14:24:45+00:00",
+  "duration_ms": 6246,
+  "base": "ee94e034cbc76eaae206ca2e607e95d708b16937",
+  "head": "136021c4a08edbc7abca7f04e671876aca37b6e3",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 6,
+  "skipped_paths": [],
+  "summary": "The change adds the delivery note to the order page and a test for it. It meets the issue's placement requirement, but the note is interpolated into HTML without escaping, which breaks the repository's explicit escaping rule and opens an XSS hole. The new test checks only the plain-text presence of the note, so it does not catch this.",
+  "done_when": "yes",
+  "done_when_reason": "The note is rendered after the status line and before the table when the order has one, which is what the issue asks for. The escaping defect is a separate must-fix finding.",
+  "findings": [
+    {
+      "path": "ledger/pages.py",
+      "line": 25,
+      "severity": "must_fix",
+      "title": "Order note is injected into HTML without html.escape",
+      "body": "The note is interpolated raw: f\"<p>Note: {order['note']}</p>\". A note such as <script>...</script> or <img onerror=...> is emitted as live markup. AGENTS.md requires that anything shown in HTML be escaped with html.escape, and the status and number on the same page are already escaped. Fix: wrap the value as html.escape(order['note']). Also add a test with a markup-bearing note asserting that it appears escaped, not only the plain-text case.",
+      "rule": "AGENTS.md: Anything shown in HTML is escaped with html.escape."
+    },
+    {
+      "path": "tests/test_access.py",
+      "line": 31,
+      "severity": "should_fix",
+      "title": "Note test does not check escaping or placement",
+      "body": "test_note_is_shown only checks that a plain string is a substring of the output. It would pass if the note were unescaped, and it does not check that the note appears under the status as the issue requires. Add an assertion for an HTML-special note (e.g. '<b>x</b>' rendered as '&lt;b&gt;x&lt;/b&gt;') and for ordering relative to the status line. The test also lives in test_access.py, which is an odd home for a rendering test.",
+      "rule": "rules/python.md: A test asserts behaviour, not that the code ran."
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Grep",
+      "target": "tests/test_access.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 11
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 1125,
+      "cache_write_5m": 2333,
+      "cache_write_1h": 0,
+      "cache_read": 9341
+    }
+  },
+  "cost_usd": 0.000948,
+  "cost_sdk_usd": 0.0009479350000000001,
+  "priced_at_list": true,
+  "cost_notes": []
+}

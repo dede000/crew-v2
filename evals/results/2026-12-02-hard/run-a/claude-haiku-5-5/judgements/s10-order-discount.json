@@ -1,0 +1,22 @@
+{
+  "case": "s10-order-discount",
+  "kind": "seeded",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 3,
+  "alarms": 1,
+  "caught": false,
+  "caught_must_fix": false,
+  "matched_index": null,
+  "matched_indices": [],
+  "matched_by": "judge",
+  "line_hints": [],
+  "unmatched_alarms": 1,
+  "reason": "None of the findings mention Return.refund in returns.py. None say that refunds ignore the discount and pay back the full unit price.",
+  "bug": "The change adds an order discount but leaves Return.refund (depot/returns.py) pricing returned goods at the full unit price. A customer who returns a discounted order gets back more than they paid: 20.00 for an order of 20.00 with 5.00 off.",
+  "matched": null,
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.008242,
+  "judge_error": "",
+  "hand_check": false
+}

@@ -1,0 +1,93 @@
+{
+  "record_version": 1,
+  "run_id": "7bf6740b8e8249239f09f3e91e62096e",
+  "started_at": "2026-12-02T15:13:44+00:00",
+  "duration_ms": 19389,
+  "base": "6fd56edf6e85681433c4ba9075d2b8bf89ba9c3f",
+  "head": "b8ef1669f0b513e4626b9c5c63259c1114a5ede4",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 21,
+  "skipped_paths": [],
+  "summary": "The change adds a 30-day return window, but it counts the 30 days from when the order was created, not from when it was shipped. Any order that took time to ship has its window cut short. The new test can't catch this because it ships the order at the same time it was created.",
+  "done_when": "no",
+  "done_when_reason": "The issue says returns are open for 30 days after shipping. The code counts from `order.created` instead. So `request_return` wrongly refuses some returns that are within 30 days of shipping.",
+  "findings": [
+    {
+      "path": "depot/returns.py",
+      "line": 44,
+      "severity": "must_fix",
+      "title": "Return window counts from order creation instead of shipping",
+      "body": "`if at - order.created > timedelta(days=RETURN_DAYS)` starts the window when the order was created. The issue, and the code's own error message (\"30 days after shipping\"), say it should start when the order was shipped. Example: an order created on day 0 and shipped on day 10 gets refused on day 35, even though it shipped only 25 days earlier. The shipping time is already stored in `order.history` as the `(Status.SHIPPED, at)` entry. Fix: take the window's start from the SHIPPED entry in `order.history`.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_returns_retry.py",
+      "line": 35,
+      "severity": "should_fix",
+      "title": "Test can't tell creation time from shipping time",
+      "body": "The test ships the order at `NOW`, so whether it passes depends on the fixture's `created` value, which is presumably also `NOW`. It can't tell a window that starts at creation from one that starts at shipping, so it misses the bug above. Fix: ship the order some days after it was created, then check both edges of the window measured from the shipping time.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "request_return|created|shipped_at|def move",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 14
+    },
+    {
+      "tool": "Read",
+      "target": "depot/orders.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 8,
+      "output": 1723,
+      "cache_write_5m": 4735,
+      "cache_write_1h": 0,
+      "cache_read": 24965
+    }
+  },
+  "cost_usd": 0.06316,
+  "cost_sdk_usd": 0.06316,
+  "priced_at_list": true,
+  "cost_notes": []
+}

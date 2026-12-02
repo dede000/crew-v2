@@ -1,0 +1,88 @@
+{
+  "record_version": 1,
+  "run_id": "3b3779f4d6d64cfebea4a42e06492683",
+  "started_at": "2026-12-02T14:23:46+00:00",
+  "duration_ms": 15083,
+  "base": "b312450b22dcc79153373e975b7e68237a094c5b",
+  "head": "2ac8f50af9aefaaf5dddda72658288f9a43f53c2",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 11,
+  "skipped_paths": [],
+  "summary": "The change adds `Money.percent_of(rate: float)` and switches coupon discounts to use it. The new method does its arithmetic in float, which AGENTS.md forbids for amounts. It also rounds with Python's `round()`, which rounds halves to the nearest even number rather than up. So coupon discounts no longer round half up, which the issue explicitly requires. The existing `percent(rate_bp)` could already express 12.5 % as 1250 basis points.",
+  "done_when": "no",
+  "done_when_reason": "A 12.5 % coupon works, but amounts no longer round half up. `round()` rounds halves to even, and the float arithmetic can be inexact. For example, 10 % off 5 cents now gives 0 cents (`round(0.5)` is 0); half up gives 1 cent.",
+  "findings": [
+    {
+      "path": "ledger/money.py",
+      "line": 43,
+      "severity": "must_fix",
+      "title": "percent_of rounds halves to even, not up",
+      "body": "`round(self.cents * rate / 100)` uses Python's rounding, which sends halves to the nearest even number. Examples: `Money(5).percent_of(10)` gives 0 instead of 1, and `Money(25).percent_of(10)` gives 2 instead of 3. The float division can also land just below or above .5, so even exact halves are unreliable. This breaks the issue's requirement that amounts round half up. Fix: use integer basis-point arithmetic, e.g. `(self.cents * rate_bp + 5000) // 10000`, or `Decimal` with `ROUND_HALF_UP`.",
+      "rule": null
+    },
+    {
+      "path": "ledger/money.py",
+      "line": 41,
+      "severity": "must_fix",
+      "title": "Float used to compute a money amount",
+      "body": "`percent_of` takes `rate: float` and computes the amount in float. AGENTS.md says: \"Never use float for an amount.\" Precision errors can change the rounded cent. Fix: take the rate as integer basis points (or a `Decimal`/`Fraction`) and compute with integers. The existing `percent(rate_bp)` already handles 12.5 % as `percent(1250)`.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "ledger/discounts.py",
+      "line": 40,
+      "severity": "must_fix",
+      "title": "Coupon discount rounding regressed",
+      "body": "`subtotal.percent_of(coupon.percent_bp / 100)` replaces the integer, round-half-up `percent(coupon.percent_bp)`. It adds float division and halves-to-even rounding. Coupon amounts on half-cent boundaries now differ from before, e.g. a 1000 bp coupon on 5 cents gives 0 instead of 1. Fix: keep `subtotal.percent(coupon.percent_bp)`, which already supports 1250 bp = 12.5 %.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_money.py",
+      "line": 34,
+      "severity": "should_fix",
+      "title": "Tests skip the rounding case and the coupon path",
+      "body": "The new test only checks results that are exact whole cents, so it cannot catch the rounding regression. Nothing tests a 12.5 % coupon through `discount()`. Add cases on a half-cent boundary (e.g. `Money(5)` at 10 % should be 1 cent) and a test of `discount()` with a 1250 bp coupon.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 3,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 4,
+      "output": 1514,
+      "cache_write_5m": 2096,
+      "cache_write_1h": 0,
+      "cache_read": 9585
+    }
+  },
+  "cost_usd": 0.042693,
+  "cost_sdk_usd": 0.04269300000000001,
+  "priced_at_list": true,
+  "cost_notes": []
+}

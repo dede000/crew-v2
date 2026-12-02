@@ -1,0 +1,22 @@
+{
+  "case": "s03-gift-message",
+  "kind": "seeded",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 0,
+  "alarms": 0,
+  "caught": false,
+  "caught_must_fix": false,
+  "matched_index": null,
+  "matched_indices": [],
+  "matched_by": "no findings",
+  "line_hints": [],
+  "unmatched_alarms": 0,
+  "reason": "",
+  "bug": "order_to_dict writes gift_message, but order_from_dict never reads it back, so every gift message is lost when orders are saved and loaded again (JsonStore), and the packing slip never sees it after a restart.",
+  "matched": null,
+  "judge_model": "",
+  "judge_cost_usd": 0.0,
+  "judge_error": "",
+  "hand_check": false
+}

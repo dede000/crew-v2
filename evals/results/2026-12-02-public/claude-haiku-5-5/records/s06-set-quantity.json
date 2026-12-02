@@ -1,0 +1,87 @@
+{
+  "record_version": 1,
+  "run_id": "428bfbce68f249908cb6d950fb2eb4ae",
+  "started_at": "2026-12-02T14:24:11+00:00",
+  "duration_ms": 7706,
+  "base": "ab4552cf6075e25f4e427abf6341c7bc4298dc3a",
+  "head": "5e8094e1e47bd623bff9adb2443ddf51d6a13f25",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 20,
+  "skipped_paths": [],
+  "summary": "Adds Cart.set_quantity. The increase and set-to-zero paths delegate to add and remove, which keep inventory in step. The decrease path (1 <= quantity < current) only assigns line.quantity and never releases the difference, so reservations drift from the cart. Negative quantities also slip through into that branch. The added test covers only the increase and the removal, so it misses both problems.",
+  "done_when": "no",
+  "done_when_reason": "The done-when requires that setting a line's quantity keeps the inventory's reservations equal to what the cart holds. Decreasing a quantity (for example 4 to 2) changes the cart line without calling inventory.release, so reservations stay at the old count.",
+  "findings": [
+    {
+      "path": "ledger/cart.py",
+      "line": 62,
+      "severity": "must_fix",
+      "title": "Decreasing quantity does not release inventory reservations",
+      "body": "In the else branch, `line.quantity = quantity` changes the cart line but never calls `self.inventory.release(sku, line.quantity - quantity)`. For example, a cart holding 4 TEA (10 in stock, 6 available) set to 2 still shows 6 available, while the cart holds only 2. This breaks the issue's requirement that reservations equal what the cart holds. Fix: compute the difference and call `self.inventory.release(sku, line.quantity - quantity)` before assigning, or reuse `self.remove(sku, line.quantity - quantity)`, which already does this.",
+      "rule": null
+    },
+    {
+      "path": "ledger/cart.py",
+      "line": 58,
+      "severity": "must_fix",
+      "title": "Negative quantity is accepted and corrupts the line",
+      "body": "A negative quantity (e.g. -1) is not 0 and not greater than line.quantity, so it falls into the else branch and sets `line.quantity` to a negative number with no inventory change. Unlike add and remove, set_quantity does no range check. Fix: validate `0 <= quantity <= MAX_QUANTITY` and raise ValueError, as add does.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_cart.py",
+      "line": 47,
+      "severity": "should_fix",
+      "title": "Test does not cover the decrease path",
+      "body": "test_set_quantity_up_and_to_zero only exercises increasing (add) and setting to zero (remove). The branch that changes the line without touching inventory, which is where the reservation bug above lives, is untested. Add a test that sets 4 down to 2 and asserts that inventory.available is 8 and cart.lines['TEA'].quantity is 2. Also add a test for a negative quantity raising ValueError.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "Read",
+      "target": "ledger/cart.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 1496,
+      "cache_write_5m": 3130,
+      "cache_write_1h": 0,
+      "cache_read": 9497
+    }
+  },
+  "cost_usd": 0.001235,
+  "cost_sdk_usd": 0.00123462,
+  "priced_at_list": true,
+  "cost_notes": []
+}

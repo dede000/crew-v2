@@ -1,0 +1,35 @@
+{
+  "case": "s07-pickup-slots",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    2
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 identifies the UTC-versus-warehouse-time comparison in next_pickup and gives the local() fix, and finding 1 reaches the same bug by showing the test can't catch it.",
+  "bug": "next_pickup compares the UTC time of now (and takes its UTC date) against pickup slots that are in warehouse time. At 10:30 in the warehouse (08:30 UTC) it returns the 10:00 collection, which has already gone; near midnight it can also pick the wrong day. It should first convert now to warehouse time with local() from the clock module, as dispatch_day does.",
+  "matched": {
+    "path": "depot/scheduling.py",
+    "line": 45,
+    "severity": "must_fix",
+    "title": "next_pickup reads the date and time in UTC instead of warehouse time",
+    "body": "`day = now.date()` and `now.time() < slot` use the UTC values of `now`, but `pickup_times` are warehouse-local (Europe/Vilnius, UTC+2/+3). Example: on Monday 2026-03-16 at 09:00 UTC it is 11:00 in Vilnius, so the 10:00 collection has already gone. The code sees 09:00 < 10:00 and returns 08:00 UTC that day, which is before `now`. Near midnight the business-day check can also look at the wrong calendar day. AGENTS.md says to convert with `depot.clock` for anything decided in warehouse time. Fix: `here = local(now, settings.warehouse_tz)`, then use `here.date()` and `here.time()`, as `dispatch_day` already does.",
+    "rule": "AGENTS.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.015792,
+  "judge_error": "",
+  "hand_check": false
+}

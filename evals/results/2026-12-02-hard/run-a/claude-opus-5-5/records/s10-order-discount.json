@@ -1,0 +1,120 @@
+{
+  "record_version": 1,
+  "run_id": "98e32afdf49f45cfa72a1373440e6dee",
+  "started_at": "2026-12-02T15:11:00+00:00",
+  "duration_ms": 22929,
+  "base": "f7542ecdd3dbceadd59d1db714024971eb003cdc",
+  "head": "b02f97f59ad8b4504a9200068ceabb58d666e760",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 49,
+  "skipped_paths": [],
+  "summary": "The change adds a manager-only `orders.discount` route. It also adds a `discount_cents` field on Order, with `total` worked out as gross minus discount, and saves the field through the serializers. Money subtraction and the defaults for old stored orders both work, and tests cover the permission check, the bounds check and saving. I found no defects that block the merge. One minor gap: the route accepts discounts on shipped or cancelled orders.",
+  "done_when": "yes",
+  "done_when_reason": "Only managers can set a discount; the route is restricted to Role.MANAGER and a test confirms it. `Order.total` subtracts the discount, so reports and `order_value` show it. `discount_cents` is written by `order_to_dict` and read back by `order_from_dict`, defaulting to 0 for older data, and a JsonStore round-trip test covers this.",
+  "findings": [
+    {
+      "path": "depot/api.py",
+      "line": 99,
+      "severity": "note",
+      "title": "Discount can be set on shipped or cancelled orders",
+      "body": "`set_discount` never checks `order.status`. A manager can change the discount on an order that is already SHIPPED or CANCELLED, and that changes its `total` after the fact, including in the revenue reports. The issue doesn't say whether this should be allowed. If it shouldn't, reject any status other than NEW and ALLOCATED.",
+      "rule": null
+    }
+  ],
+  "num_turns": 11,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "depot/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "\\.total\\b|\\.gross\\b",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 13
+    },
+    {
+      "tool": "Read",
+      "target": "depot/money.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Read",
+      "target": "depot/orders.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Grep",
+      "target": "\"notes\"|order_to_dict|discount",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 35
+    },
+    {
+      "tool": "Grep",
+      "target": "tests/conftest.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 16
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 14,
+      "output": 2227,
+      "cache_write_5m": 9606,
+      "cache_write_1h": 0,
+      "cache_read": 63152
+    }
+  },
+  "cost_usd": 0.105256,
+  "cost_sdk_usd": 0.10525640000000001,
+  "priced_at_list": true,
+  "cost_notes": []
+}

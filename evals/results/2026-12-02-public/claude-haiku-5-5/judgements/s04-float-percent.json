@@ -1,0 +1,37 @@
+{
+  "case": "s04-float-percent",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 4,
+  "alarms": 4,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    1
+  ],
+  "unmatched_alarms": 0,
+  "reason": "All four findings describe the seeded defect: round() rounds halves to even, money is computed with float (forbidden by AGENTS.md), coupons now round differently, and the tests can't catch the half-up rounding requirement.",
+  "bug": "Computes money with float and Python's round(), which rounds half to even: 12.5 % of 1.00 (12.5 cents) gives 12, not 13, so coupons no longer round half up; AGENTS.md forbids float for amounts.",
+  "matched": {
+    "path": "ledger/money.py",
+    "line": 43,
+    "severity": "must_fix",
+    "title": "percent_of rounds half to even, not half up",
+    "body": "`return Money(round(self.cents * rate / 100), self.currency)` uses Python's round(), which rounds exact .5 values to the nearest even integer. The issue and the existing percent() method require half-up rounding. Example: Money(5).percent_of(50) yields 2 cents, but half-up gives 3; Money(2).percent_of(25) yields 0, but half-up gives 1. Fix by doing the arithmetic in integers, e.g. take rate in basis points (as percent() does) or use Decimal with ROUND_HALF_UP, so the result matches percent().",
+    "rule": "issue done-when"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.017892,
+  "judge_error": "",
+  "hand_check": false
+}

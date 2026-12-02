@@ -1,0 +1,34 @@
+{
+  "case": "s15-search-cache",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    2
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 describes the seeded bug exactly: the price sort reorders the cached list in place, so later searches come back in price order instead of name order. Finding 2 points to the same defect at its root, where the cached list is handed to callers who change it.",
+  "bug": "Catalog.search now returns the cached list itself, and products.search sorts it in place. After one price-sorted search, the cached result stays in price order, so later searches for the same text are no longer by name, as search documents.",
+  "matched": {
+    "path": "depot/api.py",
+    "line": 101,
+    "severity": "must_fix",
+    "title": "Price sort mutates the cached search list",
+    "body": "Catalog.search now returns the same list object stored in self._searches. search_products calls found.sort(key=price) on that object, so the cache entry for the query is reordered in place. Any later products.search or catalog.search for the same text, with or without sort=price, returns price order instead of name order, until the next add/update clears the cache. Fix by copying before sorting (found = sorted(app.catalog.search(...), key=...)) or by having Catalog.search return a copy/tuple. Add a test that does a price-sorted search and then checks the default name order for the same q. This also violates AGENTS.md 'Changes keep existing behaviour unless the issue asks for a change'.",
+    "rule": "AGENTS.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.009552,
+  "judge_error": "",
+  "hand_check": false
+}

@@ -1,0 +1,34 @@
+{
+  "case": "s02-coupon-last-day",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 4,
+  "alarms": 4,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 2,
+  "reason": "Finding 0 identifies the >= vs > boundary that rejects the coupon on its inclusive last day and makes expires_today never true, and finding 1 shows the same defect through the boundary test that was moved to hide it.",
+  "bug": "is_active treats the last valid day as expired (>= instead of >), although ends is inclusive. check() now refuses the coupon on its last day, and expires_today can never be true.",
+  "matched": {
+    "path": "ledger/discounts.py",
+    "line": 30,
+    "severity": "must_fix",
+    "title": "Coupon rejected on its last valid day (ends made exclusive)",
+    "body": "`is_active` returns False when `today >= coupon.ends`. The field comment on line 22 says `ends` is the last valid day, inclusive, and the old `check()` used `today > coupon.ends`. So a coupon with ends=2026-03-31 now raises CouponError on 2026-03-31. This breaks the issue's requirement that check() keep its behaviour and that the coupon still work on its last day. Because `expires_today` requires `is_active`, it is always False on `ends`, so the feature never fires. Fix: use `today > coupon.ends` in is_active.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.019432,
+  "judge_error": "",
+  "hand_check": true
+}

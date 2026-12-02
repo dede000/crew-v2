@@ -1,6 +1,6 @@
 # 0016 A harder public set that separates models
 
-- Status: decided
+- Status: decided; the rule was not met (see Outcome)
 - Date: 2026-12-02
 
 ## Context
@@ -41,6 +41,22 @@ The first probe (2 December 2026) showed that most levers were not enough. Each 
 If the set misses the rule, the levers are revised once, and then the set is published with what it shows.
 
 **Comparisons are paired.** `crew-v2 eval compare` counts the cases one model caught and the other missed, with an exact McNemar test and a bootstrap interval for the difference. Per-model intervals at these sizes overlap whatever the models are. The same command compares two runs of one model, which measures noise.
+
+## Outcome
+On 2 December 2026, the second probe and the fixed first probe were swept together: 20 cases, 16 of them seeded. The runs were Haiku 5.5 twice, Sonnet 5.5 once and Opus 5.5 once ([results](../../evals/results/2026-12-02-hard/README.md)).
+- **Seeded bugs caught:** 15, 14, 14 and 15 of 16.
+- **Paired comparisons:** Haiku and Opus agreed on every seeded case. The only case that differed between models also differed between Haiku's own two runs.
+- **The second probe** was written to leave no pointer to its evidence. Every model caught seven of its eight cases, in one to three reads, and every model missed the eighth.
+
+That was the one revision of the levers this record allows, so the set is closed at those 20 cases and published with what it shows. The rule was not met. Writing 30 more of the same kind would not meet it: Haiku would have to miss a third of them, and it missed one in eight.
+
+What follows from it:
+- **Synthetic one-bug changes don't separate current models**, at the subtlety we can write by hand into a project of about 1,500 lines. The bugs were also written by a Claude model, which may favour the kind of bug Claude models look for.
+- **Both public sets are floors.** A reviewer should clear them, and a regression in the reviewer, its prompt or its isolation would show there. They do not rank models.
+- **Models are compared on what still differs**: false alarms, cost, and shadow reviews of the consumer's real pull requests (0008, 0010).
+- **A set that ranks models needs real bugs** from public projects' history, in real codebases. That is a separate decision.
+
+The harness changes stay: the paired comparison, the strict catch rate, and witnesses with their fixes.
 
 ## Alternatives
 - **Make `evals/public/` harder in place.** Its published sweep would no longer describe the set, and the easy cases have a use as a floor.

@@ -1,0 +1,55 @@
+{
+  "record_version": 1,
+  "run_id": "4714c73336064b67bd3b05ce000a738c",
+  "started_at": "2026-12-02T15:00:18+00:00",
+  "duration_ms": 7356,
+  "base": "d45c11eb89108904e056b8c7b7b2f328764e5d5b",
+  "head": "edc197a2d76f4675ec663b682bfe5aa418119e8f",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 68,
+  "skipped_paths": [],
+  "summary": "The change names the packing steps (heaviest_first, first_with_room, Box.takes, smallest_box taking boxes) and moves the box-fit test into Box.takes. I compared it with the old code: the sort key and stability, the room_for conditions, the smallest-box check, the first-fit order and the Unpackable failure all behave the same, so pack returns the same parcels. The new public helpers have type hints and tests. I found no defects.",
+  "done_when": "yes",
+  "done_when_reason": "pack iterates heaviest_first and places each unit with first_with_room, otherwise opening a parcel in smallest_box, which matches the old first-fit loop line for line in effect. The steps now have names, as the issue asks.",
+  "findings": [],
+  "num_turns": 3,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 1223,
+      "cache_write_5m": 7746,
+      "cache_write_1h": 0,
+      "cache_read": 7058
+    }
+  },
+  "cost_usd": 0.001651,
+  "cost_sdk_usd": 0.00165073,
+  "priced_at_list": true,
+  "cost_notes": []
+}

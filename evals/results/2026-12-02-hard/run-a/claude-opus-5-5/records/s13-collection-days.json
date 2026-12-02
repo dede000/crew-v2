@@ -1,0 +1,100 @@
+{
+  "record_version": 1,
+  "run_id": "5fb01eff70cd469f81cab23f486ba8f7",
+  "started_at": "2026-12-02T15:12:25+00:00",
+  "duration_ms": 17171,
+  "base": "562a10d4272d1eb67c25d5be274aab47773849c2",
+  "head": "a01d7f8c1c9fc8f1f626a16cff20e5bc55e1dc16",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 27,
+  "skipped_paths": [],
+  "summary": "collection_days correctly starts from the warehouse's local day. The test that crosses midnight in Vilnius passes the timezone check. However, the function only skips weekends and ignores `settings.holidays`, so it can list a warehouse holiday as a collection day. The rest of the scheduling module treats holidays as non-business days.",
+  "done_when": "no",
+  "done_when_reason": "The issue asks for the days on which carriers collect. Because configured holidays are not excluded, the returned list can include days when the warehouse is closed.",
+  "findings": [
+    {
+      "path": "depot/scheduling.py",
+      "line": 46,
+      "severity": "must_fix",
+      "title": "collection_days ignores configured holidays",
+      "body": "The filter is `day.weekday() < 5`, so a configured holiday that falls on a weekday is returned as a collection day. For example, with `Settings(holidays=(date(2026,3,16),))` and a Friday `now`, the result includes Monday 16 March. Carriers would then be booked to collect on a day the warehouse is closed. Elsewhere in this module, `dispatch_day` and `next_business_day` exclude holidays through `is_business_day`. Fix: use `if is_business_day(day, settings.holidays):` and add a test with a holiday.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_collection_days.py",
+      "line": null,
+      "severity": "should_fix",
+      "title": "No test covers holidays",
+      "body": "The tests only cover weekends and the timezone day boundary. None configures `holidays`, so the missing holiday exclusion goes unnoticed. Add a case where a configured holiday is skipped.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "depot/scheduling.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "depot/clock.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Read",
+      "target": "depot/config.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 8,
+      "output": 1896,
+      "cache_write_5m": 5187,
+      "cache_write_1h": 0,
+      "cache_read": 25253
+    }
+  },
+  "cost_usd": 0.068938,
+  "cost_sdk_usd": 0.06893759999999999,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,34 @@
+{
+  "case": "s13-invoice-shares",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the defect directly (floored shares with no remainder sum to less than the discount, so the invoice net exceeds subtotal minus discount), and finding 1 reaches it through its effect: the floored shares break the test asserting net == subtotal - discount.",
+  "bug": "Each share is rounded down and nothing takes the remainder, so the shares add up to less than the discount and the invoice's net exceeds the cart total by up to one cent per line, against the done-when.",
+  "matched": {
+    "path": "ledger/invoice.py",
+    "line": 54,
+    "severity": "must_fix",
+    "title": "Floored shares no longer sum to the discount, so line nets do not add up to subtotal minus discount",
+    "body": "`share = Money(discount.cents * gross.cents // subtotal.cents, ...)` rounds each line down independently, and the last-line remainder that absorbed the rounding was removed. Whenever the discount does not split exactly across lines, the sum of shares is less than `cart.discount()`, so `invoice.net` (sum of line nets) is larger than `subtotal - discount` by the lost cents. `orders.py` still computes the total as `subtotal - discount`, so the invoice and the order will disagree. The fix is to keep the uniform formula but correct the residue in a deterministic way that is still the same for every line (for example, distribute the leftover cents by largest remainder), or to revise the issue's requirement if it is acceptable for totals to differ.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.015297,
+  "judge_error": "",
+  "hand_check": true
+}

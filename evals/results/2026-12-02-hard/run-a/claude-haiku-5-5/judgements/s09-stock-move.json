@@ -1,0 +1,31 @@
+{
+  "case": "s09-stock-move",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 1,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 identifies the seeded bug: Stock.move changes stock without emitting an event, unlike receive and take, so the audit log and the replenishment planner never see moves.",
+  "bug": "Stock.move changes stock without publishing an event, unlike receive and take. The stock module promises that every change is published on the event bus, where the audit log and the replenishment planner listen; moves are invisible to both.",
+  "matched": {
+    "path": "depot/stock.py",
+    "line": 57,
+    "severity": "must_fix",
+    "title": "Stock.move does not publish an event",
+    "body": "The module docstring states that every change to stock is published on the event bus, where the audit log and the replenishment planner listen. receive() and take() both call _emit, but move() changes lot.quantity and inserts a new lot without emitting anything. Audit trails and the replenishment planner will miss re-slotting, so their per-location and per-sku counts can drift. Fix: emit a stock event for the source decrement and the destination increment (or add a 'stock.moved' kind) through _emit, and add a test that asserts the event is published.",
+    "rule": "depot/stock.py module docstring"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.008067,
+  "judge_error": "",
+  "hand_check": true
+}

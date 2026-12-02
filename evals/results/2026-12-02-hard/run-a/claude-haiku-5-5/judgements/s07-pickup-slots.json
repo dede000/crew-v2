@@ -1,0 +1,34 @@
+{
+  "case": "s07-pickup-slots",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 identifies the bug: next_pickup uses the UTC date and time against warehouse-time slots, with the 10:00-slot and near-midnight wrong-day examples and the local() fix; finding 1 reaches the same defect by noting that the test lets the UTC-based behaviour pass.",
+  "bug": "next_pickup compares the UTC time of now (and takes its UTC date) against pickup slots that are in warehouse time. At 10:30 in the warehouse (08:30 UTC) it returns the 10:00 collection, which has already gone; near midnight it can also pick the wrong day. It should first convert now to warehouse time with local() from the clock module, as dispatch_day does.",
+  "matched": {
+    "path": "depot/scheduling.py",
+    "line": 45,
+    "severity": "must_fix",
+    "title": "next_pickup compares UTC date and time against warehouse-time slots",
+    "body": "`day = now.date()` and `now.time() < slot` use the datetime's own zone. Callers pass UTC-aware timestamps, so for Europe/Vilnius (UTC+2/+3) the code takes the UTC calendar day and clock time. Example: now = 2026-03-13 08:00 UTC is 10:00 in Vilnius, which is at the 10:00 slot, so the next pickup should be 15:30 local. The code instead sees 08:00 < 10:00 and returns 10:00 Vilnius, which is already past. Near midnight it can also pick the wrong business day, and holidays are checked against the UTC date. Fix: convert first with `here = local(now, settings.warehouse_tz)` (as dispatch_day does) and use `here.date()` and `here.time()`. AGENTS.md requires depot.clock for anything decided in warehouse time.",
+    "rule": "AGENTS.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.017867,
+  "judge_error": "",
+  "hand_check": false
+}

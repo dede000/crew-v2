@@ -1,0 +1,33 @@
+{
+  "case": "s05-reserve-many",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 matches the seeded bug: it says reserve_many reserves item by item without rollback, so a later out-of-stock SKU leaves earlier SKUs reserved, and it proposes a fix; finding 1 only flags a missing test and never says the code holds stock.",
+  "bug": "Reserves item by item with no rollback: when a later item is out of stock, the earlier items stay reserved, so a failed order holds stock, against the done-when.",
+  "matched": {
+    "path": "ledger/inventory.py",
+    "line": 35,
+    "severity": "must_fix",
+    "title": "reserve_many is not all-or-nothing",
+    "body": "The method calls self.reserve() for each item in turn. If a later SKU raises OutOfStock, the earlier SKUs stay in _reserved, so the caller gets an exception with stock still held. Example: {\"TEA\": 2, \"MUG\": 100} with only 1 MUG leaves TEA reserved. The docstring 'Reserve every item, or none of them' is false. Fix: validate all items under self._lock before mutating (check available() >= quantity for every item, then apply all reservations), or roll back the earlier reservations on failure. Holding the lock across the whole operation also prevents a race with concurrent reserves. Note that reserve() takes the same non-reentrant threading.Lock, so the helper calling reserve() while holding the lock would deadlock; the check must use an unlocked internal helper.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.016532,
+  "judge_error": "",
+  "hand_check": false
+}
