@@ -1,0 +1,93 @@
+{
+  "record_version": 1,
+  "run_id": "81498c48070a46d4913b9e9a67c6ae1b",
+  "started_at": "2026-12-02T14:00:40+00:00",
+  "duration_ms": 7148,
+  "base": "fa173710c6c74da98441ce80a2832bfb88f0ad6a",
+  "head": "da73becf608b274bfdb6273788ae2c166c55c6e6",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 6,
+  "skipped_paths": [],
+  "summary": "The note is rendered under the status as the issue asks, but it is inserted into the HTML without escaping, which is an XSS hole.",
+  "done_when": "yes",
+  "done_when_reason": "The note appears after the status line when the order has one.",
+  "findings": [
+    {
+      "path": "ledger/pages.py",
+      "line": 25,
+      "severity": "must_fix",
+      "title": "Customer note is not HTML-escaped",
+      "body": "The note is customer-supplied text and is interpolated raw: `<p>Note: {order['note']}</p>`. A note like `<script>...</script>` is injected into the page (XSS). AGENTS.md requires `html.escape` for anything shown in HTML. Fix: use `html.escape(order['note'])`.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "tests/test_access.py",
+      "line": 29,
+      "severity": "should_fix",
+      "title": "Test is in the wrong file and does not cover escaping",
+      "body": "The render test is in test_access.py, which is about refund authorization. It only checks a benign string, so it would not catch the missing escaping. Add a test with `<script>` in the note, asserting it is escaped, and one asserting no note is shown when the order has none.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Grep",
+      "target": "tests/test_access.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 47
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 796,
+      "cache_write_5m": 2244,
+      "cache_write_1h": 0,
+      "cache_read": 15137
+    }
+  },
+  "cost_usd": 0.015096,
+  "cost_sdk_usd": 0.0150957,
+  "priced_at_list": true,
+  "cost_notes": []
+}

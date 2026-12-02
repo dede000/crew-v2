@@ -1,0 +1,72 @@
+{
+  "record_version": 1,
+  "run_id": "4f9ae7bfe90249b38992632dc1efb90f",
+  "started_at": "2026-12-02T14:00:53+00:00",
+  "duration_ms": 5585,
+  "base": "4fab2243a02470471108f7a43f0965cb4e4601bf",
+  "head": "271da57f22745d16c3eccef15343b5991bb728c8",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 17,
+  "skipped_paths": [],
+  "summary": "append_order writes directly to the orders file with path.open(\"w\"), bypassing the atomic temp-file and os.replace pattern. A crash mid-write can truncate the file and lose all existing orders.",
+  "done_when": "no",
+  "done_when_reason": "The issue requires that a crash in the middle of a write never loses existing orders. The write is not atomic, so that requirement is unmet.",
+  "findings": [
+    {
+      "path": "ledger/storage.py",
+      "line": 32,
+      "severity": "must_fix",
+      "title": "Non-atomic write in append_order can destroy existing orders",
+      "body": "path.open(\"w\") truncates the orders file before json.dump runs. A crash or exception during the dump (including a non-serializable order) leaves a truncated or empty file, and all existing orders are lost. This breaks AGENTS.md (\"Writes to the orders file are atomic\") and the issue's done-when. Fix: call the existing save_orders(path, orders), which writes a temp file and then calls os.replace.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "tests/test_storage.py",
+      "line": 6,
+      "severity": "should_fix",
+      "title": "Test does not cover crash safety or a missing file",
+      "body": "The test only checks the happy path. It does not check that existing orders survive a failed write. Add a test where serialization fails and assert the original file contents are unchanged.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 3,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 4,
+      "output": 566,
+      "cache_write_5m": 1617,
+      "cache_write_1h": 0,
+      "cache_read": 9321
+    }
+  },
+  "cost_usd": 0.010643,
+  "cost_sdk_usd": 0.0106426,
+  "priced_at_list": true,
+  "cost_notes": []
+}

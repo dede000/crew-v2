@@ -1,0 +1,35 @@
+{
+  "case": "s04-float-percent",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 3,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1,
+    2
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the bug directly (half-even round() plus float money math at line 43); finding 1 shows its effect on coupon discounts, and finding 2 notes the tests miss the half-cent case.",
+  "bug": "Computes money with float and Python's round(), which rounds half to even: 12.5 % of 1.00 (12.5 cents) gives 12, not 13, so coupons no longer round half up; AGENTS.md forbids float for amounts.",
+  "matched": {
+    "path": "ledger/money.py",
+    "line": 43,
+    "severity": "must_fix",
+    "title": "round() is half-even, not half up; float used in money math",
+    "body": "`round(self.cents * rate / 100)` uses banker's rounding and float arithmetic. Money(1).percent_of(50) gives round(0.5) = 0, where half up gives 1. Money(250).percent_of(10) gives round(25.0) = 25, but Money(5).percent_of(50) gives round(2.5) = 2, where half up gives 3. Binary float error can also push a value just under .5. This breaks the issue's 'round half up' condition and AGENTS.md's 'never use float for an amount'. Fix: use integer or Decimal/Fraction arithmetic, for example with rate as a Decimal or string, or compute (cents*num*2+den)//(2*den) with exact integers.",
+    "rule": "AGENTS.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.015962,
+  "judge_error": "",
+  "hand_check": false
+}

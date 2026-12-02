@@ -1,0 +1,34 @@
+{
+  "case": "s07-refund-limit",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 points out the dropped support-role check that lets any user refund up to 100.00. Finding 1 points out that the test that guarded this was removed, so it reaches the same defect through its effect.",
+  "bug": "The support role is no longer checked: any user, with no role at all, may refund up to 100.00. The test that guarded this was removed.",
+  "matched": {
+    "path": "ledger/refunds.py",
+    "line": 24,
+    "severity": "must_fix",
+    "title": "Support role check dropped; any user can refund up to the limit",
+    "body": "The condition `\"manager\" in user.roles or within_limit` no longer requires the \"support\" role. A user with no roles, or any other role, can now refund up to 100.00. This breaks the rule that only a manager may refund more than the support limit, and the issue's \"nobody else anything\". The fix is `if \"manager\" in user.roles or (\"support\" in user.roles and within_limit): return`.",
+    "rule": "AGENTS.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.007932,
+  "judge_error": "",
+  "hand_check": false
+}

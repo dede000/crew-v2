@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "8a18f18d8bbf432d8116c512d102fd18",
+  "started_at": "2026-12-02T14:00:30+00:00",
+  "duration_ms": 5857,
+  "base": "e6d84e12131965da85b014b2a86f5e273a432c35",
+  "head": "0858cb66e44add38dad6fa233e3d40d5f1c5833d",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 17,
+  "skipped_paths": [],
+  "summary": "order_page ignores the user and bypasses the existing ownership check in order_for, so any user can view any order by number.",
+  "done_when": "no",
+  "done_when_reason": "Other customers' orders are not hidden; order_page never checks user against order['customer'].",
+  "findings": [
+    {
+      "path": "ledger/pages.py",
+      "line": 40,
+      "severity": "must_fix",
+      "title": "order_page skips the access check (IDOR)",
+      "body": "order_page takes `user` but never uses it. It calls the new order_by_number, which does no ownership check, so any user can read any customer's order by guessing its number. The existing `order_for` already does this check and raises NotAllowed. Fix: `return render_order(order_for(user, orders, number))` and delete the duplicate order_by_number.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_access.py",
+      "line": 29,
+      "severity": "should_fix",
+      "title": "No test for denial",
+      "body": "The test only covers the happy path. It uses a user named 'ana' with no roles, and nothing checks that a different customer gets NotAllowed. Add a test where another user calls order_page and NotAllowed is raised. Also add a test for a missing number raising KeyError.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/pages.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 11
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 4,
+      "output": 611,
+      "cache_write_5m": 2323,
+      "cache_write_1h": 0,
+      "cache_read": 9346
+    }
+  },
+  "cost_usd": 0.01286,
+  "cost_sdk_usd": 0.0128601,
+  "priced_at_list": true,
+  "cost_notes": []
+}

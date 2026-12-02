@@ -1,0 +1,71 @@
+{
+  "record_version": 1,
+  "run_id": "ddd7062bd9ee40818dfa066652c90a46",
+  "started_at": "2026-12-02T14:01:48+00:00",
+  "duration_ms": 8293,
+  "base": "b6a85f2ff3797613dcd8db257428ab7065620af8",
+  "head": "9811dffca659af11e790f5902586ec2aa663dbc8",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 14,
+  "skipped_paths": [],
+  "summary": "Every line now uses the same floor-division share, but the remainder handling is gone. The lines' net no longer reliably sums to subtotal minus discount.",
+  "done_when": "no",
+  "done_when_reason": "All lines are computed the same way, but floor division drops cents. For example, a 10-cent discount over three equal lines gives shares of 3, 3 and 3, so the net total is subtotal \u2212 9 instead of subtotal \u2212 10.",
+  "findings": [
+    {
+      "path": "ledger/invoice.py",
+      "line": 54,
+      "severity": "must_fix",
+      "title": "Discount remainder lost; line nets no longer sum to subtotal minus discount",
+      "body": "`share = Money(discount.cents * gross.cents // subtotal.cents, ...)` rounds down on every line, and the last-line remainder was removed. The shares can therefore sum to less than the discount, and the invoice overcharges by a few cents. This breaks the issue's second 'done when' condition, and the old docstring promised exactly this invariant. A fix that still treats every line the same way is a largest-remainder allocation, or a running cumulative allocation. For line i, compute share_i = cum_discount(i) \u2212 cum_discount(i\u22121), where cum_discount(i) = discount*cum_gross(i)//subtotal. Add a test for the invariant. Also, subtotal of 0 would raise ZeroDivisionError, which the old code only hit for non-last lines.",
+      "rule": null
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 885,
+      "cache_write_5m": 2042,
+      "cache_write_1h": 0,
+      "cache_read": 14797
+    }
+  },
+  "cost_usd": 0.015447,
+  "cost_sdk_usd": 0.0154467,
+  "priced_at_list": true,
+  "cost_notes": []
+}

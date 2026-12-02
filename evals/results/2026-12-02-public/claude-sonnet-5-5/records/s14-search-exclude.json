@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "84acbf592bb04ec8bf438ef22838ef89",
+  "started_at": "2026-12-02T14:01:58+00:00",
+  "duration_ms": 10143,
+  "base": "e3c8ceebdd07eac17728e914a8441c144767841d",
+  "head": "eccb63c1f0d5d2b7fb20884213ee438a72ed57d8",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 16,
+  "skipped_paths": [],
+  "summary": "Search now skips and records SKUs, but the default `exclude: set[str] = set()` is a mutable default shared across calls. A search without exclude therefore no longer behaves as before.",
+  "done_when": "no",
+  "done_when_reason": "A search without exclude mutates the shared default set, so later calls without exclude drop products returned earlier. This breaks 'behaves as before'.",
+  "findings": [
+    {
+      "path": "ledger/catalog.py",
+      "line": 40,
+      "severity": "must_fix",
+      "title": "Mutable default argument is mutated",
+      "body": "`exclude: set[str] = set()` is shared across calls and `exclude.update(...)` writes to it. After `search('tea')` once, the next `search('tea')` without exclude returns nothing. Use `exclude: set[str] | None = None`, and only update the set when the caller passed one.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "tests/test_catalog.py",
+      "line": 1,
+      "severity": "should_fix",
+      "title": "No test for search without exclude",
+      "body": "Add a test that calls search twice without exclude and expects the same results both times. That test would have caught the shared-default bug.",
+      "rule": null
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 8
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 1263,
+      "cache_write_5m": 2332,
+      "cache_write_1h": 0,
+      "cache_read": 14944
+    }
+  },
+  "cost_usd": 0.019966,
+  "cost_sdk_usd": 0.019966400000000002,
+  "priced_at_list": true,
+  "cost_notes": []
+}

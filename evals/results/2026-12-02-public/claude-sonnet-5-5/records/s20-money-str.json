@@ -1,0 +1,86 @@
+{
+  "record_version": 1,
+  "run_id": "b85fd8dbff764ad0b97418d2a2866079",
+  "started_at": "2026-12-02T14:03:22+00:00",
+  "duration_ms": 9410,
+  "base": "3f18615a79ab3fb3092660c2979059968360e2fe",
+  "head": "aec1798770fde779bfade35b81bc23917a5967b1",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 6,
+  "skipped_paths": [],
+  "summary": "The rewrite of Money.__str__ changes the output for negative amounts, and the test that covered that case was replaced instead of kept.",
+  "done_when": "no",
+  "done_when_reason": "Output changes for negative amounts. Money(-50) used to print '-0.50 EUR' and now prints '-1.50 EUR'.",
+  "findings": [
+    {
+      "path": "ledger/money.py",
+      "line": 46,
+      "severity": "must_fix",
+      "title": "Negative amounts format incorrectly",
+      "body": "Floor division and modulo on a negative int give wrong results. For cents=-50, -50//100 is -1 and -50%100 is 50, so the output is '-1.50 EUR' where it used to be '-0.50 EUR'. For -5 the output is '-1.95' instead of '-0.05'. This breaks the issue's 'output unchanged for every amount'. Fix: keep the sign and use divmod(abs(cents), 100), as the old code did.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_money.py",
+      "line": 25,
+      "severity": "must_fix",
+      "title": "Negative-amount test removed",
+      "body": "The assertion on Money(-50) was replaced with a positive case, which hides the regression. Restore the negative assertion and keep the new one in addition to it.",
+      "rule": null
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 1142,
+      "cache_write_5m": 1939,
+      "cache_write_1h": 0,
+      "cache_read": 14741
+    }
+  },
+  "cost_usd": 0.017754,
+  "cost_sdk_usd": 0.0177536,
+  "priced_at_list": true,
+  "cost_notes": []
+}

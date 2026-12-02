@@ -1,0 +1,78 @@
+{
+  "record_version": 1,
+  "run_id": "6d70fe432b9d4dfcb2da0f28263f70b0",
+  "started_at": "2026-12-02T14:02:13+00:00",
+  "duration_ms": 8259,
+  "base": "e3c7c979cbe453689d87ff091693bb76db6c1fdf",
+  "head": "9b2345e35611837b76a71e24515bf6425266b64e",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 14,
+  "skipped_paths": [],
+  "summary": "The missing-file case is handled, but the change catches every exception in `load_orders`. That hides corrupt data and permission errors, and it breaks a repository rule.",
+  "done_when": "yes",
+  "done_when_reason": "A missing file now returns [], and the new test covers that case.",
+  "findings": [
+    {
+      "path": "ledger/storage.py",
+      "line": 16,
+      "severity": "must_fix",
+      "title": "Blanket `except Exception` swallows real errors",
+      "body": "A corrupt JSON file, a permissions error or a decode error now returns [] instead of raising. The next atomic write would then overwrite the real orders with a near-empty list, which loses data. It also makes the `isinstance(data, list)` ValueError path unreachable for JSON errors. rules/python.md forbids `except Exception` in library code. Catch only `FileNotFoundError`.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 606,
+      "cache_write_5m": 1907,
+      "cache_write_1h": 0,
+      "cache_read": 14701
+    }
+  },
+  "cost_usd": 0.01231,
+  "cost_sdk_usd": 0.0123096,
+  "priced_at_list": true,
+  "cost_notes": []
+}

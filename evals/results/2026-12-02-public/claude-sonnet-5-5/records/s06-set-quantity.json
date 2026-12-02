@@ -1,0 +1,93 @@
+{
+  "record_version": 1,
+  "run_id": "9af0a91fb00c4bc0a1213596f91ee8f8",
+  "started_at": "2026-12-02T14:00:03+00:00",
+  "duration_ms": 8500,
+  "base": "5f51d6dd65c7a505062307f5d8ae7dbc9ef1d062",
+  "head": "f25396223de705a86c6d23d2d9557d2d8bcc8a67",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 20,
+  "skipped_paths": [],
+  "summary": "set_quantity leaks inventory reservations when decreasing a quantity, and it accepts negative values. The test covers only increasing and setting to zero.",
+  "done_when": "no",
+  "done_when_reason": "Reducing a line's quantity does not release stock, so the inventory's reservations no longer equal what the cart holds.",
+  "findings": [
+    {
+      "path": "ledger/cart.py",
+      "line": 63,
+      "severity": "must_fix",
+      "title": "Decreasing quantity does not release inventory",
+      "body": "The final branch does `line.quantity = quantity` without calling `inventory.release`. For example, if a cart holds 4 and `set_quantity(sku, 2)` is called, the cart holds 2 but 4 stay reserved. Stock leaks and the issue's invariant is broken. Fix: call `self.remove(sku, line.quantity - quantity)`. Negative quantities also reach this branch and would store a negative line quantity. Validate that `0 <= quantity <= MAX_QUANTITY` and raise ValueError otherwise.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_cart.py",
+      "line": 43,
+      "severity": "should_fix",
+      "title": "No test for decreasing quantity or invalid input",
+      "body": "The test covers only increasing the quantity and setting it to 0. Add a case that goes from 4 to 2 and asserts `inventory.available` is 8. Add a case for a negative quantity.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "Read",
+      "target": "ledger/cart.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 12
+    },
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 28
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 965,
+      "cache_write_5m": 3557,
+      "cache_write_1h": 0,
+      "cache_read": 16520
+    }
+  },
+  "cost_usd": 0.020206,
+  "cost_sdk_usd": 0.0202065,
+  "priced_at_list": true,
+  "cost_notes": []
+}

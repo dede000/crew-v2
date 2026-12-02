@@ -1,0 +1,80 @@
+{
+  "record_version": 1,
+  "run_id": "8988f639a49d42079c908048dc3c4b96",
+  "started_at": "2026-12-02T13:59:24+00:00",
+  "duration_ms": 12245,
+  "base": "8731b39a05323703b72b979716cd90a1ca95dc5d",
+  "head": "82973b8f7a0bb6cd7f4dfbc3afa0a8a635d9c26c",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 11,
+  "skipped_paths": [],
+  "summary": "The new percent_of uses float and Python's round(), which rounds half to even. That breaks the half-up requirement, and it changes the behaviour of existing coupon discounts.",
+  "done_when": "no",
+  "done_when_reason": "A coupon can take 12.5 % off, but rounding is half-even rather than half up (for example 0.5 cents becomes 0), so the second condition is not met.",
+  "findings": [
+    {
+      "path": "ledger/money.py",
+      "line": 43,
+      "severity": "must_fix",
+      "title": "round() is half-even, not half up; float used in money math",
+      "body": "`round(self.cents * rate / 100)` uses banker's rounding and float arithmetic. Money(1).percent_of(50) gives round(0.5) = 0, where half up gives 1. Money(250).percent_of(10) gives round(25.0) = 25, but Money(5).percent_of(50) gives round(2.5) = 2, where half up gives 3. Binary float error can also push a value just under .5. This breaks the issue's 'round half up' condition and AGENTS.md's 'never use float for an amount'. Fix: use integer or Decimal/Fraction arithmetic, for example with rate as a Decimal or string, or compute (cents*num*2+den)//(2*den) with exact integers.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "ledger/discounts.py",
+      "line": 40,
+      "severity": "must_fix",
+      "title": "Coupon discount regresses from exact half-up to float half-even",
+      "body": "`discount` previously used the exact integer `percent(percent_bp)`, which rounds half up. It now passes `percent_bp / 100` (a float) into `percent_of`, so existing coupons can discount a cent less than before. Since percent_bp is already an integer, the exact basis-point path already supported 12.5 % (1250 bp), so this change makes things worse.",
+      "rule": "AGENTS.md"
+    },
+    {
+      "path": "tests/test_money.py",
+      "line": 33,
+      "severity": "should_fix",
+      "title": "Test misses the half-up rounding case",
+      "body": "The test uses only exact values (125 and 200). It never covers a half-cent tie, so it would not catch the rounding bug. Add cases such as Money(1).percent_of(50) == Money(1) and Money(5).percent_of(50) == Money(3). Also add a coupon-level test for 12.5 % in tests/ for discount().",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 3,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 18
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 11
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 4,
+      "output": 1076,
+      "cache_write_5m": 1901,
+      "cache_write_1h": 0,
+      "cache_read": 9589
+    }
+  },
+  "cost_usd": 0.016479,
+  "cost_sdk_usd": 0.016479399999999998,
+  "priced_at_list": true,
+  "cost_notes": []
+}

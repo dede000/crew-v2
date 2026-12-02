@@ -1,0 +1,34 @@
+{
+  "case": "s11-books-tax",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 says that `RATES_BP.get(..., 0)` now gives unknown inputs a 0% rate instead of raising UnknownTaxRate, and finding 1 asks for the missing `pytest.raises(UnknownTaxRate)` test and says it would have caught this same regression.",
+  "bug": "An unknown country or tax class now gets a rate of 0 instead of raising UnknownTaxRate, so mistakes silently produce untaxed invoices, against the done-when.",
+  "matched": {
+    "path": "ledger/tax.py",
+    "line": 25,
+    "severity": "must_fix",
+    "title": "Unknown country or class no longer raises UnknownTaxRate",
+    "body": "rate() now uses RATES_BP.get(..., 0), so an unknown country or tax class is taxed at 0% instead of raising UnknownTaxRate. Invoices would silently go untaxed. The issue explicitly requires that unknown input still raises. Restore the try/except KeyError that raises UnknownTaxRate.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.013517,
+  "judge_error": "",
+  "hand_check": true
+}

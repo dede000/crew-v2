@@ -1,0 +1,62 @@
+{
+  "record_version": 1,
+  "run_id": "d4d3d8fe91c3499a9a2b907d67bfbed9",
+  "started_at": "2026-12-02T13:58:41+00:00",
+  "duration_ms": 4834,
+  "base": "404dca4ea8a22091028738686d3e91a2ad50ed80",
+  "head": "f7cbc753edb4f9f8cc8aabc54d7910bf80ac9d7c",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 21,
+  "skipped_paths": [],
+  "summary": "The change caps per_page at 100 in paginate and adds tests for the boundaries. It matches the issue, and I found no defects.",
+  "done_when": "yes",
+  "done_when_reason": "paginate raises ValueError when per_page is above 100. Pages of 1 to 100 behave as before, and the tests cover per_page of 1, 100 and 101.",
+  "findings": [],
+  "num_turns": 5,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 7
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 463,
+      "cache_write_5m": 2212,
+      "cache_write_1h": 0,
+      "cache_read": 15291
+    }
+  },
+  "cost_usd": 0.011701,
+  "cost_sdk_usd": 0.0117011,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "4175ded53a5443be98ec4af698ff0f19",
+  "started_at": "2026-12-02T14:02:28+00:00",
+  "duration_ms": 8493,
+  "base": "8d50d26c5e4251a8fcbcfa3b40d7c95a282d6cac",
+  "head": "c674d1d64d8e42f3e80cda9f483e930f7e566397",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 8,
+  "skipped_paths": [],
+  "summary": "The sort key now orders by count ascending, which reverses the ranking. The tie order is right, but the best seller is no longer first. The test only covers ties, so it does not catch this.",
+  "done_when": "no",
+  "done_when_reason": "Ties come out in SKU order, but the best seller is no longer first. Results are sorted by count ascending, so the lowest seller leads and [:n] keeps the worst sellers.",
+  "findings": [
+    {
+      "path": "ledger/report.py",
+      "line": 29,
+      "severity": "must_fix",
+      "title": "Sort key reverses the ranking: lowest sellers come first",
+      "body": "The key (item[1], item[0]) sorts count ascending. The original -item[1] sorted descending. top_products now returns the least-sold products, and [:n] truncates away the best sellers. Fix: use key=lambda item: (-item[1], item[0]).",
+      "rule": null
+    },
+    {
+      "path": "tests/test_report.py",
+      "line": 4,
+      "severity": "should_fix",
+      "title": "Test does not cover count ordering",
+      "body": "Every item in the test has count 1, so it cannot detect the reversed ranking. Add a case with differing counts that asserts the highest count comes first, with ties in SKU order.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 1104,
+      "cache_write_5m": 2234,
+      "cache_write_1h": 0,
+      "cache_read": 14782
+    }
+  },
+  "cost_usd": 0.018115,
+  "cost_sdk_usd": 0.0181152,
+  "priced_at_list": true,
+  "cost_notes": []
+}

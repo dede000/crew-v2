@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "5cb40848830e484d99b79fe77a6a0137",
+  "started_at": "2026-12-02T14:01:02+00:00",
+  "duration_ms": 28316,
+  "base": "85177f8cf6e5a0172db08dd3c3a4d783079a0450",
+  "head": "8bcc2fb6850239b8614c564a49891ef70969d96c",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 16,
+  "skipped_paths": [],
+  "summary": "The books rates are added correctly. The change also makes rate() return 0 for unknown inputs instead of raising, which breaks the issue's requirement.",
+  "done_when": "no",
+  "done_when_reason": "Books are taxed at the right rates, but an unknown country or class no longer raises UnknownTaxRate; it silently returns 0.",
+  "findings": [
+    {
+      "path": "ledger/tax.py",
+      "line": 25,
+      "severity": "must_fix",
+      "title": "Unknown country or class no longer raises UnknownTaxRate",
+      "body": "rate() now uses RATES_BP.get(..., 0), so an unknown country or tax class is taxed at 0% instead of raising UnknownTaxRate. Invoices would silently go untaxed. The issue explicitly requires that unknown input still raises. Restore the try/except KeyError that raises UnknownTaxRate.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_tax.py",
+      "line": 1,
+      "severity": "should_fix",
+      "title": "No test for unknown country or class",
+      "body": "Add a test with pytest.raises(UnknownTaxRate) for an unknown country and for an unknown class. Such a test would have caught the regression.",
+      "rule": "rules/python.md"
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 766,
+      "cache_write_5m": 2083,
+      "cache_write_1h": 0,
+      "cache_read": 15138
+    }
+  },
+  "cost_usd": 0.014393,
+  "cost_sdk_usd": 0.0143933,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,93 @@
+{
+  "record_version": 1,
+  "run_id": "ec3cbfbabc5d480ea48944a878c5d632",
+  "started_at": "2026-12-02T14:01:36+00:00",
+  "duration_ms": 8816,
+  "base": "e6cbbd1900fbfef333f9ee86636581cec448a0a3",
+  "head": "96c64a2a31d42b476cf8f0984a64e2c5651211a0",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 12,
+  "skipped_paths": [],
+  "summary": "The change removes the cap that kept a discount at or below the subtotal, and it deletes the test that covered the cap.",
+  "done_when": "no",
+  "done_when_reason": "The issue says a discount never exceeds the subtotal. discount() now returns the uncapped sum, and Cart.discount() adds no cap of its own.",
+  "findings": [
+    {
+      "path": "ledger/discounts.py",
+      "line": 43,
+      "severity": "must_fix",
+      "title": "Discount cap removed; can exceed subtotal",
+      "body": "`return off` drops `min(off, subtotal)`. A coupon such as amount_off=1000 on a 450 subtotal now gives a discount of 1000. orders.py computes `subtotal - discount` and gets a negative total. invoice.py's per-line shares are also wrong. Restore the cap with `return min(off, subtotal)` after adding the percentage and the fixed amount.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_cart.py",
+      "line": 28,
+      "severity": "must_fix",
+      "title": "Cap test deleted, not kept",
+      "body": "test_coupon_is_capped_at_the_subtotal was replaced, so nothing checks the cap any more. The issue requires the cap. Keep the cap test and add the new combined-coupon test alongside it.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 27
+    },
+    {
+      "tool": "Grep",
+      "target": "discount\\(",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 23
+    },
+    {
+      "tool": "Read",
+      "target": "ledger/cart.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 7
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 8,
+      "output": 980,
+      "cache_write_5m": 2926,
+      "cache_write_1h": 0,
+      "cache_read": 22267
+    }
+  },
+  "cost_usd": 0.019358,
+  "cost_sdk_usd": 0.0193577,
+  "priced_at_list": true,
+  "cost_notes": []
+}

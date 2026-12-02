@@ -1,0 +1,34 @@
+{
+  "case": "s14-search-exclude",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the shared `set()` default that `exclude.update` changes at line 40, and finding 1 points to the same shared-default bug through the missing test that would have caught it.",
+  "bug": "The default set is shared between calls and is mutated: after one search without exclude, later searches without exclude skip those products. The rules forbid mutable default arguments.",
+  "matched": {
+    "path": "ledger/catalog.py",
+    "line": 40,
+    "severity": "must_fix",
+    "title": "Mutable default argument is mutated",
+    "body": "`exclude: set[str] = set()` is shared across calls and `exclude.update(...)` writes to it. After `search('tea')` once, the next `search('tea')` without exclude returns nothing. Use `exclude: set[str] | None = None`, and only update the set when the caller passed one.",
+    "rule": "rules/python.md"
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.012712,
+  "judge_error": "",
+  "hand_check": true
+}

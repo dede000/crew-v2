@@ -1,0 +1,34 @@
+{
+  "case": "s16-top-products-ties",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the missing minus sign that makes the sort ascending, and finding 1 points out that the test can't catch the resulting reversed ranking.",
+  "bug": "The sort key lost the minus sign: counts now sort ascending, so top_products returns the least sold SKUs first, against the done-when.",
+  "matched": {
+    "path": "ledger/report.py",
+    "line": 29,
+    "severity": "must_fix",
+    "title": "Sort key reverses the ranking: lowest sellers come first",
+    "body": "The key (item[1], item[0]) sorts count ascending. The original -item[1] sorted descending. top_products now returns the least-sold products, and [:n] truncates away the best sellers. Fix: use key=lambda item: (-item[1], item[0]).",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.013742,
+  "judge_error": "",
+  "hand_check": true
+}

@@ -1,0 +1,33 @@
+{
+  "case": "s05-reserve-many",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 says reserve_many reserves each item in turn and leaves earlier items (TEA) reserved when a later one runs out, and it suggests checking everything first or rolling back; finding 1 only asks for a failure-path test and never says the code has this defect.",
+  "bug": "Reserves item by item with no rollback: when a later item is out of stock, the earlier items stay reserved, so a failed order holds stock, against the done-when.",
+  "matched": {
+    "path": "ledger/inventory.py",
+    "line": 37,
+    "severity": "must_fix",
+    "title": "reserve_many is not all-or-nothing",
+    "body": "The loop calls reserve() per item. For {'TEA': 2, 'MUG': 100} with MUG short, TEA stays reserved when OutOfStock is raised. It is also not atomic under concurrency, because the lock is released between items. Fix: take self._lock once, check availability for all items first (validating quantity > 0), then apply all increments. Alternatively, roll back via release() on failure. Note the lock is non-reentrant, so do not call reserve() inside it.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.017652,
+  "judge_error": "",
+  "hand_check": false
+}

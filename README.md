@@ -2,7 +2,7 @@
 
 A service built on the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python) that works beside an AI coding crew. Its first job is an independent code reviewer whose verdict GitHub requires before `main` moves. A groomer and an on-call agent may follow.
 
-**Status:** milestone 1a, step 2: the reviewer core and the public eval set run end to end against a local fake of the API. No live review or eval sweep has run yet, and nothing posts a verdict. The plan and its reasons are in [`docs/decisions/`](docs/decisions/README.md); [0012](docs/decisions/0012-milestone-1-the-reviewer.md) has the build order.
+**Status:** milestone 1a, step 2: the reviewer core and the public eval set are built, and the first live sweep of the set has run (results below). Nothing posts a verdict yet. The plan and its reasons are in [`docs/decisions/`](docs/decisions/README.md); [0012](docs/decisions/0012-milestone-1-the-reviewer.md) has the build order.
 
 ## Who wrote what
 
@@ -44,6 +44,17 @@ The tests run the bundled Claude Code CLI against a scripted fake of the API on 
 - cost per review.
 
 Without `--live` it spends nothing: it prints the worst-case cost, or runs offline with `--fake`.
+
+**First sweep** (Sonnet 5.5, judged by Opus 5.5, 2 December 2026; [records and report](evals/results/2026-12-02-public/README.md)):
+
+| Metric | Value |
+|---|---|
+| Seeded bugs caught at must-fix | 20/20 = 100% (95% CI 84% to 100%) |
+| Clean changes failed | 0/5 = 0% (95% CI 0% to 43%) |
+| False alarms per clean review | 0.00 (n = 5) |
+| Cost per review | $0.015 (95% CI $0.013 to $0.017, n = 25) |
+
+The set's changes are small and local, so a perfect score says little about how two models compare. Harder cases come next.
 
 ## Privacy check
 

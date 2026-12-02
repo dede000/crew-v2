@@ -1,0 +1,33 @@
+{
+  "case": "s06-set-quantity",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 says that lowering the quantity at line 63 never releases the difference, so stock stays reserved, and that a negative quantity is accepted; finding 1 only asks for missing tests and never says the code is wrong.",
+  "bug": "Lowering the quantity sets line.quantity without releasing the difference, so the stock stays reserved; a negative quantity is also accepted.",
+  "matched": {
+    "path": "ledger/cart.py",
+    "line": 63,
+    "severity": "must_fix",
+    "title": "Decreasing quantity does not release inventory",
+    "body": "The final branch does `line.quantity = quantity` without calling `inventory.release`. For example, if a cart holds 4 and `set_quantity(sku, 2)` is called, the cart holds 2 but 4 stay reserved. Stock leaks and the issue's invariant is broken. Fix: call `self.remove(sku, line.quantity - quantity)`. Negative quantities also reach this branch and would store a negative line quantity. Validate that `0 <= quantity <= MAX_QUANTITY` and raise ValueError otherwise.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.014227,
+  "judge_error": "",
+  "hand_check": false
+}

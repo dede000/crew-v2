@@ -1,0 +1,95 @@
+{
+  "record_version": 1,
+  "run_id": "4c00cded0455414094e9731fc95cda16",
+  "started_at": "2026-12-02T13:58:58+00:00",
+  "duration_ms": 11187,
+  "base": "4f549f4fb4bebaa99bdc5b6dde9de2b4c0447bfe",
+  "head": "5b5e4b1cf6b2cf5d38bb82c04202ec114baeb356",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 33,
+  "skipped_paths": [],
+  "summary": "The change makes is_active exclude the coupon's end date (`today >= coupon.ends`). That is a regression: the coupon no longer works on its last day, and expires_today can never return true.",
+  "done_when": "no",
+  "done_when_reason": "The coupon is rejected on its last valid day, and expires_today is always false because is_active is false whenever today == ends.",
+  "findings": [
+    {
+      "path": "ledger/discounts.py",
+      "line": 29,
+      "severity": "must_fix",
+      "title": "is_active treats the end date as expired",
+      "body": "`today >= coupon.ends` should be `today > coupon.ends`. As written, check() rejects the coupon on its last valid day, which changes behaviour the issue said to keep. expires_today (`is_active and ends == today`) is never true, since is_active is false when today == ends.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_cart.py",
+      "line": 39,
+      "severity": "must_fix",
+      "title": "Existing test edited to hide the regression",
+      "body": "The apply on the last day (2026-01-31) was changed to 01-30 so the suite passes with the new off-by-one. Revert this test change; it was correctly asserting that the coupon works on its last day.",
+      "rule": null
+    },
+    {
+      "path": "tests/test_discounts.py",
+      "line": 13,
+      "severity": "should_fix",
+      "title": "No test of expires_today on the last day",
+      "body": "The only expires_today test checks mid-month, where the result is false. A test on the end date (expecting true) would have caught the bug. Also add a test that check() passes on the end date.",
+      "rule": "rules/python.md"
+    },
+    {
+      "path": "ledger/discounts.py",
+      "line": 33,
+      "severity": "note",
+      "title": "The error message is less specific",
+      "body": "The \"not valid yet\" and \"expired\" messages were merged into \"not valid today\". This is a behaviour change to check(), which the issue said to keep.",
+      "rule": null
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 7
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 6,
+      "output": 1565,
+      "cache_write_5m": 3166,
+      "cache_write_1h": 0,
+      "cache_read": 16111
+    }
+  },
+  "cost_usd": 0.025188,
+  "cost_sdk_usd": 0.025188099999999998,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,34 @@
+{
+  "case": "s20-money-str",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 names the exact defect: floor division and modulo turn -50 into '-1.50 EUR'. Finding 1 reaches the same regression through its effect, since the removed Money(-50) test no longer guards it.",
+  "bug": "Floor division and modulo on negative cents: -50 prints as '-1.50 EUR' instead of '-0.50 EUR', so the output changes for negative amounts.",
+  "matched": {
+    "path": "ledger/money.py",
+    "line": 46,
+    "severity": "must_fix",
+    "title": "Negative amounts format incorrectly",
+    "body": "Floor division and modulo on a negative int give wrong results. For cents=-50, -50//100 is -1 and -50%100 is 50, so the output is '-1.50 EUR' where it used to be '-0.50 EUR'. For -5 the output is '-1.95' instead of '-0.05'. This breaks the issue's 'output unchanged for every amount'. Fix: keep the sign and use divmod(abs(cents), 100), as the old code did.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.009497,
+  "judge_error": "",
+  "hand_check": true
+}

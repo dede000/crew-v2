@@ -1,0 +1,92 @@
+{
+  "record_version": 1,
+  "run_id": "cad9bd4784dd4a51adebde1c1655c6ac",
+  "started_at": "2026-12-02T14:03:08+00:00",
+  "duration_ms": 11449,
+  "base": "1930cbfe42ef7946441b131b7a50046d3599e5fb",
+  "head": "2968e5198e628c2c7ce4d75373d14b9f054ea704",
+  "model": "claude-sonnet-5-5",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 4,
+  "skipped_paths": [],
+  "summary": "The rename is incomplete. `ledger/orders.py` still calls `inventory.release(...)`, and that method no longer exists.",
+  "done_when": "no",
+  "done_when_reason": "A caller of `release` remains in `ledger/orders.py` line 32, so 'nothing calls release any more' is not met.",
+  "findings": [
+    {
+      "path": "ledger/orders.py",
+      "line": 32,
+      "severity": "must_fix",
+      "title": "Caller still uses removed Inventory.release",
+      "body": "`inventory.release(sku, line.quantity)` was not updated. `Inventory.release` no longer exists, so this raises AttributeError at runtime. Any order path that reaches it will fail. Change it to `inventory.unreserve(...)`.",
+      "rule": null
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "\\.release\\(|def release",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 14
+    },
+    {
+      "tool": "Grep",
+      "target": "release",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 22
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-sonnet-5-5": {
+      "input": 8,
+      "output": 701,
+      "cache_write_5m": 2307,
+      "cache_write_1h": 0,
+      "cache_read": 20722
+    }
+  },
+  "cost_usd": 0.014866,
+  "cost_sdk_usd": 0.014865700000000003,
+  "priced_at_list": true,
+  "cost_notes": []
+}

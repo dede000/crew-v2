@@ -32,11 +32,12 @@ A live sweep reads its key from a macOS keychain item, `crew-v2-eval` by default
 
 Each case's run record and judgement are written as soon as they exist, under `results/<model>/`. A rerun does only what is missing: a crash, a run that could not start and a judge without a verdict are retried, and their earlier attempts stay in `attempts/` and count against the budget. The report is computed from those files alone.
 
-**What a sweep costs** is not measured yet. 0009 models a first review on Sonnet 5.5 at $0.24 to $0.40 on real changes. These changes are smaller, so 25 reviews should cost under $10, plus about $0.01 to $0.03 per judgement on Opus 5.5. The first live run is a pilot that measures this:
+**What a sweep costs.** The first sweep on Sonnet 5.5 cost $0.015 a review and about $0.011 a judgement on Opus 5.5: $0.61 for all 25 cases. These changes are small; 0009 models $0.24 to $0.40 for a first review of a real change.
 
-```sh
-uv run crew-v2 eval run --out results --live --max-sweep-usd 3 --cases s07-refund-limit,c02-money-neg
-```
+## Results
+
+Published sweeps live in [`evals/results/`](../results/), one folder per sweep with its records, judgements, report and a note on what it shows:
+- [2026-12-02, Sonnet 5.5](../results/2026-12-02-public/README.md): 20/20 seeded bugs caught at must-fix, 0/5 clean changes failed. The set is too easy to tell models apart.
 
 ## What the numbers mean
 
