@@ -2,14 +2,14 @@
 
 A third public set for the reviewer ([0017](../../docs/decisions/0017-a-public-set-of-real-regressions.md)). The two synthetic sets, [`evals/public/`](../public/README.md) and [`evals/hard/`](../hard/README.md), are floors: Haiku 5.5, Sonnet 5.5 and Opus 5.5 clear both alike. This set is made of real bugs, so it can test whether models differ on real code.
 
-**Status: the probe.** 8 seeded cases and 5 with no known defect, built from frozen lists and not swept yet. The full set (30 and 20) is built only if the probe passes 0017's gate.
+**Status: the probe.** 7 seeded cases and 5 with no known defect, built from frozen lists and not swept yet. The full set (30 and 20) is built only if the probe passes 0017's gate.
 
 ## What a case is
 
 - **A seeded case** is a regression that got past review in a public Python project. The change that introduced the bug and the later fix that names it as the cause were both merged after 1 August 2026, a month past the models' stated training cutoff. The reviewer sees the change against its own base, with the change's own description as the issue, and never sees the fix.
 - **A case with no known defect** is a change from the same projects, merged in August or September 2026, that no later pull request blames or reverts. It is not proven clean, so an alarm on one is read by hand before it is called false.
 - **`case.toml`** names the upstream repository, its licence, the base and head commits, and both pull requests. A seeded case also has the bug: where the fix changes the code (a hint for the judge) and a description written by hand from the fix. No upstream code is copied here. Each run fetches the projects and pins them by commit.
-- **`witness.json`** (seeded cases) records the fix's tests that fail on the change, pass with the fix's code, and pass on the change's base (or test code the change adds), with the pytest arguments that ran them.
+- **`witness.json`** (seeded cases) records the fix's tests that fail on the change and pass with the fix's code, the pytest arguments that ran them, each test's outcome on the change's base, and how the change was shown to have introduced the bug: a witness test passing on the base, or git blame showing the change wrote the lines the fix rewrites.
 
 ## The files that make it
 
@@ -44,7 +44,6 @@ The code these cases point at belongs to its projects and is used under their li
 | `mypy-21764` | no known defect | [python/mypy](https://github.com/python/mypy) | MIT | [#21764](https://github.com/python/mypy/pull/21764) | - |
 | `mypy-22203` | seeded | [python/mypy](https://github.com/python/mypy) | MIT | [#22203](https://github.com/python/mypy/pull/22203) | [#22217](https://github.com/python/mypy/pull/22217) |
 | `packaging-1356` | no known defect | [pypa/packaging](https://github.com/pypa/packaging) | Apache-2.0 OR BSD-2-Clause | [#1356](https://github.com/pypa/packaging/pull/1356) | - |
-| `packaging-1439` | seeded | [pypa/packaging](https://github.com/pypa/packaging) | Apache-2.0 OR BSD-2-Clause | [#1439](https://github.com/pypa/packaging/pull/1439) | [#1492](https://github.com/pypa/packaging/pull/1492) |
 | `pytest-14791` | no known defect | [pytest-dev/pytest](https://github.com/pytest-dev/pytest) | MIT | [#14791](https://github.com/pytest-dev/pytest/pull/14791) | - |
 | `sympy-30882` | seeded | [sympy/sympy](https://github.com/sympy/sympy) | BSD-3-Clause | [#30882](https://github.com/sympy/sympy/pull/30882) | [#30986](https://github.com/sympy/sympy/pull/30986) |
 | `tox-4281` | seeded | [tox-dev/tox](https://github.com/tox-dev/tox) | MIT | [#4281](https://github.com/tox-dev/tox/pull/4281) | [#4367](https://github.com/tox-dev/tox/pull/4367) |

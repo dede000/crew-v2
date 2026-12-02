@@ -10,8 +10,13 @@
   "sympy.core.tests.test_exprtools::test_monotonic_sign_discontinuous_integer_domain",
   "sympy.core.tests.test_exprtools::test_monotonic_sign_safe_functions"
  ],
- "passes_on_base": false,
- "tests_code_the_change_adds": true,
+ "base": {
+  "sympy.core.tests.test_exprtools::test_linear_coeffs": "the fix's tests do not apply to the base",
+  "sympy.core.tests.test_exprtools::test_monotonic_sign_discontinuous_integer_domain": "the fix's tests do not apply to the base",
+  "sympy.core.tests.test_exprtools::test_monotonic_sign_safe_functions": "the fix's tests do not apply to the base"
+ },
+ "base_note": "",
+ "introduced_by": "the change wrote the lines the fix rewrites: sympy/core/exprtools.py:49, sympy/core/exprtools.py:50, sympy/core/exprtools.py:158, sympy/core/exprtools.py:160, sympy/core/exprtools.py:161, sympy/core/exprtools.py:162, sympy/core/exprtools.py:163, sympy/core/exprtools.py:164, sympy/core/exprtools.py:165, sympy/core/exprtools.py:166, sympy/core/exprtools.py:167, sympy/core/exprtools.py:168, sympy/core/exprtools.py:169, sympy/core/exprtools.py:170, sympy/core/exprtools.py:171, sympy/core/exprtools.py:172, sympy/core/exprtools.py:173, sympy/core/exprtools.py:174, sympy/core/exprtools.py:175, sympy/core/exprtools.py:176, sympy/core/exprtools.py:177, sympy/core/exprtools.py:178, sympy/core/exprtools.py:179, sympy/core/exprtools.py:180, sympy/core/exprtools.py:181, sympy/core/exprtools.py:182, sympy/core/exprtools.py:183, sympy/core/exprtools.py:184, sympy/core/exprtools.py:185",
  "changed_lines": 100,
  "python": "3.13",
  "authored_place": [

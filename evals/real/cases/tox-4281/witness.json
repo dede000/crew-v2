@@ -8,8 +8,12 @@
   "tests.plugin.test_plugin::test_builtin_runner_cli_choice",
   "tests.plugin.test_plugin::test_external_runner_cli_choice"
  ],
- "passes_on_base": true,
- "tests_code_the_change_adds": false,
+ "base": {
+  "tests.plugin.test_plugin::test_builtin_runner_cli_choice": "pass",
+  "tests.plugin.test_plugin::test_external_runner_cli_choice": "pass"
+ },
+ "base_note": "",
+ "introduced_by": "a witness test passes on the base",
  "changed_lines": 237,
  "python": "3.13",
  "authored_place": [

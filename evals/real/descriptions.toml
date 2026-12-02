@@ -24,12 +24,6 @@ _monotonic_sign gains a derivative-based rule for univariate expressions that ar
 path = "sympy/core/exprtools.py"
 lines = [156, 185]
 
-["packaging-1439"]
-description = '''
-With the change's two-phase validation, _parse_group returns an empty tuple for any group that had a parse error, discarding that group's valid include-group entries. The validation pass then never visits the groups those entries include, so their errors (a missing group, a malformed child group, a cycle) are hidden: a group holding "invalid requirement" and {"include-group": "missing"} reports only the InvalidRequirement.
-'''
-lines = [270, 276]
-
 ["xarray-11696"]
 description = '''
 Rolling and cumulative argmin and argmax now subtract the number of padding values from the reduced index (_unpad_window_index). Edge windows are padded with a sentinel (True for bool, inf for float, the largest integer for ints). When a real value ties with the sentinel, argmin or argmax picks the padding and the corrected index becomes negative: rolling(t=3, min_periods=1).argmin() of [True, True, False, True] gives [-2, -1, 2, 1] instead of [0, 0, 2, 1].

@@ -41,7 +41,7 @@ VENVS = Path(os.environ.get("CREW_V2_EVAL_VENVS", Path.home() / ".cache" / "crew
 PYTHON = "3.13"
 MIN_LINES, MAX_LINES = 20, 600
 TEST_PATH = re.compile(r"(^|/)(tests?|testing|test-data)(/|$)|(^|/)test_[^/]*$|_test\.py$|conftest\.py$")
-ADDED_CODE = re.compile(r"ImportError|ModuleNotFoundError|AttributeError|NameError|fixture '[^']+' not found|cannot import")
+ADDED_CODE = re.compile(r"^\s*(E\s+)?(ImportError|ModuleNotFoundError|AttributeError|NameError)\b|^fixture '[^']+' not found")
 DOC_PATH = re.compile(r"(^|/)(docs?|changelog|changes|news|changelog.d)(/|$)|.(md|rst|txt)$", re.I)
 TEST_FILE = re.compile(r"(^|/)(test_[^/]*|[^/]*_test)\.py$")
 # Package names, for reinstalling the commit under test.
@@ -192,6 +192,30 @@ def outcomes(python, tree, args, project):
     return result, r.stdout[-600:]
 
 
+def written_by_change(bare, head, head_diff):
+    """Lines the fix removes or rewrites that the change itself wrote, by git blame on its head."""
+    found = []
+    for part in re.split(r"(?m)^(?=diff --git )", head_diff):
+        m = re.match(r"diff --git a/(\S+) b/(\S+)", part)
+        if not m:
+            continue
+        for h in re.finditer(r"(?m)^@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@.*\n((?:[ +\-\\].*\n?)*)", part):
+            n = int(h.group(1))
+            for row in h.group(2).splitlines():
+                if row.startswith("-"):
+                    out = git(bare, "blame", "--porcelain", "-L", f"{n},{n}", head, "--", m.group(1), check=False)
+                    if out.split(" ", 1)[0] == head:
+                        found.append(f"{m.group(1)}:{n}")
+                    n += 1
+                elif row.startswith(" "):
+                    n += 1
+    return found
+
+
+def code_paths(code_patch):
+    return [m.group(1) for m in re.finditer(r"(?m)^diff --git a/\S+ b/(\S+)", code_patch)]
+
+
 def changed_lines(code_patch):
     """The bug's place: (path, first, last) of the head lines the fix's code changes."""
     best = None
@@ -303,6 +327,8 @@ def author(row, cache, work, descriptions):
     on_head, log = outcomes(python, trees["head"], args, project)
     if on_head is None:
         return {"dropped": "4: the witness does not run on the change", "log": log}
+    git(trees["head"], "add", "-A", "-f")
+    git(trees["head"], "commit", "-q", "-m", "with the witness")
     apply(trees["head"], code)
     install(python, project, trees["head"], as_of)
     with_fix, log2 = outcomes(python, trees["head"], args, project)
@@ -314,27 +340,39 @@ def author(row, cache, work, descriptions):
         return {"dropped": "4: no test fails on the change and passes with the fix", "log": log + log2}
     if broken:
         return {"dropped": f"4: the fix breaks {len(broken)} test(s) that pass on the change"}
-    base_ok = True
+    # the base: which witness tests pass there, proving the change introduced the bug
+    base_outcome = {}
     try:
         apply(trees["base"], tests)
-        on_base_applies = True
     except RuntimeError:
-        on_base_applies = False
-    if on_base_applies:
+        base_outcome = {t: "the fix's tests do not apply to the base" for t in witness}
+    if not base_outcome:
         install(python, project, trees["base"], as_of)
         on_base, _ = outcomes(python, trees["base"], args, project)
-        if on_base is None:
-            base_ok = "added"  # the witness cannot even run on the base: it tests code the change adds
-        else:
-            for t in witness:
-                ok, msg = on_base.get(t, (None, ""))
-                if ok is False and not ADDED_CODE.search(msg):
-                    return {"dropped": f"4: {t} fails on the change's base too; the bug is older than the change"}
-                if ok is not True:
-                    base_ok = "added"
-    else:
-        base_ok = "added"
-    place = changed_lines(code)
+        for t in witness:
+            if on_base is None:
+                base_outcome[t] = "the tests do not run on the base"
+            elif t not in on_base:
+                base_outcome[t] = "not collected on the base"
+            elif on_base[t][0]:
+                base_outcome[t] = "pass"
+            elif ADDED_CODE.search(on_base[t][1].splitlines()[0] if on_base[t][1] else ""):
+                base_outcome[t] = "fails for want of code the change adds: " + on_base[t][1].splitlines()[0][:160]
+            else:
+                base_outcome[t] = "fails: " + (on_base[t][1].splitlines() or [""])[0][:160]
+    passing = [t for t, o in base_outcome.items() if o == "pass"]
+    note = descriptions.get(case_id(row), {}).get("base_note")
+    # the fix's code as a diff against the change's head, numbered on the head
+    git(trees["head"], "add", "-A", "-f")
+    git(trees["head"], "commit", "-q", "-m", "with the fix", check=False)
+    head_diff = git(trees["head"], "diff", "HEAD~1", "HEAD", "--", *code_paths(code))
+    if not passing and any(o.startswith("fails: ") for o in base_outcome.values()):
+        # a witness test fails on the base for a reason other than missing code: the bug is older
+        return {"dropped": "4: no witness test passes on the change's base; the bug is older than the change", "base": base_outcome}
+    blamed = [] if passing else written_by_change(bare, head, head_diff)
+    if not passing and not blamed and not note:
+        return {"dropped": "4: no witness test passes on the change's base, and descriptions.toml gives no base_note", "base": base_outcome}
+    place = changed_lines(head_diff)
     if place is None:
         return {"dropped": "5: the fix changes no Python code"}
     cid = case_id(row)
@@ -351,10 +389,11 @@ def author(row, cache, work, descriptions):
     )
     (folder / "witness.json").write_text(json.dumps({
         "fix_base": fix_base, "fix_head": fix_head, "pytest_args": args, "witness": witness,
-        "passes_on_base": base_ok is True, "tests_code_the_change_adds": base_ok == "added",
+        "base": base_outcome, "base_note": note or "",
+        "introduced_by": "a witness test passes on the base" if passing else ("the change wrote the lines the fix rewrites: " + ", ".join(blamed)) if blamed else "base_note",
         "changed_lines": lines, "python": PYTHON, "authored_place": list(place),
     }, indent=1) + "\n", encoding="utf-8")
-    return {"case": cid, "witness": witness, "base": base_ok, "lines": lines, "description": cid in descriptions}
+    return {"case": cid, "witness": witness, "passing_on_base": len(passing), "blamed": len(blamed), "lines": lines, "description": cid in descriptions}
 
 
 def author_clean(row, cache):

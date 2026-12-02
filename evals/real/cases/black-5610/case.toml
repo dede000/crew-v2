@@ -37,7 +37,7 @@ fix = "https://github.com/psf/black/pull/5626"
 
 [bug]
 path = "src/black/linegen.py"
-lines = [2008, 2011]
+lines = [1983, 1986]
 description = '''
 The change keeps code hidden by "# fmt: skip" on the line where the previous hidden code ends whenever there is no newline in its prefix (_continues_fmt_skip_line). The newline between two statements is in the first statement's NEWLINE token, not in the second's prefix, and it is hidden along with the first statement. Two consecutive statements that each hide code with "# fmt: skip" inside a bracket are therefore joined on one line ("foo(a  # fmt: skip" / ")bar(b  # fmt: skip"), so Black produces invalid code and fails with an internal error.
 '''

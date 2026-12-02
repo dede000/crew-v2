@@ -29,13 +29,17 @@
    "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_non_refcounted_no_error",
    "mypyc.test.test_emitfunc.TestFunctionEmitterVisitor::test_set_attr_with_bitmap"
   ],
-  "base": "added",
+  "passing_on_base": 0,
+  "blamed": 4,
   "lines": 445,
-  "description": false
+  "description": true
  },
  "black-5558": {
   "fix": 5562,
-  "dropped": "4: tests.test_format::test_simple_format[preview_long_strings__overloaded_operators] fails on the change's base too; the bug is older than the change"
+  "dropped": "4: no witness test passes on the change's base; the bug is older than the change",
+  "base": {
+   "tests.test_format::test_simple_format[preview_long_strings__overloaded_operators]": "fails: AssertionErrorfilename = 'preview_long_strings__overloaded_operators'"
+  }
  },
  "black-5610": {
   "fix": 5626,
@@ -43,9 +47,10 @@
   "witness": [
    "tests.test_format::test_simple_format[fmtskip_consecutive_statements]"
   ],
-  "base": true,
+  "passing_on_base": 1,
+  "blamed": 0,
   "lines": 140,
-  "description": false
+  "description": true
  },
  "black-5237": {
   "fix": 5650,
@@ -58,9 +63,10 @@
    "tests.plugin.test_plugin::test_builtin_runner_cli_choice",
    "tests.plugin.test_plugin::test_external_runner_cli_choice"
   ],
-  "base": true,
+  "passing_on_base": 2,
+  "blamed": 0,
   "lines": 237,
-  "description": false
+  "description": true
  },
  "sympy-30882": {
   "fix": 30986,
@@ -70,24 +76,25 @@
    "sympy.core.tests.test_exprtools::test_monotonic_sign_discontinuous_integer_domain",
    "sympy.core.tests.test_exprtools::test_monotonic_sign_safe_functions"
   ],
-  "base": "added",
+  "passing_on_base": 0,
+  "blamed": 29,
   "lines": 100,
-  "description": false
+  "description": true
  },
  "packaging-1439": {
   "fix": 1492,
-  "case": "packaging-1439",
-  "witness": [
-   "tests.test_dependency_groups::test_malformed_group_does_not_hide_include_cycle",
-   "tests.test_dependency_groups::test_malformed_group_does_not_hide_included_group_errors"
-  ],
-  "base": "added",
-  "lines": 123,
-  "description": false
+  "dropped": "4: no witness test passes on the change's base, and descriptions.toml gives no base_note",
+  "base": {
+   "tests.test_dependency_groups::test_malformed_group_does_not_hide_include_cycle": "the fix's tests do not apply to the base",
+   "tests.test_dependency_groups::test_malformed_group_does_not_hide_included_group_errors": "the fix's tests do not apply to the base"
+  }
  },
  "black-5633": {
   "fix": 5675,
-  "dropped": "4: tests.test_format::test_simple_format[fmtskip_one_liner_later_clause] fails on the change's base too; the bug is older than the change"
+  "dropped": "4: no witness test passes on the change's base; the bug is older than the change",
+  "base": {
+   "tests.test_format::test_simple_format[fmtskip_one_liner_later_clause]": "fails: AssertionErrorfilename = 'fmtskip_one_liner_later_clause'"
+  }
  },
  "sympy-30983": {
   "fix": 31021,
@@ -108,9 +115,10 @@
    "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-int-argmax]",
    "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-int-argmin]"
   ],
-  "base": "added",
+  "passing_on_base": 0,
+  "blamed": 1,
   "lines": 98,
-  "description": false
+  "description": true
  },
  "black-5627": {
   "fix": 5710,
@@ -118,13 +126,21 @@
   "witness": [
    "tests.test_format::test_simple_format[preview_long_dict_values]"
   ],
-  "base": true,
+  "passing_on_base": 1,
+  "blamed": 0,
   "lines": 159,
-  "description": false
+  "description": true
  },
  "xarray-11868": {
   "fix": 11833,
-  "dropped": "4: xarray.tests.test_weighted::test_dataset_weighted_dtype_filter[categorical] fails on the change's base too; the bug is older than the change"
+  "dropped": "4: no witness test passes on the change's base; the bug is older than the change",
+  "base": {
+   "xarray.tests.test_weighted::test_dataset_weighted_dtype_filter[categorical]": "fails: TypeError: ufunc 'isnan' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''sa",
+   "xarray.tests.test_weighted::test_dataset_weighted_dtype_filter[datetime]": "fails: numpy._core._exceptions._UFuncBinaryResolutionError: ufunc 'multiply' cannot use operands with types dtype('<M8[us]') and dtype('float64')values = DatetimeIndex",
+   "xarray.tests.test_weighted::test_dataset_weighted_dtype_filter[string]": "fails: TypeError: ufunc 'isnan' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''sa",
+   "xarray.tests.test_weighted::test_weighted_nullable_data_and_weights[False]": "fails: AssertionError: Left and right DataArray objects are not equal",
+   "xarray.tests.test_weighted::test_weighted_nullable_data_and_weights[True]": "fails: AssertionError: Left and right Dataset objects are not equal"
+  }
  },
  "tox-4532": {
   "fix": 4541,
@@ -138,8 +154,9 @@
    "tests.tox_env.python.test_python_api::test_extract_base_python[django-dash-3-dot-2-dot-25-none]",
    "tests.tox_env.python.test_python_api::test_extract_base_python[py312-dash-django-dash-3-dot-2-dot-25-py312]"
   ],
-  "base": "added",
+  "passing_on_base": 0,
+  "blamed": 2,
   "lines": 74,
-  "description": false
+  "description": true
  }
 }

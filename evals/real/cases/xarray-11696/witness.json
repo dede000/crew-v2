@@ -16,13 +16,25 @@
   "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-int-argmax]",
   "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-int-argmin]"
  ],
- "passes_on_base": false,
- "tests_code_the_change_adds": true,
+ "base": {
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-bool-argmin]": "the fix's tests do not apply to the base",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-float-argmax]": "the fix's tests do not apply to the base",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-float-argmin]": "the fix's tests do not apply to the base",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-int-argmax]": "the fix's tests do not apply to the base",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[False-int-argmin]": "the fix's tests do not apply to the base",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-bool-argmin]": "the fix's tests do not apply to the base",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-float-argmax]": "the fix's tests do not apply to the base",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-float-argmin]": "the fix's tests do not apply to the base",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-int-argmax]": "the fix's tests do not apply to the base",
+  "xarray.tests.test_rolling::test_rolling_argminmax_ties_with_padding[True-int-argmin]": "the fix's tests do not apply to the base"
+ },
+ "base_note": "",
+ "introduced_by": "the change wrote the lines the fix rewrites: xarray/computation/rolling.py:790",
  "changed_lines": 98,
  "python": "3.13",
  "authored_place": [
   "xarray/computation/rolling.py",
-  785,
-  785
+  790,
+  790
  ]
 }

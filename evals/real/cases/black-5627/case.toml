@@ -27,7 +27,7 @@ fix = "https://github.com/psf/black/pull/5710"
 
 [bug]
 path = "src/black/linegen.py"
-lines = [302, 302]
+lines = [300, 300]
 description = '''
 In preview style, the loop in visit_dictsetmaker that steps through a dict value's paren layers to wrap the innermost expression in invisible parens also steps through visible parens that the value needs (around a tuple, a walrus or a yield) when the key contains an operator. Those parens are then removed, so Black emits invalid code such as {name + "_range": lo, hi} and fails with an internal error.
 '''

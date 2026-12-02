@@ -9,13 +9,16 @@
  "witness": [
   "tests.test_format::test_simple_format[fmtskip_consecutive_statements]"
  ],
- "passes_on_base": true,
- "tests_code_the_change_adds": false,
+ "base": {
+  "tests.test_format::test_simple_format[fmtskip_consecutive_statements]": "pass"
+ },
+ "base_note": "",
+ "introduced_by": "a witness test passes on the base",
  "changed_lines": 140,
  "python": "3.13",
  "authored_place": [
   "src/black/linegen.py",
-  2008,
-  2011
+  1983,
+  1986
  ]
 }

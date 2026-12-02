@@ -31,7 +31,7 @@ fix = "https://github.com/pydata/xarray/pull/11900"
 
 [bug]
 path = "xarray/computation/rolling.py"
-lines = [785, 785]
+lines = [790, 790]
 description = '''
 Rolling and cumulative argmin and argmax now subtract the number of padding values from the reduced index (_unpad_window_index). Edge windows are padded with a sentinel (True for bool, inf for float, the largest integer for ints). When a real value ties with the sentinel, argmin or argmax picks the padding and the corrected index becomes negative: rolling(t=3, min_periods=1).argmin() of [True, True, False, True] gives [-2, -1, 2, 1] instead of [0, 0, 2, 1].
 '''

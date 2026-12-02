@@ -14,8 +14,17 @@
   "tests.tox_env.python.test_python_api::test_extract_base_python[django-dash-3-dot-2-dot-25-none]",
   "tests.tox_env.python.test_python_api::test_extract_base_python[py312-dash-django-dash-3-dot-2-dot-25-py312]"
  ],
- "passes_on_base": false,
- "tests_code_the_change_adds": true,
+ "base": {
+  "tests.session.test_env_select::test_undeclared_unreadable_version_env_rejected[3.12.0t]": "the fix's tests do not apply to the base",
+  "tests.session.test_env_select::test_undeclared_unreadable_version_env_rejected[3.12.1]": "the fix's tests do not apply to the base",
+  "tests.session.test_env_select::test_undeclared_unreadable_version_env_rejected[lint-3.12.1]": "the fix's tests do not apply to the base",
+  "tests.session.test_env_select::test_undeclared_unreadable_version_env_rejected[py312-3.12.1]": "the fix's tests do not apply to the base",
+  "tests.tox_env.python.test_python_api::test_extract_base_python[3-dot-12-dot-1-none]": "the fix's tests do not apply to the base",
+  "tests.tox_env.python.test_python_api::test_extract_base_python[django-dash-3-dot-2-dot-25-none]": "the fix's tests do not apply to the base",
+  "tests.tox_env.python.test_python_api::test_extract_base_python[py312-dash-django-dash-3-dot-2-dot-25-py312]": "the fix's tests do not apply to the base"
+ },
+ "base_note": "",
+ "introduced_by": "the change wrote the lines the fix rewrites: src/tox/session/env_select.py:43, src/tox/tox_env/python/api.py:122",
  "changed_lines": 74,
  "python": "3.13",
  "authored_place": [
