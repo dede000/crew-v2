@@ -1,0 +1,121 @@
+{
+  "record_version": 1,
+  "run_id": "211aec0cd72a480a89008d29bd6a96a6",
+  "started_at": "2026-12-02T17:00:11+00:00",
+  "duration_ms": 32637,
+  "base": "98a40566c37c4229ad5e4c202ce968ddb3e5a1a9",
+  "head": "91b5509426e492aaee57ad4cd62232932418f9da",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 514,
+  "skipped_paths": [],
+  "summary": "The change registers seven enum-valued ini options with Literal types, makes Config.getini re-raise type mismatches as UsageError, and updates docs, help text, and tests. I checked the imports (RetentionType, Literal and compat.assert_never in terminal.py, mark/structures.py and tmpdir.py), the removed helpers in assertion/util.py, and the unknown-name ValueError path, and found no breakage. The main gap is that the junit options are only validated when --junitxml is passed, which the changelog's \"always fails\" wording does not reflect.",
+  "done_when": "unclear",
+  "done_when_reason": "The issue has no separate formal done-when beyond its description. Most of the described behaviour is implemented: Literal registration, UsageError on invalid values, help and docs updated, and the two minor behaviour changes. The exception is that junit_logging, junit_duration_report and junit_family are only read, and so only validated, when --junitxml is set, so an invalid value without --junitxml is still silently accepted.",
+  "findings": [
+    {
+      "path": "src/_pytest/junitxml.py",
+      "line": 428,
+      "severity": "should_fix",
+      "title": "junit options are only validated when --junitxml is given",
+      "body": "The junit ini options are read only inside pytest_configure when config.option.xmlpath is set. With an invalid value such as junit_family = xunit3 and no --junitxml, nothing calls getini, so the bad value is silently ignored. This contradicts the changelog, which says invalid values now fail with a usage error instead of being silently ignored. Fix: call config.getini for the three junit options unconditionally in pytest_configure, before the xmlpath check. The new test only covers the case with --junitxml, so it would not catch this gap.",
+      "rule": null
+    },
+    {
+      "path": "src/_pytest/config/__init__.py",
+      "line": 1792,
+      "severity": "note",
+      "title": "getini now raises UsageError for every type mismatch, not only configure-time reads",
+      "body": "The UsageError wrapping applies to all getini calls. UsageError subclasses Exception, not ValueError or TypeError, so any plugin or caller that catches TypeError or ValueError from getini on a bad value will no longer catch it. The changelog documents this. The unregistered-name ValueError is still raised outside the new try block, which is correct.",
+      "rule": null
+    }
+  ],
+  "num_turns": 10,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "src/_pytest",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 20
+    },
+    {
+      "tool": "Read",
+      "target": "src/_pytest/compat.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "src/_pytest/assertion",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 13
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 28
+    },
+    {
+      "tool": "Read",
+      "target": "src/_pytest/config/__init__.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Grep",
+      "target": "testing",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 21
+    },
+    {
+      "tool": "Grep",
+      "target": "testing",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 18
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 16,
+      "output": 6882,
+      "cache_write_5m": 12119,
+      "cache_write_1h": 0,
+      "cache_read": 265075
+    }
+  },
+  "cost_usd": 0.007608,
+  "cost_sdk_usd": 0.007608225,
+  "priced_at_list": true,
+  "cost_notes": []
+}

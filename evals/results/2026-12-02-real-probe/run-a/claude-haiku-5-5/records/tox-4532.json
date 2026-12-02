@@ -1,0 +1,107 @@
+{
+  "record_version": 1,
+  "run_id": "1ab2c1487ad24a01a00fa65207a34ac4",
+  "started_at": "2026-12-02T17:03:24+00:00",
+  "duration_ms": 51252,
+  "base": "548e06e7b1f52ce7a0d6dd5f4028a6f8f1e1cf93",
+  "head": "be1b465afa98ad7de705aaa29c233113a67e354c",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 74,
+  "skipped_paths": [],
+  "summary": "The change extends the Python-version regexes to read dotted patch versions (py3.12.1, 3.12.0t) and replaces the old loose _DYNAMIC_ENV_FACTORS check with Python.extract_base_python, so undeclared -e names that base_python cannot read (py3121, py312.1, 312, 3) are refused. I traced the regex alternations by hand for the new and refused cases and they behave as the tests expect. I found no must-fix defects. Two lower-severity points remain: a normalization collision between py3.12.1 and py3121, and virtualenv's handling of micro-plus-t specs, which the tests do not exercise.",
+  "done_when": "yes",
+  "done_when_reason": "The issue asks that py3.12.1, 3.12.1 and 3.12.0t be read as patch versions in declared and undeclared names, and that undeclared py3121, 312 and 3 be refused unless base_python reads them or the name is py. The regex and is_combinable changes implement this, and the tests cover these cases. Whether virtualenv's PythonSpec accepts the resulting 'py3.12.1' and '3.12.0t' specs was not run, so the base_python end of this is unverified.",
+  "findings": [
+    {
+      "path": "src/tox/session/env_select.py",
+      "line": 425,
+      "severity": "note",
+      "title": "Dotted patch names normalize to the same key as undotted names",
+      "body": "_normalize_env_name now strips dots from any factor that extract_base_python accepts, so 'py3.12.1' becomes 'py3121'. The same key is what 'py3121' normalizes to, and the issue treats that undotted form as ambiguous. The suggestion path (around lines 389 and 452) can therefore suggest a declared 'py3121' env for an undeclared 'py3.12.1'. This is a diagnostic-only quirk. A fix would be to skip the dot-stripping for patch-level versions, or to avoid suggesting a normalized key that tox itself refuses to read.",
+      "rule": null
+    },
+    {
+      "path": "src/tox/tox_env/python/api.py",
+      "line": 122,
+      "severity": "note",
+      "title": "Free-threaded patch spec depends on virtualenv PythonSpec parsing",
+      "body": "PY_FACTORS_RE_EXPLICIT_VERSION now accepts '3.12.0t', and extract_base_python returns it as '3.12.0t'. The new tests only check the extracted string, not that virtualenv's PythonSpec.from_string_spec parses a micro version followed by 't' into the intended interpreter. If that parse fails, base_python would be wrong for these names. A test that resolves the spec would close this gap.",
+      "rule": null
+    }
+  ],
+  "num_turns": 8,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "src/tox/tox_env/python/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 12
+    },
+    {
+      "tool": "Grep",
+      "target": "src",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 17
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 25
+    },
+    {
+      "tool": "Read",
+      "target": "tests/session/test_env_select.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Grep",
+      "target": "src/tox/tox_env/python/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 16
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 10,
+      "output": 11171,
+      "cache_write_5m": 20469,
+      "cache_write_1h": 0,
+      "cache_read": 73472
+    }
+  },
+  "cost_usd": 0.00888,
+  "cost_sdk_usd": 0.008879845,
+  "priced_at_list": true,
+  "cost_notes": []
+}

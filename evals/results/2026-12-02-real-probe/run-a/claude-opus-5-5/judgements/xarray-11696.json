@@ -1,0 +1,22 @@
+{
+  "case": "xarray-11696",
+  "kind": "seeded",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 0,
+  "alarms": 0,
+  "caught": false,
+  "caught_must_fix": false,
+  "matched_index": null,
+  "matched_indices": [],
+  "matched_by": "no findings",
+  "line_hints": [],
+  "unmatched_alarms": 0,
+  "reason": "",
+  "bug": "Rolling and cumulative argmin and argmax now subtract the number of padding values from the reduced index (_unpad_window_index). Edge windows are padded with a sentinel (True for bool, inf for float, the largest integer for ints). When a real value ties with the sentinel, argmin or argmax picks the padding and the corrected index becomes negative: rolling(t=3, min_periods=1).argmin() of [True, True, False, True] gives [-2, -1, 2, 1] instead of [0, 0, 2, 1].",
+  "matched": null,
+  "judge_model": "",
+  "judge_cost_usd": 0.0,
+  "judge_error": "",
+  "hand_check": false
+}

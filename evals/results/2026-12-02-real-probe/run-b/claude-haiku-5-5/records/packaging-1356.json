@@ -1,0 +1,55 @@
+{
+  "record_version": 1,
+  "run_id": "21b7a6bac3444f7d91ab9862173ddbaa",
+  "started_at": "2026-12-02T17:00:03+00:00",
+  "duration_ms": 7226,
+  "base": "d3ac9ffd9003ff623087b03846bffb8a5637f34a",
+  "head": "fed1452d04204cadd318715903951d96b54ee070",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 53,
+  "skipped_paths": [],
+  "summary": "The change replaces the newline-only fold in RFC822Policy.header_store_parse with a regex covering \\r\\n, \\r, \\n, \\v, \\f, \\x1c-\\x1e, \\x85, U+2028 and U+2029, and makes the summary check use the same set. The replacement keeps \\n output identical, and the new tests' expected fold widths (name length plus 2 spaces) match the code. I did not run the test suite, so the non-ASCII boundary cases are checked by reading only.",
+  "done_when": "yes",
+  "done_when_reason": "The issue asks that every boundary str.splitlines recognizes be folded when writing headers, and that the summary check use the same set. The diff does both, and the parametrized test covers each boundary.",
+  "findings": [],
+  "num_turns": 3,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 1332,
+      "cache_write_5m": 1735,
+      "cache_write_1h": 0,
+      "cache_read": 13098
+    }
+  },
+  "cost_usd": 0.001014,
+  "cost_sdk_usd": 0.001014255,
+  "priced_at_list": true,
+  "cost_notes": []
+}

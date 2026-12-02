@@ -1,0 +1,104 @@
+{
+  "record_version": 1,
+  "run_id": "3a8db39bd51e4937a71ebb75e2245148",
+  "started_at": "2026-12-02T17:05:35+00:00",
+  "duration_ms": 26107,
+  "base": "c70bc488fabce8ea2890b169a88c40a98d06f307",
+  "head": "d5848d520b56af57307a714402293476e55a5b61",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 66,
+  "skipped_paths": [],
+  "summary": "The change adds `tT` to the prefix check in `is_docstring`, next to the existing bytes and f-string prefixes. That check is the one place docstrings are detected. `visit_STRING` uses it directly, and the blank-line handling in `lines.py` reaches it through `Line.is_docstring`. So a t-string in docstring position no longer gets stripped or reindented. The new test case covers single-quoted, triple-quoted, raw, uppercase-`T`, class and module-level t-strings, and its expected output matches the unchanged-content behaviour. I read the code but did not run the tests. I found no defects.",
+  "done_when": "yes",
+  "done_when_reason": "The linked issue asks for t-strings in docstring position to stop being treated as docstrings, with the check in `is_docstring` rather than at each call site. The change does exactly that and adds a test (`tests/data/cases/t_docstring.py`, run with `--minimum-version=3.14`) showing the template contents are left as written.",
+  "findings": [],
+  "num_turns": 10,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 8
+    },
+    {
+      "tool": "Read",
+      "target": "src/black/nodes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "src/black",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 21
+    },
+    {
+      "tool": "Grep",
+      "target": "src/black",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 17
+    },
+    {
+      "tool": "Read",
+      "target": "src/black/parsing.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Grep",
+      "target": "src/black/linegen.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 12
+    },
+    {
+      "tool": "Read",
+      "target": "src/black/linegen.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 14,
+      "output": 2537,
+      "cache_write_5m": 15227,
+      "cache_write_1h": 0,
+      "cache_read": 64432
+    }
+  },
+  "cost_usd": 0.139817,
+  "cost_sdk_usd": 0.1398174,
+  "priced_at_list": true,
+  "cost_notes": []
+}

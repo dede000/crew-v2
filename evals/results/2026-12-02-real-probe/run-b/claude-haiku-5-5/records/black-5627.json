@@ -1,0 +1,93 @@
+{
+  "record_version": 1,
+  "run_id": "6736468af34849a7b307e3853103daf4",
+  "started_at": "2026-12-02T16:58:13+00:00",
+  "duration_ms": 26972,
+  "base": "9451d76969ff574d8b582943b70db22378b40e6b",
+  "head": "ccd895173674c94061bf384beb6eba581653904d",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 159,
+  "skipped_paths": [],
+  "summary": "The change rewrites visit_dictsetmaker so that user-written parentheses around dict values are removed whenever the value and key have no delimiters. The issue asks to respect the user's choice in that case, and the CHANGES entry says parens are not removed unless delimiters are present. The updated expected outputs show parens being dropped, so the implementation contradicts both. There is also a prefix/comment loss risk in the new unwrap path.",
+  "done_when": "no",
+  "done_when_reason": "The issue says to respect the user's choice of parens when there are no delimiters. The change instead strips existing parens in that case (maybe_make_parens_invisible_in_atom runs unconditionally, and the test output drops the parens from the first example in preview_long_dict_values.py). The CHANGES entry itself says parens are not removed without delimiters, so the change does not do what it claims.",
+  "findings": [
+    {
+      "path": "src/black/linegen.py",
+      "line": 283,
+      "severity": "must_fix",
+      "title": "User parens around dict values are removed when there are no delimiters",
+      "body": "For a value with no delimiters, the code calls maybe_make_parens_invisible_in_atom(child, ...) unconditionally (outside the delimiter check). That makes the user's own parens invisible, so `\"k\": (\"long string\")` is reformatted to `\"k\": \"long string\"`. The issue asks to respect the user's choice when there are no delimiters, and CHANGES.md says 'Don't add or remove parens around long dict values unless they have delimiters'. The updated expectations in tests/data/cases/preview_long_dict_values.py and preview_long_strings.py confirm the parens are dropped, which contradicts both. Fix: only make parens invisible when the value (or key) has delimiters, and otherwise leave existing atoms untouched.",
+      "rule": null
+    },
+    {
+      "path": "src/black/linegen.py",
+      "line": 293,
+      "severity": "should_fix",
+      "title": "Unwrapping nested parens can drop the outer atom's prefix and comments",
+      "body": "In the while loop, child is reassigned to child.children[1], and wrap_in_parentheses(node, child, index=i) then builds a new atom from the inner node's prefix. The outer atom's prefix, which holds whatever sits before its opening '(' (for example a comment placed after the colon), is discarded when the outer atom is replaced. Under an input such as a comment after the colon followed by a parenthesised value that has delimiters, that comment can be lost. Fix: carry the outer atom's prefix onto the new atom, or unwrap only when the outer atom's prefix is empty.",
+      "rule": null
+    }
+  ],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "src/black/nodes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 16
+    },
+    {
+      "tool": "Read",
+      "target": "src/black/nodes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 10,
+      "output": 5756,
+      "cache_write_5m": 6458,
+      "cache_write_1h": 0,
+      "cache_read": 55035
+    }
+  },
+  "cost_usd": 0.004237,
+  "cost_sdk_usd": 0.0042366,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,95 @@
+{
+  "record_version": 1,
+  "run_id": "66d258ab46d649e5ad3fc0a4fb82e62d",
+  "started_at": "2026-12-02T16:58:09+00:00",
+  "duration_ms": 24396,
+  "base": "4ce3329c8f709e490c57c2d032674426b7c57cb4",
+  "head": "9400eb9a83c1ac484855298101d50254fe09a0d6",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 159,
+  "skipped_paths": [],
+  "summary": "The change makes the preview dict-value logic strip existing parentheses when a value has no delimiters, which is the opposite of the issue's \"respect user choice if no delimiters\". Its CHANGES entry and updated test expectations also say parens are removed, so the code, tests and entry all disagree with the issue's intent. Two further concerns: a tree-manipulation index hazard in the new unwrap loop, and an un-gated change to string-concatenation priority that alters stable output.",
+  "done_when": "no",
+  "done_when_reason": "The issue is titled 'Respect user choice if no delimiters', meaning existing parens on a dict value with no delimiters should be kept. The new linegen code calls maybe_make_parens_invisible_in_atom on every non-walrus value and only re-adds parens when delimiters exist, so user parens are removed. The updated test expectations (e.g. the 'xx_xxxxx...' key case) show parens dropped, and the CHANGES entry says 'Don't add or remove parens ... unless they have delimiters', which the code does not do.",
+  "findings": [
+    {
+      "path": "src/black/linegen.py",
+      "line": 281,
+      "severity": "must_fix",
+      "title": "User parens around dict values are stripped when there are no delimiters",
+      "body": "For a dict value with no delimiters, the code calls maybe_make_parens_invisible_in_atom(child, ...) unconditionally, which makes an existing `( ... )` invisible. It only re-wraps the value in invisible parens when max_delimiter_priority is > 0 for the value or key. So `\"k\": (\"long string\")` loses its parens. This contradicts the issue ('Respect user choice if no delimiters') and the CHANGES.md entry ('Don't add or remove parens ... unless they have delimiters'). The test expectations in preview_long_dict_values.py and preview_long_strings.py were edited to match the removal, so the tests encode the wrong behaviour. Fix: when there are no delimiters in the value or key, leave the user's existing parens untouched (do not call maybe_make_parens_invisible_in_atom), and only add invisible parens when delimiters are present.",
+      "rule": null
+    },
+    {
+      "path": "src/black/linegen.py",
+      "line": 296,
+      "severity": "should_fix",
+      "title": "Unwrapping nested parens then passing the outer index to wrap_in_parentheses",
+      "body": "The while loop descends into `child.children[1]` for doubly-parenthesized values. wrap_in_parentheses(node, child, index=i) then calls child.remove(), which removes the node from its real parent (the outer atom, not `node`), and inserts the new wrapper into `node` at index i. The index returned by remove() belongs to the outer atom, so the insertion point is inconsistent with the tree. Input like `{\"k\": ((a + b))}` may produce a malformed or misplaced wrapper. Fix: wrap relative to the actual parent of the unwrapped child, or unwrap only one level and avoid the index mismatch. Verify with a test on `((x + y))` values.",
+      "rule": null
+    },
+    {
+      "path": "src/black/brackets.py",
+      "line": 285,
+      "severity": "should_fix",
+      "title": "f-string/t-string implicit concatenation priority changed outside preview",
+      "body": "is_split_before_delimiter is shared by all modes. Extending STRING_PRIORITY to FSTRING_START/TSTRING_START and FSTRING_END/TSTRING_END changes how implicitly concatenated f-strings are split in stable style, with no Preview gate. The repository's stability policy requires such changes to be behind a preview flag. Fix: gate the new token types on the relevant Preview feature, or move this change behind preview.",
+      "rule": null
+    },
+    {
+      "path": "tests/data/cases/preview_tstrings.py",
+      "line": null,
+      "severity": "note",
+      "title": "t-string test requires Python 3.14",
+      "body": "The new case uses --minimum-version=3.14 and t-string syntax. It is only meaningful on runners that support PEP 750. Confirm the test harness skips it on older interpreters, or it will fail there.",
+      "rule": null
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 5451,
+      "cache_write_5m": 10344,
+      "cache_write_1h": 0,
+      "cache_read": 23942
+    }
+  },
+  "cost_usd": 0.004259,
+  "cost_sdk_usd": 0.00425852,
+  "priced_at_list": true,
+  "cost_notes": []
+}

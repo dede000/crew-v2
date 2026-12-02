@@ -1,0 +1,33 @@
+{
+  "case": "tox-4281",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 1,
+  "alarms": 1,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 points to the same defect: load_plugins(None) no longer registers env types, so the --runner choices are empty and a valid runner is rejected as an invalid choice.",
+  "bug": "After this change, the preliminary plugin pass that runs before the full option parse, Plugin.load_plugins(None), no longer registers tox's built-in and installed environment types: REGISTER._register_tox_env_types is only called when an inline-plugin path is given. The --runner option takes its choices from the registered runners, so during CLI parsing it has no valid choices, and \"tox r --runner virtualenv\" (or any installed runner) is rejected as an invalid choice.",
+  "matched": {
+    "path": "src/tox/plugin/manager.py",
+    "line": 134,
+    "severity": "must_fix",
+    "title": "Skipping env-type registration for path=None breaks `--runner` in a fresh process",
+    "body": "`load_plugins(None)` no longer calls `REGISTER._register_tox_env_types`. `_get_base` now builds `pre_parser` from `preliminary.load_plugins(None)` before any env types are registered. In `tox/session/state.py`, the `--runner` option gets `choices=list(REGISTER.env_runners)` and `default=REGISTER.default_env_runner`, so in a new process it has no choices. Running `tox --runner virtualenv run` hits `invalid choice` in `pre_parser.parse_known_args`, which raises `SystemExit`. The code then calls `MANAGER.load_plugins(None)`, which again registers no env types, and returns an empty source. `_get_all` then builds a parser whose `--runner` still has no choices and exits with an argparse error. So a valid command now fails. The in-process test suite misses this because `REGISTER` stays filled from earlier runs. The same empty `REGISTER` also hurts every `load_plugins(None)` fallback that is used for completion. Fix: keep registering env types for built-in and installed plugins when `path` is None (registering them is safe because no inline plugin is involved), or register them before building `pre_parser`. Also add a test that clears `REGISTER` before running with `--runner`.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.008987,
+  "judge_error": "",
+  "hand_check": false
+}

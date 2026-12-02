@@ -1,0 +1,34 @@
+{
+  "case": "mypy-22203",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 3,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Findings 0 and 1 flag the IS_FREE_THREADED checks in the int-attribute getter/setter and in the attribute load/store code, and both fix them with target_python.free_threaded (finding 0 also says the check should follow the target, not the host); finding 2 is a separate test-import issue.",
+  "bug": "The change picks the free-threaded code paths for int attributes (the getter, the setter, and attribute loads and stores in emitted functions) with the module constant IS_FREE_THREADED, which says whether the Python running mypyc is a free-threaded build, instead of the target Python the code is compiled for (emitter.target_python.free_threaded). The generated C then follows the host interpreter, not the target: compiling for a regular target from a free-threaded host, or the reverse, emits the wrong attribute access code, and mypyc's own code generation tests, which set the target, fail.",
+  "matched": {
+    "path": "mypyc/codegen/emitclass.py",
+    "line": 1402,
+    "severity": "must_fix",
+    "title": "`IS_FREE_THREADED` is never defined or imported, so codegen crashes",
+    "body": "`generate_getter` (line 1402) and `generate_setter` (line 1482) test `IS_FREE_THREADED`, but nothing in `mypyc/` defines or imports that name (the only related name is `_HOST_FREE_THREADED`, private to `mypyc/options.py`). Because `IS_FREE_THREADED` is the first operand of the `and`, Python evaluates it for every attribute that gets past the earlier free-threaded check, so building any native class raises `NameError`, in GIL builds too. Fix: use `emitter.target_python.free_threaded`, as the code around it already does. It is also the right test, since it follows the target being compiled for rather than the Python running the compiler.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.021807,
+  "judge_error": "",
+  "hand_check": true
+}

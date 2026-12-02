@@ -1,0 +1,24 @@
+{
+  "case": "tox-4532",
+  "kind": "seeded",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 2,
+  "alarms": 0,
+  "caught": false,
+  "caught_must_fix": false,
+  "matched_index": null,
+  "matched_indices": [],
+  "matched_by": "judge",
+  "line_hints": [
+    1
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Neither finding matches the seeded bug: once the change lands, a bare major.minor.patch factor such as a dependency version in \"django-3.2.25\" is read as a Python version, even without an interpreter prefix; finding 0 is about dot-stripping during name normalization and finding 1 is about how free-threaded specs are parsed.",
+  "bug": "The change lets an environment factor with a patch version (major.minor.patch) be read as a Python version even without an interpreter prefix. A dependency version in an environment name, such as django-3.2.25, is then taken as Python 3.2.25: \"django-3.2.25\" fails looking for that interpreter, and \"py312-django-3.2.25\" crashes with \"conflicting factors\". A patch version should count only after an interpreter name (py3.12.1, cpython-3.12.1).",
+  "matched": null,
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.011217,
+  "judge_error": "",
+  "hand_check": true
+}

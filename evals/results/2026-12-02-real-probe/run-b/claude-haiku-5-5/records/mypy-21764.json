@@ -1,0 +1,87 @@
+{
+  "record_version": 1,
+  "run_id": "3216a2fa268d4d818e43d76c9c7188cd",
+  "started_at": "2026-12-02T16:58:47+00:00",
+  "duration_ms": 23074,
+  "base": "1bc0ec41f7c326914e01fe245984da3c92c6310c",
+  "head": "45785c603bcc4ae129ae9e5814a7f74f0703d8d6",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 182,
+  "skipped_paths": [],
+  "summary": "The change adds an is_expected_dunder heuristic so stubtest reports some missing WrapperDescriptorType dunders when the stub gives a reason to expect them. The to_check copy correctly keeps stub names separate from runtime names, and mangled_entry is in scope at the call site. The main gap is that the Mapping and Sequence heuristics in the issue are narrowed to MutableMapping and MutableSequence for the in-place dunders, which the issue does not ask for.",
+  "done_when": "no",
+  "done_when_reason": "The issue lists __ior__ as expected for classes inheriting from Mapping and __imul__ as expected for Sequence. The implementation only expects __ior__ for MutableMapping and __imul__ for MutableSequence, so those two listed cases are not covered. The rest of the listed heuristics (__add__/__radd__, __lt__/__gt__, __or__/__ror__ on Mapping, __mul__/__rmul__ on Sequence) are implemented.",
+  "findings": [
+    {
+      "path": "mypy/stubtest.py",
+      "line": null,
+      "severity": "should_fix",
+      "title": "In-place dunder heuristics narrower than the issue specifies",
+      "body": "The issue says a stub class inheriting from Mapping should expect __or__, __ror__ and __ior__, and one inheriting from Sequence should expect __mul__, __rmul__ and __imul__. In is_expected_dunder, __ior__ is only expected for typing.MutableMapping and __imul__ only for typing.MutableSequence. The code comment gives a reason for this (in-place ops delegate for immutable types), which may be a sound design choice. But it departs from the spec in the issue, and the test file does not cover the Mapping/__ior__ or Sequence/__imul__ cases. Either follow the issue or update the issue/rationale and add tests that pin the chosen behaviour.",
+      "rule": null
+    },
+    {
+      "path": "mypy/stubtest.py",
+      "line": null,
+      "severity": "note",
+      "title": "PAIRED_DUNDERS and __le__/__ge__ rules go beyond the issue",
+      "body": "The issue does not mention the (__enter__, __exit__) pair or the __le__ expected-from-__lt__/__eq__ rule. These broaden what is reported and may surface new diagnostics in typeshed. They are reasonable but are not covered by the issue's listed heuristics.",
+      "rule": null
+    },
+    {
+      "path": "mypy/test/teststubtest.py",
+      "line": null,
+      "severity": "note",
+      "title": "No negative tests for the suppression path",
+      "body": "The new test cases only check that errors are reported when a heuristic applies. Nothing checks that a missing WrapperDescriptorType dunder is still suppressed when no heuristic applies (for example, a stub with no __add__ and runtime __radd__). A regression that over-reports would not be caught by this test block.",
+      "rule": null
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "mypy",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 28
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 4921,
+      "cache_write_5m": 2837,
+      "cache_write_1h": 0,
+      "cache_read": 15676
+    }
+  },
+  "cost_usd": 0.002972,
+  "cost_sdk_usd": 0.002972285,
+  "priced_at_list": true,
+  "cost_notes": []
+}

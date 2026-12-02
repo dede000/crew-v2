@@ -1,0 +1,33 @@
+{
+  "case": "xarray-11696",
+  "kind": "seeded",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 2,
+  "alarms": 1,
+  "caught": true,
+  "caught_must_fix": false,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 describes the same defect: when a real value ties with the pad sentinel, argmin/argmax picks a pad position, and subtracting n_pad then gives a negative index.",
+  "bug": "Rolling and cumulative argmin and argmax now subtract the number of padding values from the reduced index (_unpad_window_index). Edge windows are padded with a sentinel (True for bool, inf for float, the largest integer for ints). When a real value ties with the sentinel, argmin or argmax picks the padding and the corrected index becomes negative: rolling(t=3, min_periods=1).argmin() of [True, True, False, True] gives [-2, -1, 2, 1] instead of [0, 0, 2, 1].",
+  "matched": {
+    "path": "xarray/computation/rolling.py",
+    "line": 790,
+    "severity": "should_fix",
+    "title": "Tie with the -inf/+inf pad value yields negative indices on the numpy/dask path",
+    "body": "On the numpy/dask path, `_array_reduce_impl` fills the padding with dtypes.NINF for argmax (and INF for argmin) and sets skipna=False. If the real values in a leading window all equal that fill value, argmax returns the first occurrence, which is a pad position. `_unpad_window_index` then subtracts n_pad, giving a negative index. Example: `DataArray([-np.inf, -np.inf], dims='time').cumulative('time').argmax()` on the numpy path gives [-1, 0]; the correct answer is [0, 0]. Before this change the same input returned a non-negative index. The bottleneck and numbagg paths use NaN/min_count and are not affected, so the result depends on the backend. A fix would be to mask pad positions (e.g. compute the argmax on the un-padded window, or tie-break so pad positions never win) rather than subtracting a count after the fact. Integer data hits the same issue with the int-min/max fill value.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.009927,
+  "judge_error": "",
+  "hand_check": false
+}

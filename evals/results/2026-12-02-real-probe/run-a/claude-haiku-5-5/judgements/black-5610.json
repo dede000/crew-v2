@@ -1,0 +1,24 @@
+{
+  "case": "black-5610",
+  "kind": "seeded",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 1,
+  "alarms": 1,
+  "caught": false,
+  "caught_must_fix": false,
+  "matched_index": null,
+  "matched_indices": [],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 1,
+  "reason": "The only finding says `# fmt: off` blocks are wrongly included, which is a different problem from the seeded bug: missing-newline detection in `_continues_fmt_skip_line` joins two consecutive fmt:skip statements onto one line and produces invalid code.",
+  "bug": "The change keeps code hidden by \"# fmt: skip\" on the line where the previous hidden code ends whenever there is no newline in its prefix (_continues_fmt_skip_line). The newline between two statements is in the first statement's NEWLINE token, not in the second's prefix, and it is hidden along with the first statement. Two consecutive statements that each hide code with \"# fmt: skip\" inside a bracket are therefore joined on one line (\"foo(a  # fmt: skip\" / \")bar(b  # fmt: skip\"), so Black produces invalid code and fails with an internal error.",
+  "matched": null,
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.012403,
+  "judge_error": "",
+  "hand_check": true
+}

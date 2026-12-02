@@ -1,0 +1,22 @@
+{
+  "case": "black-5627",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": false,
+  "caught_must_fix": false,
+  "matched_index": null,
+  "matched_indices": [],
+  "matched_by": "judge",
+  "line_hints": [],
+  "unmatched_alarms": 2,
+  "reason": "Neither finding identifies the loop dropping parens a value needs (tuple, walrus or yield), which produces invalid code; finding 0 is about redundant parens without delimiters and finding 1 is about lost prefix comments.",
+  "bug": "In preview style, the loop in visit_dictsetmaker that steps through a dict value's paren layers to wrap the innermost expression in invisible parens also steps through visible parens that the value needs (around a tuple, a walrus or a yield) when the key contains an operator. Those parens are then removed, so Black emits invalid code such as {name + \"_range\": lo, hi} and fails with an internal error.",
+  "matched": null,
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.014007,
+  "judge_error": "",
+  "hand_check": false
+}

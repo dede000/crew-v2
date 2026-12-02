@@ -1,0 +1,33 @@
+{
+  "case": "tox-4281",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": false,
+  "matched_index": 1,
+  "matched_indices": [
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    1
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 1 says load_plugins now skips registering tox env types when path is None, which is the seeded defect, though it misses the --runner choices symptom.",
+  "bug": "After this change, the preliminary plugin pass that runs before the full option parse, Plugin.load_plugins(None), no longer registers tox's built-in and installed environment types: REGISTER._register_tox_env_types is only called when an inline-plugin path is given. The --runner option takes its choices from the registered runners, so during CLI parsing it has no valid choices, and \"tox r --runner virtualenv\" (or any installed runner) is rejected as an invalid choice.",
+  "matched": {
+    "path": "src/tox/plugin/manager.py",
+    "line": 134,
+    "severity": "should_fix",
+    "title": "Tox env types no longer registered on every load_plugins(None) path",
+    "body": "`load_plugins` now skips `REGISTER._register_tox_env_types` whenever `path is None`. Every early-return branch in `_get_base` (completion, invalid option values, unknown-option ordering, and the HandledError/help path where discovery fails) calls `MANAGER.load_plugins(None)`, so built-in run/package env types are not registered on those paths. Commands that list or complete envs in those states, such as `tox --help` or completion with no project, may lose env-type information they previously had. Check whether env-type registration is needed on those paths, and if not, add a test that confirms it.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.014802,
+  "judge_error": "",
+  "hand_check": false
+}

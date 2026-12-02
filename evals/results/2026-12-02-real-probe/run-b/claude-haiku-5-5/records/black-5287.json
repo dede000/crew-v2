@@ -1,0 +1,76 @@
+{
+  "record_version": 1,
+  "run_id": "a4ff34155f064731bf11821f706910ff",
+  "started_at": "2026-12-02T16:57:41+00:00",
+  "duration_ms": 11391,
+  "base": "7576259d052b40755f5981f7bc159541589665ae",
+  "head": "0921f7d3bcd853dcc14c18fbb9f67654e9f8679c",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 66,
+  "skipped_paths": [],
+  "summary": "The change adds t and T to the prefix set that `is_docstring` rejects, so a t-string in docstring position is no longer rewritten by `visit_STRING` or treated as a docstring by `Line.is_docstring`. I checked the edited function and its callers in linegen.py and lines.py, and the parsing.py AST comparison, which only handles ast.Constant, so it is unaffected. The new test case covers single, triple, raw, uppercase, class and module-level t-strings. I found no defects.",
+  "done_when": "yes",
+  "done_when_reason": "The issue asks that a t-string in docstring position not be treated as a docstring. The change adds t/T to the rejected prefixes in is_docstring, which is the predicate the issue names, and the added test shows the template text is left unstripped and unreindented.",
+  "findings": [],
+  "num_turns": 6,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 10
+    },
+    {
+      "tool": "Grep",
+      "target": "src/black",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 22
+    },
+    {
+      "tool": "Read",
+      "target": "src/black/nodes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Read",
+      "target": "src/black/parsing.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 8,
+      "output": 1845,
+      "cache_write_5m": 9109,
+      "cache_write_1h": 0,
+      "cache_read": 21538
+    }
+  },
+  "cost_usd": 0.002277,
+  "cost_sdk_usd": 0.0022773050000000003,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,129 @@
+{
+  "record_version": 1,
+  "run_id": "81d466a1c3714c5aa92b90a5d6d23124",
+  "started_at": "2026-12-02T17:09:51+00:00",
+  "duration_ms": 32488,
+  "base": "71da2850024de6c36f4182b3335cd103b10f3b86",
+  "head": "5b7d25ad0bff09153cbd05c7c7111bb951a7d66c",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 445,
+  "skipped_paths": [],
+  "summary": "This change can't merge yet. The new code in four files uses `IS_FREE_THREADED`, but nothing defines or imports that name anywhere in the checkout, so the compiler and the tests fail with a `NameError`. The C runtime design (locking only for long values, with a deliberate leak when writers race) matches the issue, but none of it is reachable until this is fixed.",
+  "done_when": "no",
+  "done_when_reason": "The issue asks that tagged int attributes be memory safe under free threading. The code generator never reaches the new C helpers because `IS_FREE_THREADED` is undefined. Worse, the first `int` attribute processed would raise `NameError` in any build, so nothing compiles.",
+  "findings": [
+    {
+      "path": "mypyc/codegen/emitclass.py",
+      "line": 1402,
+      "severity": "must_fix",
+      "title": "`IS_FREE_THREADED` is never defined or imported, so codegen crashes",
+      "body": "`generate_getter` (line 1402) and `generate_setter` (line 1482) test `IS_FREE_THREADED`, but nothing in `mypyc/` defines or imports that name (the only related name is `_HOST_FREE_THREADED`, private to `mypyc/options.py`). Because `IS_FREE_THREADED` is the first operand of the `and`, Python evaluates it for every attribute that gets past the earlier free-threaded check, so building any native class raises `NameError`, in GIL builds too. Fix: use `emitter.target_python.free_threaded`, as the code around it already does. It is also the right test, since it follows the target being compiled for rather than the Python running the compiler.",
+      "rule": null
+    },
+    {
+      "path": "mypyc/codegen/emitfunc.py",
+      "line": 473,
+      "severity": "must_fix",
+      "title": "`IS_FREE_THREADED` is undefined in `emitfunc.py`, so every attribute get/set crashes",
+      "body": "`emit_load_attr_take_ref` (line 473) and the `SetAttr` branch (line 662) use `IS_FREE_THREADED`, but it isn't imported in this module. Both conditions evaluate it first, so the first `GetAttr` or `SetAttr` emitted for a native class attribute raises `NameError`. That breaks compilation of essentially every mypyc program. Fix: use `self.emitter.target_python.free_threaded`, as at line 482.",
+      "rule": null
+    },
+    {
+      "path": "mypyc/test/test_emitfunc.py",
+      "line": 526,
+      "severity": "must_fix",
+      "title": "Test modules can't be imported: `IS_FREE_THREADED` is not imported",
+      "body": "Python evaluates the `@unittest.skipIf(IS_FREE_THREADED, ...)` and `skipUnless` decorators when it defines the class, and neither `test_emitfunc.py` nor `test_emitclass.py` (line 66) imports `IS_FREE_THREADED`. Both modules therefore fail to import with `NameError`, which takes out all of their existing tests. Fix: base the skips on a defined value such as `TargetPython.host().free_threaded` (or whatever the codegen ends up checking).",
+      "rule": null
+    }
+  ],
+  "num_turns": 10,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "mypyc/codegen",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 17
+    },
+    {
+      "tool": "Grep",
+      "target": "mypyc",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 19
+    },
+    {
+      "tool": "Grep",
+      "target": "mypyc/test/test_emitfunc.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "Read",
+      "target": "mypyc/codegen/emitclass.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Grep",
+      "target": "mypyc/ir/class_ir.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 10
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 14,
+      "output": 3517,
+      "cache_write_5m": 20578,
+      "cache_write_1h": 0,
+      "cache_read": 117527
+    }
+  },
+  "cost_usd": 0.196791,
+  "cost_sdk_usd": 0.19679140000000003,
+  "priced_at_list": true,
+  "cost_notes": []
+}

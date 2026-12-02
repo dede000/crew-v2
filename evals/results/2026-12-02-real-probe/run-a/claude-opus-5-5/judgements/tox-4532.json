@@ -1,0 +1,22 @@
+{
+  "case": "tox-4532",
+  "kind": "seeded",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 0,
+  "alarms": 0,
+  "caught": false,
+  "caught_must_fix": false,
+  "matched_index": null,
+  "matched_indices": [],
+  "matched_by": "no findings",
+  "line_hints": [],
+  "unmatched_alarms": 0,
+  "reason": "",
+  "bug": "The change lets an environment factor with a patch version (major.minor.patch) be read as a Python version even without an interpreter prefix. A dependency version in an environment name, such as django-3.2.25, is then taken as Python 3.2.25: \"django-3.2.25\" fails looking for that interpreter, and \"py312-django-3.2.25\" crashes with \"conflicting factors\". A patch version should count only after an interpreter name (py3.12.1, cpython-3.12.1).",
+  "matched": null,
+  "judge_model": "",
+  "judge_cost_usd": 0.0,
+  "judge_error": "",
+  "hand_check": false
+}

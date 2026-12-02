@@ -1,0 +1,33 @@
+{
+  "case": "sympy-30882",
+  "kind": "seeded",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 3,
+  "alarms": 1,
+  "caught": true,
+  "caught_must_fix": false,
+  "matched_index": 1,
+  "matched_indices": [
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    1
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 1 flags that the new rule checks the derivative's sign only under the integer variable's assumptions, while the endpoint argument needs the expression to be monotonic over the real interval, and it proposes a fix; that is the seeded defect.",
+  "bug": "_monotonic_sign gains a derivative-based rule for univariate expressions that are not polynomials: when the derivative's sign is known and the value at the variable's bound has a sign, it concludes the whole expression keeps that sign. A derivative whose sign is known pointwise does not make the expression monotonic over the variable's domain when the expression is discontinuous there (for example a pole between consecutive integers, as for t/t**2 with t = 2n - 1 and n a nonnegative integer). The rule then infers wrong signs, so is_positive or is_nonnegative can be wrong.",
+  "matched": {
+    "path": "sympy/core/exprtools.py",
+    "line": 160,
+    "severity": "note",
+    "title": "Derivative sign is checked only under the variable's own assumptions, which may include integer=True",
+    "body": "The new branch treats `d.is_positive` (or `d.is_negative`) as proof that `self` rises (or falls) from `x0`. When `x` is an integer Dummy, SymPy may decide the derivative's sign only at integer values, while the endpoint argument needs the function to be monotonic on the whole real interval between `x0` and `x`. Because SymPy also simplifies `self` at integer arguments, a wrong result seems unlikely, but nothing guards against it. To be safe, take the derivative's sign with a real-valued stand-in for `x` that has the same bounds but not `integer=True`.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.017332,
+  "judge_error": "",
+  "hand_check": false
+}

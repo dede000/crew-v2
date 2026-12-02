@@ -1,0 +1,71 @@
+{
+  "record_version": 1,
+  "run_id": "dee3f76fcc494826aa44e533a6314324",
+  "started_at": "2026-12-02T16:57:51+00:00",
+  "duration_ms": 14181,
+  "base": "c7e29990cdcab3e74a65e31c5ae1bbc3bea7028c",
+  "head": "5bee874ee92ce3bc7d08f618675350b635fdedb7",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 140,
+  "skipped_paths": [],
+  "summary": "The change keeps a second `# fmt: skip`-hidden bracket part on the line where the previous hidden part ends, and makes visit_test see a hidden `if`/`else` keyword. I could not run the tests, so this is a read-only review of the diff. One likely mismatch with the issue: the helper accepts `# fmt: off` blocks, which the issue explicitly excludes.",
+  "done_when": "yes",
+  "done_when_reason": "The issue asks that the `) else (  # fmt: skip` and `) + (  # fmt: skip` cases stay on one line instead of crashing or changing meaning. The diff adds `_continues_fmt_skip_line` to the standalone-comment handling and to `_force_standalone_comment_split`, fixes visit_test's `if` detection, and adds a test case covering the reported inputs. This is consistent with the issue, though I could not execute the test suite to confirm the output.",
+  "findings": [
+    {
+      "path": "src/black/linegen.py",
+      "line": null,
+      "severity": "should_fix",
+      "title": "_is_hidden_by_fmt_skip also accepts `# fmt: off` blocks, which the issue excludes",
+      "body": "The docstring of `_is_hidden_by_fmt_skip` says it matches code hidden by `# fmt: skip` or `# fmt: off`. The check itself is only `type == STANDALONE_COMMENT`, `fmt_pass_converted_first_leaf is not None`, and `line_ranges_selected is None`. A `# fmt: off` block converted by normalize_fmt_off likely also sets `fmt_pass_converted_first_leaf`, so it would match. The issue says the new behaviour should apply only to `# fmt: skip` code, not to `# fmt: off` blocks. Either exclude fmt:off explicitly or fix the docstring if the inclusion is intended, and add a test for a fmt:off block following a fmt:skip bracket.",
+      "rule": null
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 7
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 2824,
+      "cache_write_5m": 6566,
+      "cache_write_1h": 0,
+      "cache_read": 19816
+    }
+  },
+  "cost_usd": 0.002432,
+  "cost_sdk_usd": 0.0024315099999999996,
+  "priced_at_list": true,
+  "cost_notes": []
+}

@@ -1,0 +1,33 @@
+{
+  "case": "xarray-11696",
+  "kind": "seeded",
+  "outcome": "pass",
+  "finished": true,
+  "findings": 2,
+  "alarms": 1,
+  "caught": true,
+  "caught_must_fix": false,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Finding 0 describes the bug: a real value can tie with the padding sentinel, the tie resolves to a padded slot, and subtracting n_pad then gives a negative index.",
+  "bug": "Rolling and cumulative argmin and argmax now subtract the number of padding values from the reduced index (_unpad_window_index). Edge windows are padded with a sentinel (True for bool, inf for float, the largest integer for ints). When a real value ties with the sentinel, argmin or argmax picks the padding and the corrected index becomes negative: rolling(t=3, min_periods=1).argmin() of [True, True, False, True] gives [-2, -1, 2, 1] instead of [0, 0, 2, 1].",
+  "matched": {
+    "path": "xarray/computation/rolling.py",
+    "line": 790,
+    "severity": "should_fix",
+    "title": "Padding can win an argmin/argmax tie, giving negative indices",
+    "body": "The reduction fills padded positions with the argmax fill value (-inf for argmax, +inf for argmin) before the argmax runs. If a real value in the window equals that fill value (e.g. data `[-inf, 1]` with cumulative argmax), the tie is resolved to the first position, which is a pad slot. `_unpad_window_index` then subtracts `n_pad` and returns -1 for an index that should be 0. Before this change the result was a non-negative padded index. Fix: after the argmax, clamp or mask results below 0, or compute the argmax on the un-padded slice (or mask pad positions to NaN before the reduction) so that pad slots can never be selected.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.009267,
+  "judge_error": "",
+  "hand_check": false
+}

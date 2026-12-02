@@ -1,0 +1,100 @@
+{
+  "record_version": 1,
+  "run_id": "1a70eccb4cd143a9ab9a17164546a92e",
+  "started_at": "2026-12-02T17:00:46+00:00",
+  "duration_ms": 81099,
+  "base": "d6550841417ba41d8d54b168bb80b05b3a887986",
+  "head": "38ad8125f5ff883e29b9c2da7b623327e1331db7",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 100,
+  "skipped_paths": [],
+  "summary": "The change extends Add's sign inference to non-Rational real constants (_ca_terms in add.py) and adds an endpoint/monotonicity branch for univariate non-polynomial expressions in _monotonic_sign. The additive-constant change and the exp/log/sqrt test cases check out when traced by hand. The new monotonicity branch assumes that a positive derivative on the domain implies monotonicity, and that does not hold for discontinuous functions such as Piecewise, so it can return wrong sign results. I did not run the test suite.",
+  "done_when": "unclear",
+  "done_when_reason": "The linked issue has no explicit 'done when' section, only a description and release notes. Its stated examples (pi - Dummy(integer, positive) < 3 and log(Dummy(odd, prime)) > 1) are partly covered by the new tests, but the pi - Dummy example is not tested in the diff.",
+  "findings": [
+    {
+      "path": "sympy/core/exprtools.py",
+      "line": 163,
+      "severity": "must_fix",
+      "title": "Monotonicity branch gives wrong sign results for discontinuous/piecewise functions",
+      "body": "The new univariate branch treats d = self.diff(x) being positive on the domain as proof that self is increasing, and then returns y = self.subs(x, x0) as a bound. That is only sound for continuous functions. For a Piecewise such as Piecewise((x, x < 1), (x - 2, True)) with x nonnegative, diff gives 1 (the branches collapse), x0 = 0 and y = 0. The code then returns a nonnegative Dummy, but the function is -1 at x = 1. Through Add (e.g. the expression plus 1), the second check `v = _monotonic_sign(self)` then reports the sum as positive, although it equals 0 at x = 1. Fix: restrict the new branch to expressions that are continuous on the domain (for example by rejecting expressions containing Piecewise or other discontinuous/non-differentiable atoms, or by requiring a whitelist of smooth elementary functions), and add a test with a Piecewise to show the claim is not made.",
+      "rule": null
+    },
+    {
+      "path": "sympy/core/exprtools.py",
+      "line": 159,
+      "severity": "should_fix",
+      "title": "New branch calls diff and subs on every univariate non-polynomial sign query",
+      "body": "Every call of _monotonic_sign on a univariate non-polynomial expression now performs a symbolic diff and a subs, and Add's sign methods call this repeatedly (including on the derivative, which can recurse through d.is_positive). This can slow down assumption queries on large expressions and can raise from diff or subs for functions without a derivative. Consider limiting the branch to expressions whose diff is cheap to test, and add a test that checks the cost stays bounded. Any try/except used to guard this would conflict with the AGENTS.md rule against silencing exceptions.",
+      "rule": null
+    }
+  ],
+  "num_turns": 7,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Read",
+      "target": "sympy/core/add.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "sympy/core/exprtools.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Grep",
+      "target": "sympy/functions/elementary/integers.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 17
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 10,
+      "output": 17805,
+      "cache_write_5m": 21382,
+      "cache_write_1h": 0,
+      "cache_read": 64535
+    }
+  },
+  "cost_usd": 0.012222,
+  "cost_sdk_usd": 0.012221599999999999,
+  "priced_at_list": true,
+  "cost_notes": []
+}

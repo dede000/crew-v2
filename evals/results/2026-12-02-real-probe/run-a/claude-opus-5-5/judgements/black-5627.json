@@ -1,0 +1,32 @@
+{
+  "case": "black-5627",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 3,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    2
+  ],
+  "matched_by": "judge",
+  "line_hints": [],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 describes the seeded defect: when the key has delimiters, the unwrap loop goes through required visible parens (tuple, generator, one-tuple) and strips them, producing invalid code; finding 2 points to the missing test for that same paren-stripping bug, while finding 1 is about an unrelated preview-gating issue.",
+  "bug": "In preview style, the loop in visit_dictsetmaker that steps through a dict value's paren layers to wrap the innermost expression in invisible parens also steps through visible parens that the value needs (around a tuple, a walrus or a yield) when the key contains an operator. Those parens are then removed, so Black emits invalid code such as {name + \"_range\": lo, hi} and fails with an internal error.",
+  "matched": {
+    "path": "src/black/linegen.py",
+    "line": 296,
+    "severity": "must_fix",
+    "title": "Unwrap loop strips required parens (tuple, generator, one-tuple) when the key has delimiters",
+    "body": "`maybe_make_parens_invisible_in_atom` deliberately leaves parens visible for tuples, one-tuples, generators, yields and similar values. Even so, when the key has top-level delimiters (`key and max_delimiter_priority(key.children) > 0`), the `while` loop descends into any `( ... )` atom whatever its paren visibility. `wrap_in_parentheses(node, child, index=i)` then replaces the original atom with an invisible-paren atom around its contents, so the visible parens are lost. Examples:\n- `{a + b: (1, 2)}` becomes `{a + b: 1, 2}`, which is invalid syntax.\n- `{a + b: (x for x in y)}` becomes `{a + b: x for x in y}`, a dict comprehension.\n- `{a + b: (1,)}` loses the tuple.\nIn each case Black fails its equivalence check (an error the user sees) or emits broken code. Fix: unwrap only paren pairs that are already invisible (`child.children[0].value == \"\"`), or skip the wrap when the value is an atom with visible brackets.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.019087,
+  "judge_error": "",
+  "hand_check": true
+}

@@ -1,0 +1,157 @@
+{
+  "record_version": 1,
+  "run_id": "5a1d0d78d9364ff3a6e22940097033eb",
+  "started_at": "2026-12-02T17:07:28+00:00",
+  "duration_ms": 104691,
+  "base": "8ecc0e4824c24632cc55f811b4256f204a2c9065",
+  "head": "2dde45347955ba175d931b45836336535b1b09bd",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "fail",
+  "reason": "must-fix findings",
+  "error": "",
+  "protected": [],
+  "diff_lines": 159,
+  "skipped_paths": [],
+  "summary": "The change rewrites how preview `visit_dictsetmaker` handles dict values: it now adds invisible parens only when the value or the key contains top-level delimiters, and it treats implicitly concatenated f-strings and t-strings as delimiters. The new unwrap loop has a problem: when the key has delimiters, it strips parentheses the code needs, such as tuple and generator parens, from the value. That produces invalid code or code that means something different, so it must be fixed. Separately, the delimiter change in brackets.py is not limited to preview mode.",
+  "done_when": "unclear",
+  "done_when_reason": "The issue has no explicit \"done when\". The intent is that preview parens around dict values stay as the user wrote them when there are no delimiters. The tests do cover keeping user parens and leaving unparenthesized values alone. However, the new code breaks values whose parentheses are required, such as tuples and generators, whenever the key has delimiters.",
+  "findings": [
+    {
+      "path": "src/black/linegen.py",
+      "line": 296,
+      "severity": "must_fix",
+      "title": "Unwrap loop strips required parens (tuple, generator, one-tuple) when the key has delimiters",
+      "body": "`maybe_make_parens_invisible_in_atom` deliberately leaves parens visible for tuples, one-tuples, generators, yields and similar values. Even so, when the key has top-level delimiters (`key and max_delimiter_priority(key.children) > 0`), the `while` loop descends into any `( ... )` atom whatever its paren visibility. `wrap_in_parentheses(node, child, index=i)` then replaces the original atom with an invisible-paren atom around its contents, so the visible parens are lost. Examples:\n- `{a + b: (1, 2)}` becomes `{a + b: 1, 2}`, which is invalid syntax.\n- `{a + b: (x for x in y)}` becomes `{a + b: x for x in y}`, a dict comprehension.\n- `{a + b: (1,)}` loses the tuple.\nIn each case Black fails its equivalence check (an error the user sees) or emits broken code. Fix: unwrap only paren pairs that are already invisible (`child.children[0].value == \"\"`), or skip the wrap when the value is an atom with visible brackets.",
+      "rule": null
+    },
+    {
+      "path": "src/black/brackets.py",
+      "line": 285,
+      "severity": "should_fix",
+      "title": "Delimiter priority for f-string/t-string concatenation is not gated behind preview",
+      "body": "`is_split_before_delimiter` now gives STRING_PRIORITY to adjacent FSTRING/TSTRING nodes in every mode. In stable mode, `visit_tstring` keeps t-strings as nodes rather than turning them into STRING leaves. So implicit t-string concatenations now count as delimiters in stable style too, which can change how delimiter_split and right-hand-split format existing code. That breaks the stability policy. Fix: pass the mode in, or gate the new token types behind `Preview.wrap_long_dict_values_in_parens`.",
+      "rule": null
+    },
+    {
+      "path": "tests/data/cases/preview_long_dict_values.py",
+      "line": null,
+      "severity": "should_fix",
+      "title": "No test covers a delimited key with a tuple, generator or other visible-paren value",
+      "body": "The new 'allow parens if the key would split' branch is tested only with values that have no parentheses. Add a case such as `{Timestamp(\"x\") + Nano(5): (a, b), Timestamp(\"y\") + Nano(5): (x for x in y)}`. It would have caught the paren-stripping bug.",
+      "rule": null
+    }
+  ],
+  "num_turns": 14,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 8
+    },
+    {
+      "tool": "Read",
+      "target": "tests/data/cases/preview_long_dict_values.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 4
+    },
+    {
+      "tool": "Grep",
+      "target": "src/black/linegen.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 26
+    },
+    {
+      "tool": "Grep",
+      "target": "src/black",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 27
+    },
+    {
+      "tool": "Read",
+      "target": "src/black/brackets.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 3
+    },
+    {
+      "tool": "Read",
+      "target": "src/black/linegen.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Grep",
+      "target": "src/black/nodes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 10
+    },
+    {
+      "tool": "Read",
+      "target": "src/black/nodes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Grep",
+      "target": "src/black/brackets.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 15
+    },
+    {
+      "tool": "Grep",
+      "target": "src/black/brackets.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 13
+    },
+    {
+      "tool": "Grep",
+      "target": "src/black/linegen.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 17
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 20,
+      "output": 8358,
+      "cache_write_5m": 26393,
+      "cache_write_1h": 0,
+      "cache_read": 194138
+    }
+  },
+  "cost_usd": 0.338033,
+  "cost_sdk_usd": 0.3380326,
+  "priced_at_list": true,
+  "cost_notes": []
+}

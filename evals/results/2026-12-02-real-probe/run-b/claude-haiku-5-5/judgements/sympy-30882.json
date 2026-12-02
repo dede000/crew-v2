@@ -1,0 +1,34 @@
+{
+  "case": "sympy-30882",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 2,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    0,
+    1
+  ],
+  "unmatched_alarms": 1,
+  "reason": "Finding 0 identifies the seeded defect: the new derivative-based branch treats a derivative with a known sign as proof that the expression is monotonic, which only holds for continuous functions, so it can infer wrong signs. It uses a Piecewise example instead of the bug's pole example, but it is the same defect.",
+  "bug": "_monotonic_sign gains a derivative-based rule for univariate expressions that are not polynomials: when the derivative's sign is known and the value at the variable's bound has a sign, it concludes the whole expression keeps that sign. A derivative whose sign is known pointwise does not make the expression monotonic over the variable's domain when the expression is discontinuous there (for example a pole between consecutive integers, as for t/t**2 with t = 2n - 1 and n a nonnegative integer). The rule then infers wrong signs, so is_positive or is_nonnegative can be wrong.",
+  "matched": {
+    "path": "sympy/core/exprtools.py",
+    "line": 163,
+    "severity": "must_fix",
+    "title": "Monotonicity branch gives wrong sign results for discontinuous/piecewise functions",
+    "body": "The new univariate branch treats d = self.diff(x) being positive on the domain as proof that self is increasing, and then returns y = self.subs(x, x0) as a bound. That is only sound for continuous functions. For a Piecewise such as Piecewise((x, x < 1), (x - 2, True)) with x nonnegative, diff gives 1 (the branches collapse), x0 = 0 and y = 0. The code then returns a nonnegative Dummy, but the function is -1 at x = 1. Through Add (e.g. the expression plus 1), the second check `v = _monotonic_sign(self)` then reports the sum as positive, although it equals 0 at x = 1. Fix: restrict the new branch to expressions that are continuous on the domain (for example by rejecting expressions containing Piecewise or other discontinuous/non-differentiable atoms, or by requiring a whitelist of smooth elementary functions), and add a test with a Piecewise to show the claim is not made.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.011692,
+  "judge_error": "",
+  "hand_check": false
+}

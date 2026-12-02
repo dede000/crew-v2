@@ -54,7 +54,7 @@ Without `--live` it spends nothing: it prints the worst-case cost, or runs offli
 | False alarms per clean review (n = 5) | 0.00 | 0.00 | 0.00 |
 | Cost per review (n = 25) | $0.001 | $0.015 | $0.041 |
 
-**The set is a floor: every model clears it, and it does not rank them.** A harder synthetic set ([`evals/hard/`](evals/hard/README.md), [0016](docs/decisions/0016-a-harder-public-set-that-separates-models.md)) was meant to rank them, and it did not either. Haiku, Sonnet and Opus 5.5 each caught 14 or 15 of its 16 seeded bugs, and in a paired comparison Haiku and Opus agreed on every one ([results](evals/results/2026-12-02-hard/README.md)). Models are compared on false alarms, cost and shadow reviews of real pull requests. A set built from real bugs in public projects is the next attempt at ranking them.
+**The set is a floor: every model clears it, and it does not rank them.** A harder synthetic set ([`evals/hard/`](evals/hard/README.md), [0016](docs/decisions/0016-a-harder-public-set-that-separates-models.md)) was meant to rank them, and it did not either. Haiku, Sonnet and Opus 5.5 each caught 14 or 15 of its 16 seeded bugs, and in a paired comparison Haiku and Opus agreed on every one ([results](evals/results/2026-12-02-hard/README.md)). A probe of real regressions from public Python projects, fixed after the models' training cutoff ([`evals/real/`](evals/real/README.md), [0017](docs/decisions/0017-a-public-set-of-real-regressions.md)), was harder: each model caught 3 of 7 at should-fix or above. But Haiku and Opus differed no more than two Haiku runs did ([results](evals/results/2026-12-02-real-probe/README.md)). Models are compared on false alarms, cost and shadow reviews of real pull requests.
 
 ## Privacy check
 

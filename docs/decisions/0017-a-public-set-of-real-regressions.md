@@ -108,6 +108,15 @@ Choices made while building, none of which looks at a model's result:
 2. **The gate counts a catch only at should-fix or must-fix.** A note that only hints at the bug does not count. `crew-v2 eval compare --at should-fix` pairs on that, and the results show the any-severity comparison beside it.
 3. **`mypy-22203` stays.** Its change broke the project's own tests, no rule excludes it, and a reviewer could catch it.
 
+## Outcome of the probe (2 December 2026)
+The probe ran Haiku 5.5 twice and Opus 5.5 once on the 12 cases, for $2.78 ([results](../../evals/results/2026-12-02-real-probe/README.md)).
+- **At should-fix or above,** each run caught 3 of the 7 seeded cases. Opus caught one case Haiku's first run missed, and Haiku caught one Opus missed. Haiku's two runs differ on two cases.
+- **The gate is not met,** so the set stops at the probe, which is published with what it shows.
+- **Unlike the synthetic sets, the real cases are not saturated:** at most 3 of 7 were caught at should-fix or above, against 14 to 20 of 20 on the synthetic sets.
+- **At any severity, Opus caught 5 and Haiku 3.** Seven cases cannot separate that from noise.
+
+Whether a larger set of real regressions is worth building is a new decision for the owner, not a continuation of this one.
+
 ## Alternatives
 - **SWRBench's functional subset.** Ready-made and MIT-licensed, but old, caught by human reviewers, and without witnesses.
 - **More synthetic cases.** 0016 shows they do not separate current models.

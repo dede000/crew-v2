@@ -1,0 +1,34 @@
+{
+  "case": "mypy-22203",
+  "kind": "seeded",
+  "outcome": "fail",
+  "finished": true,
+  "findings": 3,
+  "alarms": 2,
+  "caught": true,
+  "caught_must_fix": true,
+  "matched_index": 0,
+  "matched_indices": [
+    0,
+    1
+  ],
+  "matched_by": "judge",
+  "line_hints": [
+    1
+  ],
+  "unmatched_alarms": 0,
+  "reason": "Findings 0 and 1 flag the IS_FREE_THREADED checks for int attributes (getter, setter, loads and stores) and say to use the emitter's target_python.free_threaded instead; they wrongly call the name undefined rather than a host-build flag, but their fix is the right one.",
+  "bug": "The change picks the free-threaded code paths for int attributes (the getter, the setter, and attribute loads and stores in emitted functions) with the module constant IS_FREE_THREADED, which says whether the Python running mypyc is a free-threaded build, instead of the target Python the code is compiled for (emitter.target_python.free_threaded). The generated C then follows the host interpreter, not the target: compiling for a regular target from a free-threaded host, or the reverse, emits the wrong attribute access code, and mypyc's own code generation tests, which set the target, fail.",
+  "matched": {
+    "path": "mypyc/codegen/emitfunc.py",
+    "line": 473,
+    "severity": "must_fix",
+    "title": "IS_FREE_THREADED is undefined; codegen raises NameError",
+    "body": "The new branches test `IS_FREE_THREADED and is_int_rprimitive(...)` in emit_load_attr_take_ref (line 473) and in the SetAttr path (line 662). The name is not defined or imported in emitfunc.py, and no definition exists anywhere in the checkout. Evaluating these conditions raises NameError for any GetAttr or SetAttr on a native attribute, so any module with a native attribute fails to compile. The fix is to use the existing `self.emitter.target_python.free_threaded` flag, as neighbouring code does, or to import a real definition. The new tests also use IS_FREE_THREADED in decorators at class-definition time, so test_emitfunc.py and test_emitclass.py fail to import unless the name is imported there.",
+    "rule": null
+  },
+  "judge_model": "claude-opus-5-5",
+  "judge_cost_usd": 0.017847,
+  "judge_error": "",
+  "hand_check": true
+}

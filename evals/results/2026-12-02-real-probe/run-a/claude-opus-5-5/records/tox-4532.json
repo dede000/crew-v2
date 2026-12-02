@@ -1,0 +1,125 @@
+{
+  "record_version": 1,
+  "run_id": "da31e6ddb85347d9a1bedcdc40d4a578",
+  "started_at": "2026-12-02T17:13:33+00:00",
+  "duration_ms": 53208,
+  "base": "d1a00b60943d755c6088a8f4a76b88ec52ebd8ae",
+  "head": "a55caf6484fce5879ff0668b02f9d8ff4d12eb2e",
+  "model": "claude-opus-5-5",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 74,
+  "skipped_paths": [],
+  "summary": "The change swaps the separate `_DYNAMIC_ENV_FACTORS` regex for `Python.extract_base_python`, so the factors tox accepts are exactly the ones it can read a Python version from, with `py` allowed as the default environment name. It also widens both version regexes to accept a dotted patch version. I traced the regex alternatives for the issue's examples. `py3.12.1`, `3.12.0t` and `py3.11.4` are read. `py3121`, `py3.123`, `py312.1`, `312` and `3` are refused. The base_python default and conflict paths use the same extractor, so declared and undeclared names behave the same way. The tests and docs match this behaviour. I found no defects.",
+  "done_when": "yes",
+  "done_when_reason": "Dotted patch versions now match `PY_FACTORS_RE` (`py3.12.1`) and `PY_FACTORS_RE_EXPLICIT_VERSION` (`3.12.1`, `3.12.0t`), and `_base_python_default` returns that value as base_python. An undeclared factor counts as combinable only if `extract_base_python` reads it or it is `py`, so `py3121`, `312` and `3` are refused. Tests cover both directions.",
+  "findings": [],
+  "num_turns": 13,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "src/tox/tox_env/python/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "Grep",
+      "target": "src",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 19
+    },
+    {
+      "tool": "Read",
+      "target": "src/tox/tox_env/python/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 2
+    },
+    {
+      "tool": "Read",
+      "target": "src/tox/session/env_select.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Grep",
+      "target": "src/tox/session/env_select.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 13
+    },
+    {
+      "tool": "Grep",
+      "target": ".",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 24
+    },
+    {
+      "tool": "Grep",
+      "target": "src",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 19
+    },
+    {
+      "tool": "Read",
+      "target": "src/tox/tox_env/python/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "Read",
+      "target": "src/tox/tox_env/python/api.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 1
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-opus-5-5": {
+      "input": 18,
+      "output": 5023,
+      "cache_write_5m": 18505,
+      "cache_write_1h": 0,
+      "cache_read": 126908
+    }
+  },
+  "cost_usd": 0.218439,
+  "cost_sdk_usd": 0.21843859999999998,
+  "priced_at_list": true,
+  "cost_notes": []
+}

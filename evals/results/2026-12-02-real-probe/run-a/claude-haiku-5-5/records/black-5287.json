@@ -1,0 +1,62 @@
+{
+  "record_version": 1,
+  "run_id": "5d04c9123ec54574b1f8b05cbba94eb0",
+  "started_at": "2026-12-02T16:57:41+00:00",
+  "duration_ms": 8666,
+  "base": "7576259d052b40755f5981f7bc159541589665ae",
+  "head": "0921f7d3bcd853dcc14c18fbb9f67654e9f8679c",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 66,
+  "skipped_paths": [],
+  "summary": "The change adds `t` and `T` to the prefix set rejected by `is_docstring` in `src/black/nodes.py`, so a t-string in docstring position is no longer treated as a docstring. That matches the linked issue's request. I found no defects. The new case file covers the single-quoted, triple-quoted, raw, uppercase, class and module-level forms. I did not run the test suite.",
+  "done_when": "yes",
+  "done_when_reason": "The issue asks that a t-string in docstring position not be treated as a docstring. The one-line change to is_docstring rejects any prefix containing t or T before the docstring checks run, which covers visit_STRING and Line.is_docstring since both go through that predicate. The test case expects t-strings to be left unchanged apart from quote normalisation, and the uppercase T is kept as the issue specifies.",
+  "findings": [],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 5
+    },
+    {
+      "tool": "Read",
+      "target": "src/black/nodes.py",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 4,
+      "output": 1292,
+      "cache_write_5m": 7772,
+      "cache_write_1h": 0,
+      "cache_read": 5700
+    }
+  },
+  "cost_usd": 0.001675,
+  "cost_sdk_usd": 0.0016749,
+  "priced_at_list": true,
+  "cost_notes": []
+}

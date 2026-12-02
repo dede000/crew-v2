@@ -2,7 +2,7 @@
 
 A third public set for the reviewer ([0017](../../docs/decisions/0017-a-public-set-of-real-regressions.md)). The two synthetic sets, [`evals/public/`](../public/README.md) and [`evals/hard/`](../hard/README.md), are floors: Haiku 5.5, Sonnet 5.5 and Opus 5.5 clear both alike. This set is made of real bugs, so it can test whether models differ on real code.
 
-**Status: the probe.** 7 seeded cases and 5 with no known defect, built from frozen lists and not swept yet. The full set (30 and 20) is built only if the probe passes 0017's gate.
+**Status: stopped at the probe.** 7 seeded cases and 5 with no known defect, built from frozen lists. The probe did not pass 0017's gate, so the full set (30 and 20) was not built. Each model caught 3 of the 7 at should-fix or above, and the differences between Haiku and Opus were no larger than between two Haiku runs ([results](../results/2026-12-02-real-probe/README.md)).
 
 ## What a case is
 

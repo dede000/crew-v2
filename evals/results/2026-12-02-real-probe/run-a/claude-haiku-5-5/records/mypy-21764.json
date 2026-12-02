@@ -1,0 +1,79 @@
+{
+  "record_version": 1,
+  "run_id": "68b90b74ce954149a66c275ad68d4689",
+  "started_at": "2026-12-02T16:58:42+00:00",
+  "duration_ms": 21801,
+  "base": "5c55158b892dd2e3c113801d6a06620169eb1237",
+  "head": "af26b3c1e5d484262bdb659ae2084d8a76259536",
+  "model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt_version": "78cd64a45854",
+  "sdk_version": "0.2.189",
+  "cli_version": "2.1.332",
+  "outcome": "pass",
+  "reason": "",
+  "error": "",
+  "protected": [],
+  "diff_lines": 182,
+  "skipped_paths": [],
+  "summary": "The change adds an `is_expected_dunder` heuristic so stubtest reports missing wrapper-descriptor dunders when the stub gives a reason to expect them (reflected/paired operators, `__le__`/`__ge__` via `__eq__`, Mapping `__or__`/`__ror__`, Sequence `__mul__`/`__rmul__`), plus tests. The logic reads correctly against the tests I checked. I could not run the test suite. The one notable gap is that `__ior__` and `__imul__` are keyed to MutableMapping and MutableSequence, while the issue lists them under Mapping and Sequence.",
+  "done_when": "unclear",
+  "done_when_reason": "The issue's bullets say a Sequence subclass should expect __imul__ and a Mapping subclass should expect __ior__. The implementation only expects these for MutableSequence and MutableMapping. The comment gives a defensible reason, but it departs from the issue text. The other listed heuristics are implemented and covered by tests.",
+  "findings": [
+    {
+      "path": "mypy/stubtest.py",
+      "line": null,
+      "severity": "should_fix",
+      "title": "__ior__ and __imul__ expectations narrower than the issue asks",
+      "body": "The issue says a class inheriting from Mapping should expect __or__/__ror__/__ior__, and one inheriting from Sequence should expect __mul__/__rmul__/__imul__. The implementation expects __ior__ only under typing.MutableMapping and __imul__ only under typing.MutableSequence (is_expected_dunder). A plain Mapping or Sequence subclass whose stub lacks __ior__/__imul__ therefore still gets suppressed. The comment justifies this for immutable types, so it is a defensible design choice. Either align the code with the issue, or update the issue/PR description to record the deviation. No test covers the non-mutable case either way.",
+      "rule": null
+    },
+    {
+      "path": "mypy/test/teststubtest.py",
+      "line": null,
+      "severity": "note",
+      "title": "No negative test for the suppression still applying",
+      "body": "All new cases assert an error is reported. None checks that a missing wrapper-descriptor dunder with no stub expectation (for example, a plain class with only __add__ on the runtime side and no stub hint) is still suppressed. A regression that over-expects dunders would go unnoticed. Adding one or two no-error cases would pin the heuristic's boundary.",
+      "rule": null
+    }
+  ],
+  "num_turns": 4,
+  "tool_calls": [
+    {
+      "tool": "mcp__crew__get_issue",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 6
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": null
+    },
+    {
+      "tool": "StructuredOutput",
+      "target": "",
+      "allowed": true,
+      "reason": "",
+      "duration_ms": 0
+    }
+  ],
+  "tokens": {
+    "claude-haiku-5-5": {
+      "input": 6,
+      "output": 4780,
+      "cache_write_5m": 8645,
+      "cache_write_1h": 0,
+      "cache_read": 20604
+    }
+  },
+  "cost_usd": 0.003677,
+  "cost_sdk_usd": 0.003677265,
+  "priced_at_list": true,
+  "cost_notes": []
+}
