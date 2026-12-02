@@ -1,0 +1,49 @@
+# 0016 A harder public set that separates models
+
+- Status: decided
+- Date: 2026-12-02
+
+## Context
+The public set of 0015 does not separate models. On 2 December 2026, Haiku 5.5, Sonnet 5.5 and Opus 5.5 each caught 20 of 20 seeded bugs and failed none of the 5 clean changes. In a paired comparison, Haiku and Opus agreed on every case. A reviewer's catch rate on this set says it finds small, local bugs. It cannot rank two models or two prompts, which is what the eval is for (0010).
+
+The sweeps show why:
+- **The evidence is in the diff.** The changes are 3 to 33 lines, and most bugs were caught without opening a file. Even the cross-file case was found with one grep for a name the diff shows.
+- **The issue names the broken property.** The "done when" of most seeded cases states exactly what the bug breaks.
+- **The project's rules name bug classes.** Float money, `except Exception` and mutable defaults are each banned by name, and three seeded cases are those.
+- **Edited tests are a tell.** Ten of the 20 seeded patches change an existing test, against one of the five clean ones.
+
+## Decision
+**A second public set, `evals/hard/`, with its own larger project.** `evals/public/` and its published sweeps stay as they are, as the floor every reviewer should clear.
+
+**Size.** 30 seeded cases and 20 clean ones. Twenty clean cases make the false-alarm figure mean something, and some of them look wrong but are right.
+
+**The levers.** Each case uses at least one, and the set says which:
+- **Evidence outside the diff, with nothing to grep for.** A change of unit, order, default or return shape that an unchanged caller depends on through an interface or an alias. The diff does not name the caller.
+- **Omission.** Something the change should have done and did not, such as a new field that is written but never read back.
+- **A bug inside a large legitimate change.** One defect in 100 to 300 lines of refactor or feature.
+- **A feature-level "done when".** The issue says what the feature is for, not which property must hold.
+- **No tells.** The project's rules are general, and clean and seeded patches edit existing tests at similar rates.
+
+**Every case has a witness.** A seeded case carries a test, kept out of the patch, that fails on the head and passes once the bug is fixed; the fix is stored with the case. A clean case that looks wrong carries a test that shows it is right. The set's tests run every witness. A subtle bug that is not really a bug would corrupt the set, and a witness rules that out.
+
+**Cases are not chosen by results.** No case is added, kept or dropped because a model caught or missed it. A case changes only when its witness or a hand check shows its bug is wrong. A probe batch of 8 seeded and 4 clean cases, one lever each, is built and swept first to test the levers. Every probe case stays in the set whatever the result.
+
+**Ready when**, on the full set, with unfinished runs counted as misses:
+1. Haiku 5.5 misses at least 10 of the 30 seeded cases;
+2. Opus 5.5 catches at least 15 of them;
+3. the paired exact test between Haiku 5.5 and Opus 5.5 gives p < 0.05 (at least 6 discordant cases, all one way);
+4. two runs of Sonnet 5.5 disagree on fewer cases than Haiku 5.5 and Opus 5.5 do.
+
+If the set misses the rule, the levers are revised once, and then the set is published with what it shows.
+
+**Comparisons are paired.** `crew-v2 eval compare` counts the cases one model caught and the other missed, with an exact McNemar test and a bootstrap interval for the difference. Per-model intervals at these sizes overlap whatever the models are. The same command compares two runs of one model, which measures noise.
+
+## Alternatives
+- **Make `evals/public/` harder in place.** Its published sweep would no longer describe the set, and the easy cases have a use as a floor.
+- **Keep the cases a model misses.** That tunes the set against the calibration model and overstates the gap between models.
+- **More cases of the same kind.** A hundred small, local bugs would still be caught by every model.
+
+## Consequences
+- A case costs more to write and to review. A hard review on Sonnet 5.5 may cost ten times an easy one. Each sweep still needs the owner's go and a cost estimate.
+- Bigger cases hit the read, turn and cost caps more often, and not equally for every model. The report counts unfinished runs as misses in a second catch rate, and the paired comparison does the same.
+- The judge has harder calls to make, through effects and across files. The hand-checked sample matters more. The author of the cases, the judge and one of the reviewers are the same model family.
