@@ -26,6 +26,9 @@ CONFIG = parse_config((ROOT / CONFIG_PATH).read_text(encoding="utf-8"))
         "src/crew_v2/reviewer/guard.py",
         "src/crew_v2/evals/command.py",
         "pyproject.toml",
+        ".python-version",
+        "scripts/other.py",  # the post job imports from scripts/ before the standard library
+        "scripts/json.py",
     ],
 )
 def test_protected(path: str) -> None:
@@ -52,7 +55,6 @@ def test_excluded(path: str) -> None:
         "docs/decisions/README.md",
         "evals/real/author.py",
         "evals/real/descriptions.toml",
-        "scripts/other.py",
     ],
 )
 def test_reviewed(path: str) -> None:
@@ -66,6 +68,7 @@ def test_every_listed_path_exists() -> None:
         "uv.lock",
         "src/crew_v2/evals/command.py",
         "pyproject.toml",
+        ".python-version",
         "evals/real/candidates.json",
     ):
         assert (ROOT / path).exists(), path

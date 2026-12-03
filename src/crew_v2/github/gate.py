@@ -61,16 +61,20 @@ def model_rounds(checks: Iterable[dict[str, Any]]) -> int:
 def model_job_ran(job: dict[str, Any]) -> bool:
     """A model job that called, or may yet call, the model.
 
+    A job counts while it runs, not while it is queued (its gate may yet skip it).
     A finished job counts only if its "model was called" step ran: a protected,
-    too large or empty change ends before the model and costs nothing.
+    too large or empty change ends before the model and costs nothing, and a job
+    with no steps never got a runner.
     """
     if job.get("name") != MODEL_JOB:
         return False
     if job.get("status") != "completed":
-        return True
+        return job.get("status") == "in_progress"
     if job.get("conclusion") == "skipped":
         return False
     steps = dicts(job.get("steps") or [])
+    if not steps:
+        return False
     step = next((s for s in steps if s.get("name") == MODEL_STEP), None)
     return step is None or step.get("conclusion") != "skipped"
 

@@ -22,6 +22,7 @@ from crew_v2.reviewer.schema import SchemaError, parse_review
 
 MAX_TEXT = 5000  # any one string field
 MAX_ITEMS = MAX_LIST  # any one list field; the model job trims to it
+MAX_INT = 2**53  # any whole number: larger ones overflow a float
 TEXT_FIELDS = (
     "run_id",
     "started_at",
@@ -65,8 +66,8 @@ def _text(value: object, where: str) -> str:
 
 
 def _int(value: object, where: str) -> int:
-    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
-        raise RecordError(f"{where} must be a non-negative integer")
+    if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= MAX_INT:
+        raise RecordError(f"{where} must be a whole number from 0 to 2**53")
     return value
 
 
@@ -117,6 +118,7 @@ def _cost(value: object, where: str) -> float | None:
     if (
         not isinstance(value, int | float)
         or isinstance(value, bool)
+        or (isinstance(value, int) and value > MAX_INT)
         or not math.isfinite(value)
         or value < 0
     ):
