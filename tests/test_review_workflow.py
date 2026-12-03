@@ -43,10 +43,17 @@ def test_trigger_is_pull_request_target_only(flow: dict[str, Any]) -> None:
 
 def test_no_permissions_by_default_and_one_run_per_pull_request(flow: dict[str, Any]) -> None:
     assert flow["permissions"] == {}
-    assert flow["concurrency"] == {
-        "group": "review-${{ github.event.pull_request.number }}",
-        "cancel-in-progress": False,
-    }
+    concurrency = flow["concurrency"]
+    assert concurrency["cancel-in-progress"] is False
+    group = " ".join(str(concurrency["group"]).split())
+    # A skipped event gets a group of its own, so it cannot cancel a pending review.
+    assert group == (
+        "review-${{ github.event.pull_request.number }}-${{ "
+        "(github.event.pull_request.head.repo.full_name != github.repository "
+        "|| github.actor != github.repository_owner || github.event.pull_request.draft "
+        "|| (github.event.action == 'labeled' && github.event.label.name != 're-review')) "
+        "&& github.run_id || 'review' }}"
+    )
 
 
 def test_three_jobs_none_named_like_the_check(flow: dict[str, Any]) -> None:
@@ -123,7 +130,10 @@ def test_checkouts_are_mains_without_credentials(flow: dict[str, Any]) -> None:
         assert len(checkout) == 1
         assert checkout[0]["with"]["persist-credentials"] is False
         assert "ref" not in checkout[0]["with"]  # the default branch, never the head
-    assert steps(flow, "model")[0]["with"]["fetch-depth"] == 0
+    model_checkout = next(
+        s for s in steps(flow, "model") if str(s.get("uses", "")).startswith("actions/checkout@")
+    )
+    assert model_checkout["with"]["fetch-depth"] == 0
 
 
 def test_no_cache_anywhere(flow: dict[str, Any]) -> None:
@@ -144,7 +154,12 @@ def test_no_expression_inside_a_run_script(flow: dict[str, Any]) -> None:
 
 def test_the_model_step_keeps_a_verdict_and_the_record(flow: dict[str, Any]) -> None:
     review = next(s for s in steps(flow, "model") if "crew-v2 review" in str(s.get("run", "")))
-    assert review["run"].rstrip().endswith("|| [ $? -eq 1 ]")
+    # Exit 1 counts as a verdict only when a record was written.
+    assert (
+        review["run"].rstrip().endswith('|| { [ $? -eq 1 ] && [ -s "$RUNNER_TEMP/record.json" ]; }')
+    )
+    first = steps(flow, "model")[0]
+    assert first["run"] == ': > "$RUNNER_TEMP/record.json"'
     assert '--base "$GITHUB_SHA"' in review["run"]
     upload = next(s for s in steps(flow, "model") if "upload-artifact" in str(s.get("uses", "")))
     assert upload["if"] == "always()"
@@ -159,6 +174,7 @@ def test_the_post_step_knows_whether_the_model_ran(flow: dict[str, Any]) -> None
     post = next(s for s in steps(flow, "post") if "post-check" in str(s.get("run", "")))
     assert post["env"]["MODEL_JOB"] == "${{ needs.model.result }}"
     assert '--model-job "$MODEL_JOB"' in post["run"]
+    assert '--run-id "$GITHUB_RUN_ID"' in post["run"]
     gate = next(s for s in steps(flow, "gate") if "crew-v2 gate" in str(s.get("run", "")))
     assert '--run-attempt "$GITHUB_RUN_ATTEMPT"' in gate["run"]
 

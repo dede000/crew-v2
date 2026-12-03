@@ -1,21 +1,34 @@
+import itertools
 from typing import Any
 
 import pytest
 
 from crew_v2.github.check import CHECK_NAME
-from crew_v2.github.gate import MODEL_JOB, app_checks, decide, gather, model_job_ran
+from crew_v2.github.gate import (
+    MODEL_JOB,
+    app_checks,
+    decide,
+    gather,
+    model_job_ran,
+    model_rounds,
+)
 
 SLUG = "crew-v2-reviewer"
 HEAD = "h" * 40
 
 
+RUN_IDS = itertools.count(1)
+
+
 def check(
-    outcome: str, ran: bool = True, slug: str = SLUG, name: str = CHECK_NAME
+    outcome: str, ran: bool = True, slug: str = SLUG, name: str = CHECK_NAME, run: int = 0
 ) -> dict[str, Any]:
+    """One check; each gets its own workflow run id unless one is given."""
+    run_id = run or next(RUN_IDS)
     return {
         "name": name,
         "app": {"slug": slug},
-        "external_id": f"crew-v2:{outcome}:{'model' if ran else 'nomodel'}",
+        "external_id": f"crew-v2:{outcome}:{'model' if ran else 'nomodel'}:{run_id}",
     }
 
 
@@ -31,7 +44,7 @@ def test_no_verdict_can_be_retried(outcome: str) -> None:
 
 def test_other_apps_and_names_are_ignored() -> None:
     runs = [check("pass", slug="someone-else"), check("pass", name="crew-v2 review (copy)")]
-    runs.append({"name": CHECK_NAME, "app": None, "external_id": "crew-v2:pass:model"})
+    runs.append({"name": CHECK_NAME, "app": None, "external_id": "crew-v2:pass:model:1"})
     assert app_checks(runs, SLUG) == []
 
 
@@ -115,3 +128,8 @@ def test_gather_counts_rounds_and_todays_model_jobs() -> None:
         {"created": ">=2026-12-03"},
     ) in api.calls
     assert decide(head_checks, rounds, daily).decision == "review"
+
+
+def test_a_reposted_check_counts_its_run_once() -> None:
+    assert model_rounds([check("fail", run=5), check("fail", run=5), check("fail", run=6)]) == 2
+    assert model_rounds([check("protected", ran=False, run=7)]) == 0

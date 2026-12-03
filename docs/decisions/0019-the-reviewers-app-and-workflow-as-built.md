@@ -18,7 +18,7 @@
 2. **`review: model`:** `review-model` and `contents: read`.
    - It checks out main with full history and no persisted credentials, and fetches the pull request's head by SHA, as data.
    - It runs `crew-v2 review` on `$GITHUB_SHA...head` with Sonnet 5.5 and the $0.75 run cap. The base is main now, so the config and instructions are main's.
-   - Exit code 1 is a verdict, not a failure, so the job stays green whenever a record exists. The record is kept as an artifact for 90 days, under one name for every attempt, so re-running only the posting job still finds it.
+   - The job starts with an empty record. Exit code 1 with a written record is a verdict, not a failure, so the job stays green; exit 1 without one (a crash) fails the job. The record is kept as an artifact for 90 days, under one name for every attempt, so re-running only the posting job still finds it, and an attempt that dies early leaves an empty record (posted as `crashed: no_record`) rather than an earlier attempt's verdict.
 3. **`review: post`:** `review-post` and `contents: read`.
    - It downloads the record and mints an installation token for this repository with Checks write only.
    - It checks the record, then posts the check.
@@ -27,12 +27,12 @@
 
 **The caps,** decided by `crew-v2 gate` from the API, in this order:
 1. **Skip:** the head already has a verdict from the app (pass, fail, protected or incomplete). Nothing is posted. A `cannot_run` or `crashed` check is not a verdict, so the label can retry it.
-2. **Round cap:** three model runs on the pull request's current commits. A model job whose record is missing or unusable still counts as a model run.
+2. **Round cap:** three model runs on the pull request's current commits, counted by workflow run, so a check posted again by a re-run of the posting job is not a second round. A model job whose record is missing or unusable still counts as a model run. A model run whose check never posts is not counted here; the daily cap, which counts model jobs, still bounds it.
 3. **Daily cap:** ten model jobs of this workflow today (UTC), counted over every attempt of every run.
 
-A capped run posts `cannot_run` (`round_cap` or `daily_cap`), which says the pull request goes to the owner. One run per pull request is in flight at a time (a `concurrency` group that never cancels a paid run).
+A capped run posts `cannot_run` (`round_cap` or `daily_cap`), which says the pull request goes to the owner. One run per pull request is in flight at a time (a `concurrency` group that never cancels a paid run). GitHub replaces a pending run in a group when a newer one joins, so an event the guards will skip (a fork, another actor, a draft, another label) gets a group of its own and cannot drop a pending review.
 
-**The check.** It is named `crew-v2 review` and sits on the head SHA. Only `pass` is a success; `fail`, `protected`, `incomplete`, `cannot_run` and `crashed` are failures, never neutral (0008). Its `external_id` marks the outcome and whether the model ran, which the gate reads.
+**The check.** It is named `crew-v2 review` and sits on the head SHA. Only `pass` is a success; `fail`, `protected`, `incomplete`, `cannot_run` and `crashed` are failures, never neutral (0008). Its `external_id`, `crew-v2:<outcome>:<model|nomodel>:<workflow run id>`, marks the outcome, whether the model ran and which run posted it; the gate reads it.
 
 **What the public check holds:**
 - the verdict and reason;
@@ -45,7 +45,7 @@ Records carry paths relative to the checkout: the reviewer rewrites the runner's
 
 **Before posting,** the posting job treats the record as untrusted (0007):
 - **It checks the record.** Every field is checked for type and length. The record must be for the head commit. The findings must pass the schema again, and the verdict must match them. Any problem posts `crashed`.
-- **It screens the output.** The privacy script's generic rules run over everything the check would publish: e-mail addresses, secret shapes, IP addresses and local hostnames. So do a rule for local file paths and exact matches of the job's own token and Client ID.
+- **It screens the output.** The privacy script's generic rules run over everything the check would publish, and over the record's own text before any escaping or cutting (the summary writes `@` as an entity GitHub renders back): e-mail addresses, secret shapes, IP addresses and local hostnames. So do a rule for local file paths and exact matches of the job's own token and Client ID.
 - **On a hit,** the verdict and conclusion are posted with the text withheld. The record stays in the artifact.
 
 The app's private key is passed only to the token action, never to a step that reads the record.
