@@ -57,6 +57,7 @@ def test_allowed(guard: Guard, checkout: Path, tool: str, args: dict[str, Any]) 
         ("Read", {"file_path": "src/a.py", "extra": 1}, "unexpected input"),
         ("Read", {"file_path": "../secret.txt"}, "outside the checkout"),
         ("Read", {"file_path": "/etc/passwd"}, "outside the checkout"),
+        ("Read", {"file_path": "~/.bashrc"}, "outside the checkout"),
         ("Read", {"file_path": "file-link"}, "outside the checkout"),
         ("Read", {"file_path": "dir-link/secret.txt"}, "outside the checkout"),
         ("Grep", {"pattern": "x", "path": "dir-link"}, "outside the checkout"),
@@ -138,6 +139,7 @@ def test_logged_targets_are_relative_to_the_checkout(guard: Guard, checkout: Pat
         ("Read", {"file_path": "src/../../secret.txt"}),
         ("Glob", {"pattern": "/etc/**"}),
         ("Grep", {"pattern": "/api/v1", "glob": "~/x/*.py"}),
+        ("Read", {"file_path": "~/.bashrc"}),
     ]
     for i, (tool, args) in enumerate(calls):
         asyncio.run(guard.pre_tool_use(_pre(tool, args), str(i), CONTEXT))
@@ -153,4 +155,5 @@ def test_logged_targets_are_relative_to_the_checkout(guard: Guard, checkout: Pat
         "<outside the checkout>",
         "<outside the checkout>",
         "/api/v1",  # a Grep regex is not a path
+        "<outside the checkout>",
     ]

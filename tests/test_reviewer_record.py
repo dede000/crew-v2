@@ -155,6 +155,9 @@ def test_redact_removes_the_secret_and_a_cut_off_start_of_it() -> None:
     shared = RunRecord(summary="keys start with sk-ant-api03-")
     shared.redact("sk-ant-api03-" + "z" * 40)
     assert shared.summary == "keys start with sk-ant-api03-"  # the public start is not a leak
+    marked = RunRecord(summary="see " + key[:20] + "…")
+    marked.redact(key)
+    assert marked.summary == "see [redacted]"
     assert record.outcome is Outcome.CRASHED
 
 

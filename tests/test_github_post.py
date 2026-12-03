@@ -84,10 +84,12 @@ def test_an_early_stop_keeps_its_reason(tmp_path: Path) -> None:
     record = asyncio.run(review(request, environ={}))
     assert record.head == SHA
     (tmp_path / "record.json").write_text(record.to_json())
-    _, poster = post(tmp_path, "--decision", "review", "--model-job", "success")
+    _, poster = post(
+        tmp_path, "--decision", "review", "--model-job", "success", "--model-attempt", "1"
+    )
     body = poster.posts[0][1]
     assert body["output"]["title"] == "cannot run: no_api_key"
-    assert body["external_id"] == "crew-v2:cannot_run:nomodel:42:0"
+    assert body["external_id"] == "crew-v2:cannot_run:nomodel:42:1"
 
 
 def test_a_record_for_another_commit_posts_crashed(tmp_path: Path) -> None:
@@ -201,6 +203,17 @@ def test_a_gate_that_cannot_read_github_still_posts(
     assert "add the re-review label again" in summary and "goes to the owner" not in summary
 
 
+def test_a_gate_without_a_token_still_posts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("GH_TOKEN")
+    output = tmp_path / "out"
+    argv = ["gate", "--repo", REPO, "--pr", "5", "--sha", SHA, "--app-slug", "crew-v2-reviewer"]
+    argv += ["--run-id", "9", "--run-attempt", "1", "--output", str(output)]
+    assert cli.main(argv) == 0
+    assert "reason=gate_error" in output.read_text()
+
+
 def test_a_short_key_does_not_break_the_record(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -217,7 +230,20 @@ def test_a_short_key_does_not_break_the_record(
 
 def test_an_empty_record_is_no_record(tmp_path: Path) -> None:
     (tmp_path / "record.json").write_text("")
-    _, poster = post(tmp_path, "--decision", "review", "--model-job", "failure")
+    _, poster = post(
+        tmp_path, "--decision", "review", "--model-job", "failure", "--model-attempt", "1"
+    )
     body = poster.posts[0][1]
     assert body["output"]["title"] == "crashed: no_record"
-    assert body["external_id"] == "crew-v2:crashed:model:42:0"
+    assert body["external_id"] == "crew-v2:crashed:model:42:1"
+
+
+@pytest.mark.parametrize("job", ["failure", "cancelled"])
+def test_a_model_job_that_ran_no_step_reads_no_record(tmp_path: Path, job: str) -> None:
+    # An earlier attempt's record may still be in the run's artifact: it is not read.
+    record = RunRecord(outcome=Outcome.CANNOT_RUN, reason="api_error", head=SHA, model_called=True)
+    (tmp_path / "record.json").write_text(record.to_json())
+    _, poster = post(tmp_path, "--decision", "review", "--model-job", job, "--model-attempt", "")
+    body = poster.posts[0][1]
+    assert body["output"]["title"] == "crashed: no_record"
+    assert body["external_id"] == "crew-v2:crashed:nomodel:42:0"

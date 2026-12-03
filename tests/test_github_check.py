@@ -120,3 +120,12 @@ def test_summary_escapes_table_cells_and_mentions() -> None:
 def test_owner_note(outcome: Outcome, reason: str, owner: bool) -> None:
     text = summary(RunRecord(outcome=outcome, reason=reason))
     assert ("goes to the owner" in text) is owner
+
+
+def test_backticks_cannot_close_the_fence() -> None:
+    ticks = "`" * 4
+    record = RunRecord(outcome=Outcome.FAIL, summary=f"x {ticks} @someone ![](http://a/b)")
+    text = check_run(record, SHA, 7)["output"]["text"]
+    body = text.removeprefix("```json\n").removesuffix("\n```")
+    assert "`" not in body
+    assert json.loads(body)["summary"] == record.summary

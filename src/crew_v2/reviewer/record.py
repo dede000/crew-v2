@@ -114,9 +114,10 @@ MIN_CUT = 20
 
 def _without(text: str, secret: str, stand_in: str) -> str:
     text = text.replace(secret, stand_in)
+    tail = text.removesuffix("…")  # a length cap may have marked its cut
     for size in range(len(secret) - 1, MIN_CUT - 1, -1):
-        if text.endswith(secret[:size]):
-            return text[:-size] + stand_in
+        if tail.endswith(secret[:size]):
+            return tail[:-size] + stand_in
     return text
 
 

@@ -37,6 +37,8 @@ A capped run posts `cannot_run` (`round_cap` or `daily_cap`), which says the pul
 - *Re-run all jobs* runs the gate again; it counts as a new round when the model runs.
 - *Re-run failed jobs* keeps the earlier attempt's gate, so the model job does not run and the check says `cannot_run: stale_gate` (re-run all jobs, or add the label again).
 - Re-running only the posting job posts the same model run's record again and uses no round.
+- A model job that ran no step (cancelled while queued, no runner) reads no record, since the artifact can only hold an earlier attempt's, and posts `crashed: no_record` without a model run.
+- Every job also requires `github.triggering_actor` to be the owner: a re-run keeps the first run's `github.actor`, so without it a collaborator could re-run the owner's run.
 - A re-run of a run created before today is refused as `cannot_run: old_run`, because a re-run keeps its run's creation date and would escape the daily count; the label starts a fresh run.
 - When the gate cannot read GitHub, the check says `cannot_run: gate_error`. These three reasons do not hand the pull request to the owner: the label tries again.
 
@@ -51,7 +53,7 @@ A capped run posts `cannot_run` (`round_cap` or `daily_cap`), which says the pul
 - the cost, and the model, prompt, SDK and CLI versions;
 - the run record as JSON, within GitHub's 65,535 characters.
 
-Records carry paths relative to the checkout: the reviewer rewrites the runner's temporary paths at the source, also after a crash, and a path that resolves outside the checkout is recorded only as `<outside the checkout>`. The model job strips its own API key from the record, including a start of it of at least 20 characters cut off by a length cap (shorter ones are mostly the prefix every key shares). An absolute, `~` or `..` Glob pattern is recorded as `<outside the checkout>`. A run that stops before the head resolves still names the head it was asked for, so its real reason is posted.
+Records carry paths relative to the checkout: the reviewer rewrites the runner's temporary paths at the source, also after a crash, and a path that resolves outside the checkout is recorded only as `<outside the checkout>`. The model job strips its own API key from the record, including a start of it of at least 20 characters cut off by a length cap (shorter ones are mostly the prefix every key shares). An absolute, `~` or `..` Glob pattern is recorded as `<outside the checkout>`, and a path starting with `~` is refused and recorded the same way. A cut-off key marked with "…" is redacted too. The check's JSON escapes every backtick, so nothing in a record can close its code fence. A run that stops before the head resolves still names the head it was asked for, so its real reason is posted.
 
 **Before posting,** the posting job treats the record as untrusted (0007):
 - **It checks the record.** Every field is checked for type and length. The record must be for the head commit. The findings must pass the schema again, and the verdict must match them. Any problem posts `crashed`.

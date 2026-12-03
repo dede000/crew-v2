@@ -1,7 +1,10 @@
 """The API client turns every transport failure into GitHubError, without the token."""
 
 import http.client
+import io
+import urllib.error
 import urllib.request
+from email.message import Message
 from typing import Any
 
 import pytest
@@ -40,6 +43,21 @@ def test_transport_errors_become_github_errors(
     with pytest.raises(GitHubError) as caught:
         GitHub(TOKEN).post("/repos/o/r/check-runs", {})
     assert TOKEN not in str(caught.value)
+
+
+def test_an_unreadable_error_body_is_still_a_github_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Broken(io.BytesIO):
+        def read(self, *args: Any) -> bytes:
+            raise http.client.IncompleteRead(b"")
+
+    def fail(*args: Any, **kwargs: Any) -> Reply:
+        raise urllib.error.HTTPError("https://api.github.com/x", 502, "bad", Message(), Broken())
+
+    monkeypatch.setattr(urllib.request, "urlopen", fail)
+    with pytest.raises(GitHubError, match="HTTP 502"):
+        GitHub(TOKEN).get("/repos/o/r")
 
 
 def test_a_reply_that_is_not_json_is_a_github_error(monkeypatch: pytest.MonkeyPatch) -> None:
