@@ -8,6 +8,9 @@ protected = [
     "scripts/pr.py",
     ".crew-v2/**",
     "uv.lock",  # it decides what every workflow installs, the review jobs included
+    # The review jobs run this code from main: the reviewer does not review itself.
+    "src/crew_v2/**",
+    "pyproject.toml",
 ]
 
 # Generated or recorded files the reviewer skips.

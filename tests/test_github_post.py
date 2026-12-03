@@ -50,7 +50,8 @@ def test_capped_posts_cannot_run(tmp_path: Path) -> None:
     assert body["conclusion"] == "failure"
     assert body["external_id"] == "crew-v2:cannot_run:nomodel:42:1"
     assert "daily cap" in body["output"]["summary"]
-    assert "goes to the owner" in body["output"]["summary"]
+    assert "tomorrow" in body["output"]["summary"]
+    assert "goes to the owner" not in body["output"]["summary"]  # the label works again
 
 
 def test_no_record_posts_crashed(tmp_path: Path) -> None:
@@ -247,3 +248,44 @@ def test_a_model_job_that_ran_no_step_reads_no_record(tmp_path: Path, job: str) 
     body = poster.posts[0][1]
     assert body["output"]["title"] == "crashed: no_record"
     assert body["external_id"] == "crew-v2:crashed:nomodel:42:0"
+
+
+@pytest.mark.parametrize(
+    ("outcome", "reason", "counted"),
+    [
+        (Outcome.CRASHED, "OSError", True),
+        (Outcome.CANNOT_RUN, "api_error", True),
+        (Outcome.INCOMPLETE, "max_turns", True),
+        (Outcome.INCOMPLETE, "too_large", False),
+        (Outcome.CANNOT_RUN, "no_api_key", False),
+    ],
+)
+def test_a_record_cannot_claim_it_skipped_the_model(
+    tmp_path: Path, outcome: Outcome, reason: str, counted: bool
+) -> None:
+    record = RunRecord(outcome=outcome, reason=reason, head=SHA, model_called=False)
+    (tmp_path / "record.json").write_text(record.to_json())
+    _, poster = post(tmp_path, "--decision", "review")
+    ran = "model" if counted else "nomodel"
+    assert poster.posts[0][1]["external_id"] == f"crew-v2:{outcome.value}:{ran}:42:1"
+
+
+class FakeArtifacts:
+    def __init__(self, token: str) -> None:
+        self.deleted: list[str] = []
+        FakeArtifacts.last = self
+
+    def paged(self, path: str, params: dict[str, str], key: str | None = None) -> list[Any]:
+        assert path == f"/repos/{REPO}/actions/runs/42/artifacts" and key == "artifacts"
+        return [{"id": 7, "name": "review-record"}, {"id": 8, "name": "other"}]
+
+    def delete(self, path: str) -> None:
+        self.deleted.append(path)
+
+    last: FakeArtifacts
+
+
+def test_drop_record_deletes_only_the_record(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli, "GitHub", FakeArtifacts)
+    assert cli.main(["drop-record", "--repo", REPO, "--run-id", "42"]) == 0
+    assert FakeArtifacts.last.deleted == [f"/repos/{REPO}/actions/artifacts/7"]

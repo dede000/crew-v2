@@ -21,6 +21,11 @@ CONFIG = parse_config((ROOT / CONFIG_PATH).read_text(encoding="utf-8"))
         "scripts/pr.py",
         ".crew-v2/reviewer.toml",
         "uv.lock",
+        "src/crew_v2/cli.py",
+        "src/crew_v2/github/gate.py",
+        "src/crew_v2/reviewer/guard.py",
+        "src/crew_v2/evals/command.py",
+        "pyproject.toml",
     ],
 )
 def test_protected(path: str) -> None:
@@ -42,7 +47,6 @@ def test_excluded(path: str) -> None:
 @pytest.mark.parametrize(
     "path",
     [
-        "src/crew_v2/cli.py",
         "tests/test_package.py",
         "README.md",
         "docs/decisions/README.md",
@@ -60,6 +64,8 @@ def test_every_listed_path_exists() -> None:
         "scripts/privacy_check.py",
         "scripts/pr.py",
         "uv.lock",
+        "src/crew_v2/evals/command.py",
+        "pyproject.toml",
         "evals/real/candidates.json",
     ):
         assert (ROOT / path).exists(), path

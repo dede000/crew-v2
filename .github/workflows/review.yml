@@ -24,6 +24,7 @@ concurrency:
     || github.actor != github.repository_owner
     || github.triggering_actor != github.repository_owner
     || github.event.pull_request.draft
+    || github.event.pull_request.state != 'open'
     || (github.event.action == 'labeled' && github.event.label.name != 're-review'))
     && github.run_id || 'review' }}
   cancel-in-progress: false
@@ -39,6 +40,7 @@ jobs:
       && github.actor == github.repository_owner
       && github.triggering_actor == github.repository_owner
       && github.event.pull_request.draft == false
+      && github.event.pull_request.state == 'open'
       && (github.event.action != 'labeled' || github.event.label.name == 're-review')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -83,6 +85,7 @@ jobs:
       && github.actor == github.repository_owner
       && github.triggering_actor == github.repository_owner
       && github.event.pull_request.draft == false
+      && github.event.pull_request.state == 'open'
       && (github.event.action != 'labeled' || github.event.label.name == 're-review')
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -127,7 +130,7 @@ jobs:
         with:
           name: review-record
           path: ${{ runner.temp }}/record.json
-          retention-days: 90
+          retention-days: 1 # the posting job deletes it sooner: artifacts here are public
           if-no-files-found: ignore
           overwrite: true
 
@@ -142,12 +145,14 @@ jobs:
       && github.actor == github.repository_owner
       && github.triggering_actor == github.repository_owner
       && github.event.pull_request.draft == false
+      && github.event.pull_request.state == 'open'
       && (github.event.action != 'labeled' || github.event.label.name == 're-review')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: review-post
     permissions:
       contents: read
+      actions: write # only to delete this run's raw record once the check is posted
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -185,3 +190,9 @@ jobs:
           uv run --no-sync crew-v2 post-check --record "$RUNNER_TEMP/record/record.json"
           --repo "$REPO" --sha "$HEAD_SHA" --decision "$DECISION" --reason "$REASON"
           --model-job "$MODEL_JOB" --run-id "$GITHUB_RUN_ID" --model-attempt "$MODEL_ATTEMPT"
+      - name: Delete the raw record (a public artifact; the check holds what may be shown)
+        if: needs.gate.outputs.decision == 'review'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: uv run --no-sync crew-v2 drop-record --repo "$REPO" --run-id "$GITHUB_RUN_ID"

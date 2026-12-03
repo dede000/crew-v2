@@ -99,11 +99,11 @@ def test_annotations_capped_and_only_plain_paths() -> None:
 def test_summary_escapes_table_cells_and_mentions() -> None:
     record = RunRecord(
         outcome=Outcome.FAIL,
-        findings=[{**finding(), "title": "a | b <img src=x> @someone\nnext"}],
+        findings=[{**finding(), "title": "a | b <img src=x> @someone\nnext &#64;x"}],
         summary="hi @team",
     )
     text = summary(record)
-    assert "a \\| b &lt;img src=x&gt; &#64;someone next" in text
+    assert "a \\| b &lt;img src=x&gt; &#64;someone next &amp;#64;x" in text
     assert "@" not in text
     assert "Shadow mode" in text
 
@@ -112,7 +112,7 @@ def test_summary_escapes_table_cells_and_mentions() -> None:
     ("outcome", "reason", "owner"),
     [
         (Outcome.INCOMPLETE, "too_large", True),
-        (Outcome.CANNOT_RUN, "daily_cap", True),
+        (Outcome.CANNOT_RUN, "daily_cap", False),  # the label works again tomorrow
         (Outcome.CANNOT_RUN, "round_cap", True),
         (Outcome.FAIL, "must-fix findings", False),
     ],

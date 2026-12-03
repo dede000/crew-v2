@@ -18,19 +18,19 @@
 2. **`review: model`:** `review-model` and `contents: read`.
    - It checks out main with full history and no persisted credentials, and fetches the pull request's head by SHA, as data.
    - It runs `crew-v2 review` on `$GITHUB_SHA...head` with Sonnet 5.5 and the $0.75 run cap. The base is main now, so the config and instructions are main's.
-   - The job starts with an empty record. Exit code 1 with a written record is a verdict, not a failure, so the job stays green; exit 1 without one (a crash) fails the job. The record is kept as an artifact for 90 days, under one name for every attempt, so re-running only the posting job still finds it, and an attempt that dies early leaves an empty record (posted as `crashed: no_record`) rather than an earlier attempt's verdict.
+   - The job starts with an empty record. Exit code 1 with a written record is a verdict, not a failure, so the job stays green; exit 1 without one (a crash) fails the job. The record is uploaded as an artifact under one name for every attempt, so an attempt that dies early leaves an empty record (posted as `crashed: no_record`) rather than an earlier attempt's verdict. Artifacts on a public repository can be downloaded by any signed-in user, so the posting job deletes the raw record once the check is posted (it holds `actions: write` for that alone), and the artifact is kept one day at most if the posting job never runs. Re-running only the posting job then finds no record and posts `crashed: no_record` for the same model run, using no round.
 3. **`review: post`:** `review-post` and `contents: read`.
    - It downloads the record and mints an installation token for this repository with Checks write only.
    - It checks the record, then posts the check.
 
-**Guards on every job.** The head repository is this one (no forks), the actor is the owner, the pull request is not a draft, and a `labeled` event counts only for `re-review`. Event text reaches scripts only through `env`, never as an expression inside `run:`. No cache is used anywhere. Every action is pinned by full SHA, and the repository requires SHA pinning.
+**Guards on every job.** The head repository is this one (no forks), the actor and the triggering actor are the owner, the pull request is open and not a draft, and a `labeled` event counts only for `re-review`. Event text reaches scripts only through `env`, never as an expression inside `run:`. No cache is used anywhere. Every action is pinned by full SHA, and the repository requires SHA pinning.
 
 **The caps,** decided by `crew-v2 gate` from the API, in this order:
 1. **Skip:** the head already has a verdict from the app (pass, fail, protected or incomplete). Nothing is posted. A `cannot_run` or `crashed` check is not a verdict, so the label can retry it.
 2. **Round cap:** three model runs on the pull request's current commits, counted by workflow run and model attempt, so a check posted again by a re-run of the posting job is not a second round, and a re-run that calls the model again is. A model job whose record is missing or unusable still counts as a model run. A model run whose check never posts is not counted here; the daily cap, which counts model jobs, still bounds it.
 3. **Daily cap:** ten model jobs of this workflow started today (UTC), counted over every attempt of the runs created since yesterday.
 
-A capped run posts `cannot_run` (`round_cap` or `daily_cap`), which says the pull request goes to the owner. One run per pull request is in flight at a time (a `concurrency` group that never cancels a paid run). GitHub replaces a pending run in a group when a newer one joins, so an event the guards will skip (a fork, another actor, a draft, another label) gets a group of its own and cannot drop a pending review.
+A capped run posts `cannot_run`: `round_cap` says the pull request goes to the owner; `daily_cap` says the label can try again the next day (UTC). One run per pull request is in flight at a time (a `concurrency` group that never cancels a paid run). GitHub replaces a pending run in a group when a newer one joins, so an event the guards will skip (a fork, another actor, a closed pull request, a draft, another label) gets a group of its own and cannot drop a pending review.
 
 **Re-runs.** Every model run passes a gate of its own attempt, so GitHub's re-run buttons cannot get round the caps:
 
@@ -40,9 +40,9 @@ A capped run posts `cannot_run` (`round_cap` or `daily_cap`), which says the pul
 - A model job that ran no step (cancelled while queued, no runner) reads no record, since the artifact can only hold an earlier attempt's, and posts `crashed: no_record` without a model run.
 - Every job also requires `github.triggering_actor` to be the owner: a re-run keeps the first run's `github.actor`, so without it a collaborator could re-run the owner's run.
 - A re-run of a run created before today is refused as `cannot_run: old_run`, because a re-run keeps its run's creation date and would escape the daily count; the label starts a fresh run.
-- When the gate cannot read GitHub, the check says `cannot_run: gate_error`. These three reasons do not hand the pull request to the owner: the label tries again.
+- When the gate cannot read GitHub, or a list runs past ten pages, the check says `cannot_run: gate_error`. These three reasons do not hand the pull request to the owner: the label tries again.
 
-**A record is a verdict only with a review behind it.** A pass or fail needs a model run and output that passes the schema; the one pass without a model run is "no reviewable changes" with nothing else in it. A protected outcome names its paths and has no model run. A non-finite cost is refused.
+**A record is a verdict only with a review behind it.** A pass or fail needs a model run and output that passes the schema; the one pass without a model run is "no reviewable changes" with nothing else in it. A protected outcome names its paths and has no model run. A non-finite cost is refused, and `findings` must be a list on every outcome. A record from a model job that ran counts as a model run unless its outcome is one that never calls the model (protected, no reviewable changes, too large, no API key, conflicting credentials). The model job trims every list to the 500 items the posting job accepts, with a note of how many it left out.
 
 **The check.** It is named `crew-v2 review` and sits on the head SHA. Only `pass` is a success; `fail`, `protected`, `incomplete`, `cannot_run` and `crashed` are failures, never neutral (0008). Its `external_id`, `crew-v2:<outcome>:<model|nomodel>:<workflow run id>:<model attempt>`, marks the outcome, whether the model ran and which model run it was; the gate reads it.
 
@@ -58,7 +58,7 @@ Records carry paths relative to the checkout: the reviewer rewrites the runner's
 **Before posting,** the posting job treats the record as untrusted (0007):
 - **It checks the record.** Every field is checked for type and length. The record must be for the head commit. The findings must pass the schema again, and the verdict must match them. Any problem posts `crashed`.
 - **It screens the output.** The privacy script's generic rules run over everything the check would publish, and over the record's own text before any escaping or cutting (the summary writes `@` as an entity GitHub renders back): e-mail addresses, secret shapes, IP addresses and local hostnames. So do a rule for local file paths and exact matches of the job's own token and Client ID.
-- **On a hit,** the verdict and conclusion are posted with the text withheld. The record stays in the artifact.
+- **On a hit,** the verdict and conclusion are posted with the text withheld, and the text is not kept: the raw record is deleted with the artifact. Table cells escape `&` first, and the screen also reads each text with entities decoded, as GitHub renders it, so `&#64;` cannot hide an address.
 
 The app's private key is passed only to the token action, never to a step that reads the record.
 
@@ -77,4 +77,5 @@ The app's private key is passed only to the token action, never to a step that r
 - Pull requests labelled at the same moment can each pass the daily cap, so a busy minute can cost a few extra runs. Only the owner starts runs here, and a repository-wide lock would make every review wait for the others.
 - A finding that names a local path or an address withholds that check's text, by design.
 - `uv.lock` is protected, not excluded: it decides what every workflow installs, the review jobs included, so a lockfile change needs the owner's push.
+- The reviewer's own code (`src/crew_v2/**`) and `pyproject.toml` are protected: the review jobs run them from main, and `cli.py` imports the evals package at start-up, so a change to any of it changes what the trusted jobs do. The reviewer therefore never reviews itself; the owner reviews those changes.
 - Nothing requires the check until step 6 (0012). The trial's minutes and cost are added below once it has run.

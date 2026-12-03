@@ -34,6 +34,9 @@ def classify_error(text: str) -> str:
     return "api_error"
 
 
+MAX_LIST = 500  # any one list field; the posting job refuses longer ones
+
+
 def _strs() -> list[str]:
     return []
 
@@ -100,6 +103,25 @@ class RunRecord:
         """Remove a secret from every text field, also a start of it cut off by a length cap."""
         if len(secret) >= MIN_SECRET:
             self._rewrite(lambda text: _without(text, secret, stand_in))
+
+    def trim_lists(self, limit: int = MAX_LIST) -> None:
+        """Keep every list within the posting job's limit, saying how much was left out."""
+        for name, value in vars(self).items():
+            items = cast(list[Any], value) if isinstance(value, list) else None
+            if items is None or len(items) <= limit:
+                continue
+            left_out = len(items) - (limit - 1)
+            if name == "tool_calls":
+                note: Any = {
+                    "tool": "(left out)",
+                    "target": f"{left_out} more tool calls",
+                    "allowed": False,
+                    "reason": "",
+                    "duration_ms": 0,
+                }
+            else:
+                note = f"{left_out} more left out"
+            setattr(self, name, [*items[: limit - 1], note])
 
     def _rewrite(self, change: Callable[[str], str]) -> None:
         for name, value in vars(self).items():

@@ -161,6 +161,15 @@ def test_redact_removes_the_secret_and_a_cut_off_start_of_it() -> None:
     assert record.outcome is Outcome.CRASHED
 
 
+def test_long_lists_are_trimmed_to_what_the_posting_job_accepts() -> None:
+    call = {"tool": "Read", "target": "a", "allowed": True, "reason": "", "duration_ms": 1}
+    record = RunRecord(skipped_paths=[f"p{i}" for i in range(600)], tool_calls=[call] * 501)
+    record.trim_lists(500)
+    assert len(record.skipped_paths) == 500 and record.skipped_paths[-1] == "101 more left out"
+    assert len(record.tool_calls) == 500 and record.tool_calls[-1]["target"] == "2 more tool calls"
+    assert set(record.tool_calls[-1]) == set(call)
+
+
 def test_checkout_roots_longest_first() -> None:
     roots = checkout_roots(Path("/t/x"), Path("/t/x/checkout"))
     prefixes = [prefix for prefix, _ in roots]

@@ -79,10 +79,15 @@ class GitHub:
             page = cast(dict[str, Any], data)[key] if key else data
             items.extend(cast(list[Any], page))
             url = _next(link, self.base)
+        if url is not None:  # a cut list would make the gate undercount: fail instead
+            raise GitHubError(f"GET {_path_only(path)}: more than {MAX_PAGES} pages")
         return items
 
     def post(self, path: str, body: object) -> Any:
         return self._request("POST", path, body)[0]
+
+    def delete(self, path: str) -> None:
+        self._request("DELETE", path)
 
 
 def _path_only(url: str) -> str:

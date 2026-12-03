@@ -12,10 +12,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, NamedTuple, Protocol, cast
 
-from crew_v2.github.check import CHECK_NAME, VERDICTS, parse_external_id
+from crew_v2.github.check import CHECK_NAME, MAX_DAILY, MAX_ROUNDS, VERDICTS, parse_external_id
 
-MAX_ROUNDS = 3
-MAX_DAILY = 10
 WORKFLOW_FILE = "review.yml"
 MODEL_JOB = "review: model"
 
