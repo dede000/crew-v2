@@ -260,6 +260,28 @@ def test_an_empty_record_is_no_record(tmp_path: Path) -> None:
     assert body["external_id"] == "crew-v2:crashed:model:42:1"
 
 
+@pytest.mark.parametrize(("step", "called"), [("skipped", False), ("failure", True), ("", True)])
+def test_a_setup_failure_before_the_review_step_uses_no_round(
+    tmp_path: Path, step: str, called: bool
+) -> None:
+    (tmp_path / "record.json").write_text("")
+    _, poster = post(
+        tmp_path,
+        "--decision",
+        "review",
+        "--model-job",
+        "failure",
+        "--model-attempt",
+        "1",
+        "--review-step",
+        step,
+    )
+    body = poster.posts[0][1]
+    assert body["output"]["title"] == "crashed: no_record"
+    model = "model" if called else "nomodel"
+    assert body["external_id"] == f"crew-v2:crashed:{model}:42:1"
+
+
 @pytest.mark.parametrize("job", ["failure", "cancelled"])
 def test_a_model_job_that_ran_no_step_reads_no_record(tmp_path: Path, job: str) -> None:
     # An earlier attempt's record may still be in the run's artifact: it is not read.

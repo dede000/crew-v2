@@ -12,6 +12,8 @@ protected = [
     "src/crew_v2/**",
     "pyproject.toml",
     ".python-version",  # the interpreter every job runs
+    ".python-versions",
+    "uv.toml",  # uv's and setup-uv's settings: package index, Python mirror, uv version
 ]
 
 # Generated or recorded files the reviewer skips.

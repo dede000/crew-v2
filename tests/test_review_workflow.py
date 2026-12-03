@@ -15,6 +15,8 @@ REVIEW = WORKFLOWS / "review.yml"
 PIN_RE = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
 GUARDS = (
     "github.event.pull_request.head.repo.full_name == github.repository",
+    # pull_request_target runs the base branch's copy: only main's is the trusted one
+    "github.event.pull_request.base.ref == github.event.repository.default_branch",
     "github.actor == github.repository_owner",
     "github.triggering_actor == github.repository_owner",  # a re-run keeps github.actor
     "github.event.pull_request.draft == false",
@@ -54,6 +56,7 @@ def test_no_permissions_by_default_and_one_run_per_pull_request(flow: dict[str, 
     assert group == (
         "review-${{ github.event.pull_request.number }}-${{ "
         "(github.event.pull_request.head.repo.full_name != github.repository "
+        "|| github.event.pull_request.base.ref != github.event.repository.default_branch "
         "|| github.actor != github.repository_owner "
         "|| github.triggering_actor != github.repository_owner "
         "|| github.event.pull_request.draft "
@@ -187,6 +190,8 @@ def test_the_post_step_knows_whether_the_model_ran(flow: dict[str, Any]) -> None
     assert '--run-id "$GITHUB_RUN_ID"' in post["run"]
     assert post["env"]["MODEL_ATTEMPT"] == "${{ needs.model.outputs.attempt }}"
     assert '--model-attempt "$MODEL_ATTEMPT"' in post["run"]
+    assert post["env"]["REVIEW_STEP"] == "${{ needs.model.outputs.review }}"
+    assert '--review-step "$REVIEW_STEP"' in post["run"]
 
 
 def test_the_model_job_marks_whether_it_called_the_model(flow: dict[str, Any]) -> None:
@@ -196,6 +201,13 @@ def test_the_model_job_marks_whether_it_called_the_model(flow: dict[str, Any]) -
         "always() && steps.called.outputs.called != 'false'"
     )
     assert names.index("Read whether the model was called") < names.index(MODEL_STEP)
+    # A review step that never ran (setup failed) called no model: no daily run.
+    called = steps(flow, "model")[names.index("Read whether the model was called")]
+    assert called["env"]["REVIEW_STEP"] == "${{ steps.review.outcome }}"
+    assert called["run"].startswith('if [ "$REVIEW_STEP" = skipped ]; then echo "called=false";')
+    review = next(s for s in steps(flow, "model") if "crew-v2 review" in str(s.get("run", "")))
+    assert review["id"] == "review"
+    assert jobs(flow)["model"]["outputs"]["review"] == "${{ steps.review.outcome }}"
 
 
 def test_the_post_job_deletes_the_raw_record_after_posting(flow: dict[str, Any]) -> None:
@@ -207,7 +219,8 @@ def test_the_post_job_deletes_the_raw_record_after_posting(flow: dict[str, Any])
     assert drop["env"]["GH_TOKEN"] == "${{ github.token }}"
     condition = " ".join(str(drop["if"]).split())
     assert condition.startswith("always() && ")  # also when posting failed...
-    # ...unless the record passed the screen clean: then a re-run can still post it.
+    # ...and when it never ran: only a record the screen passed clean is kept, so a
+    # re-run of this job can still post it. A record nobody screened is deleted.
     assert (
         "(steps.post.outcome == 'success' || steps.post.outputs.screened != 'clean')" in condition
     )

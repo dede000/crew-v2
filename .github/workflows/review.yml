@@ -2,7 +2,8 @@ name: Review
 
 # The reviewer in shadow on this repository (0008, 0018, 0019).
 #
-# pull_request_target runs main's copy of this file, never the branch's, and the
+# pull_request_target runs the base branch's copy of this file, never the head's, so
+# every job requires the base to be main; the
 # environments that hold the keys admit only main. The head is fetched by SHA as
 # data: nothing from the branch runs. Two repository Actions policies admit this
 # file, for the owner only, and keep pull_request_target blocked for every other
@@ -21,6 +22,7 @@ concurrency:
   group: >-
     review-${{ github.event.pull_request.number }}-${{
     (github.event.pull_request.head.repo.full_name != github.repository
+    || github.event.pull_request.base.ref != github.event.repository.default_branch
     || github.actor != github.repository_owner
     || github.triggering_actor != github.repository_owner
     || github.event.pull_request.draft
@@ -37,6 +39,7 @@ jobs:
     name: "review: gate"
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.base.ref == github.event.repository.default_branch
       && github.actor == github.repository_owner
       && github.triggering_actor == github.repository_owner
       && github.event.pull_request.draft == false
@@ -82,6 +85,7 @@ jobs:
       needs.gate.outputs.decision == 'review'
       && needs.gate.outputs.attempt == github.run_attempt
       && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.base.ref == github.event.repository.default_branch
       && github.actor == github.repository_owner
       && github.triggering_actor == github.repository_owner
       && github.event.pull_request.draft == false
@@ -94,6 +98,7 @@ jobs:
       contents: read
     outputs:
       attempt: ${{ steps.attempt.outputs.attempt }}
+      review: ${{ steps.review.outcome }}
     steps:
       - name: An empty record until the review writes one
         id: attempt
@@ -116,6 +121,7 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: printf '%s\n\n%s\n' "$PR_TITLE" "$PR_BODY" > "$RUNNER_TEMP/issue.md"
       - name: Review (exit 1 with a record is a verdict other than pass; the check carries it)
+        id: review
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -127,11 +133,14 @@ jobs:
       - name: Read whether the model was called
         id: called
         if: always()
+        env:
+          REVIEW_STEP: ${{ steps.review.outcome }}
         run: >-
-          echo "called=$(jq -r '.model_called' "$RUNNER_TEMP/record.json" 2>/dev/null)"
+          if [ "$REVIEW_STEP" = skipped ]; then echo "called=false";
+          else echo "called=$(jq -r '.model_called' "$RUNNER_TEMP/record.json" 2>/dev/null)"; fi
           >> "$GITHUB_OUTPUT"
       # The gate counts this step: skipped means the run ended before the model
-      # (protected, too large, nothing to review), so it costs no daily run.
+      # (setup failed, protected, too large, nothing to review): no daily run.
       - name: The model was called
         if: always() && steps.called.outputs.called != 'false'
         run: "true"
@@ -153,6 +162,7 @@ jobs:
       && needs.gate.result == 'success'
       && (needs.gate.outputs.decision == 'review' || needs.gate.outputs.decision == 'capped')
       && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.base.ref == github.event.repository.default_branch
       && github.actor == github.repository_owner
       && github.triggering_actor == github.repository_owner
       && github.event.pull_request.draft == false
@@ -197,16 +207,18 @@ jobs:
           REASON: ${{ needs.gate.outputs.reason }}
           MODEL_JOB: ${{ needs.model.result }}
           MODEL_ATTEMPT: ${{ needs.model.outputs.attempt }}
+          REVIEW_STEP: ${{ needs.model.outputs.review }}
           PYTHONPATH: scripts
         run: >-
           uv run --no-sync crew-v2 post-check --record "$RUNNER_TEMP/record/record.json"
           --repo "$REPO" --sha "$HEAD_SHA" --decision "$DECISION" --reason "$REASON"
           --model-job "$MODEL_JOB" --run-id "$GITHUB_RUN_ID" --model-attempt "$MODEL_ATTEMPT"
-          --app-slug "$REVIEW_APP_SLUG" --output "$GITHUB_OUTPUT"
+          --review-step "$REVIEW_STEP" --app-slug "$REVIEW_APP_SLUG" --output "$GITHUB_OUTPUT"
       - name: Delete the raw record (a public artifact; the check holds what may be shown)
-        # After a post, and whenever the screen did not pass it clean (a withheld text
-        # must not stay downloadable). A clean record whose post failed is kept for its
-        # day, so re-running this job posts it without a new model run.
+        # After a post, and whenever the screen did not pass it clean: a record nobody
+        # screened (a failed download, no app token) or one withheld must not stay
+        # downloadable. Only a clean record whose post failed is kept for its day, so
+        # re-running this job posts it without a new model run.
         if: >-
           always() && needs.gate.outputs.decision == 'review'
           && (steps.post.outcome == 'success' || steps.post.outputs.screened != 'clean')
