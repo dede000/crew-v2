@@ -105,6 +105,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="skipped",
         help="the model job's result: a run whose record is unusable still counts as a round",
     )
+    post.add_argument(
+        "--review-step",
+        choices=("success", "failure", "cancelled", "skipped", ""),
+        default="",
+        help="the outcome of the model job's review step: skipped when setup failed first",
+    )
     drop = commands.add_parser("drop-record", help="delete this run's raw record artifact")
     drop.add_argument("--repo", type=_repo, required=True)
     drop.add_argument("--run-id", type=_positive, required=True)
@@ -204,8 +210,9 @@ def _record_for(args: argparse.Namespace) -> RunRecord:
             record.model_called = record.model_called or not _no_model_outcome(record)
             return record
     # The model job may have paid for a run even though its record is unusable:
-    # count it as a round, so the cap cannot be got round by a lost record.
-    record.model_called = args.model_job != "skipped"
+    # count it as a round, so the cap cannot be got round by a lost record. A review
+    # step that never ran (checkout, uv sync or the fetch failed) called no model.
+    record.model_called = args.model_job != "skipped" and args.review_step != "skipped"
     return record
 
 

@@ -27,6 +27,8 @@ CONFIG = parse_config((ROOT / CONFIG_PATH).read_text(encoding="utf-8"))
         "src/crew_v2/evals/command.py",
         "pyproject.toml",
         ".python-version",
+        ".python-versions",
+        "uv.toml",
         "scripts/other.py",  # the post job imports from scripts/ before the standard library
         "scripts/json.py",
     ],

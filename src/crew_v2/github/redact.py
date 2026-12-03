@@ -13,6 +13,7 @@ import html
 import json
 import math
 import re
+import unicodedata
 from collections.abc import Callable, Iterator
 from typing import Any, cast
 
@@ -259,9 +260,10 @@ def screen(
     values = [s for s in secrets if len(s) >= 8]
     raw = list(_strings(dataclasses.asdict(record))) if record is not None else []
     texts = [*_strings(payload.get("output")), *raw]
-    # GitHub renders entities, so "&#64;" shows as "@", and a zero-width space is not
-    # seen: scan the text as a reader sees it too.
-    seen = [html.unescape(text).replace("\u200b", "") for text in texts]
+    # GitHub renders entities, so "&#64;" shows as "@", and format characters (zero-width
+    # spaces and joiners, soft hyphens, byte-order marks) are not seen: scan the text as
+    # a reader sees it too.
+    seen = [_as_seen(text) for text in texts]
     texts += [text for text, raw_text in zip(seen, texts, strict=True) if text != raw_text]
     for text in texts:
         rules.update(scanner(text))
@@ -270,6 +272,10 @@ def screen(
         if any(value in text for value in values):
             rules.add(SECRET_RULE)
     return sorted(rules)
+
+
+def _as_seen(text: str) -> str:
+    return "".join(c for c in html.unescape(text) if unicodedata.category(c) != "Cf")
 
 
 def withhold(payload: dict[str, Any], record: RunRecord, rules: list[str]) -> dict[str, Any]:

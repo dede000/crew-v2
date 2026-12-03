@@ -221,6 +221,15 @@ def test_text_written_as_entities_is_screened_as_rendered(text: str, rule: str) 
     assert rule in screen(check_run(record, SHA, 1), [], load_scanner(), record)
 
 
+@pytest.mark.parametrize("mark", [0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF, 0xAD])
+def test_invisible_characters_cannot_hide_an_address(mark: int) -> None:
+    text = "mail jane" + chr(mark) + AT + "mail-provider.de, host 10.1" + chr(mark) + ".2.3"
+    record = RunRecord(outcome=Outcome.CRASHED, head=SHA, error=text)
+    rules = screen(check_run(record, SHA, 1), [], load_scanner(), record)
+    assert "e-mail address outside the allowed domains" in rules
+    assert "IP address outside the documentation ranges" in rules
+
+
 def test_paths_relative_to_the_repository_pass() -> None:
     payload = payload_with(
         error="src/crew_v2/cli.py and .github/workflows/ci.yml, https://github.com/a/b"
