@@ -124,6 +124,17 @@ jobs:
           --issue-file "$RUNNER_TEMP/issue.md" --model claude-sonnet-5-5
           --record "$RUNNER_TEMP/record.json"
           || { [ $? -eq 1 ] && [ -s "$RUNNER_TEMP/record.json" ]; }
+      - name: Read whether the model was called
+        id: called
+        if: always()
+        run: >-
+          echo "called=$(jq -r '.model_called' "$RUNNER_TEMP/record.json" 2>/dev/null)"
+          >> "$GITHUB_OUTPUT"
+      # The gate counts this step: skipped means the run ended before the model
+      # (protected, too large, nothing to review), so it costs no daily run.
+      - name: The model was called
+        if: always() && steps.called.outputs.called != 'false'
+        run: "true"
       - name: Keep the record
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

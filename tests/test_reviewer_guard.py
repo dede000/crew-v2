@@ -143,6 +143,7 @@ def test_logged_targets_are_relative_to_the_checkout(guard: Guard, checkout: Pat
         ("Glob", {"pattern": "/etc/**"}),
         ("Grep", {"pattern": "/api/v1", "glob": "~/x/*.py"}),
         ("Read", {"file_path": "~/.bashrc"}),
+        ("Grep", {"pattern": "/home/runner/work"}),
     ]
     for i, (tool, args) in enumerate(calls):
         asyncio.run(guard.pre_tool_use(_pre(tool, args), str(i), CONTEXT))
@@ -157,6 +158,7 @@ def test_logged_targets_are_relative_to_the_checkout(guard: Guard, checkout: Pat
         "<outside the checkout>",
         "<outside the checkout>",
         "<outside the checkout>",
-        "/api/v1",  # a Grep regex is not a path
+        "<outside the checkout>",  # the Grep's glob; its regex is not published
         "<outside the checkout>",
+        ".",  # a Grep with no path searches the checkout; the regex is not published
     ]

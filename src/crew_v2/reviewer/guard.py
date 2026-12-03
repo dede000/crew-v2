@@ -128,14 +128,14 @@ class Guard:
         """
         for key in ("file_path", "path", "pattern", "glob"):
             value = args.get(key)
-            if not isinstance(value, str):
-                continue
+            if not isinstance(value, str) or (tool == "Grep" and key == "pattern"):
+                continue  # a Grep regex is search text, not a target: not published
             if key in PATH_KEYS:
                 return self._relative(value)[:200]
             if key == PATTERN_KEYS.get(tool) and _pattern_problem(value):
                 return OUTSIDE  # an absolute, ~ or .. pattern: refused, and not published
             return value[:200]
-        return ""
+        return "." if tool == "Grep" else ""  # a Grep with no path searches the checkout
 
     def _relative(self, raw: str) -> str:
         if _home_form(raw):

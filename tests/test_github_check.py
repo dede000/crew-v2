@@ -7,6 +7,7 @@ from crew_v2.github.check import (
     CHECK_NAME,
     MAX_ANNOTATIONS,
     MAX_TEXT,
+    ZERO_WIDTH,
     check_run,
     external_id,
     line_annotations,
@@ -134,7 +135,21 @@ def test_backticks_cannot_close_the_fence() -> None:
 def test_cells_keep_links_images_and_emphasis_as_text() -> None:
     title = "![x](https://tracker.example/p.png) [fix](https://evil.example) *a* _b_"
     record = RunRecord(outcome=Outcome.FAIL, findings=[{**finding(), "title": title}])
-    text = summary(record)
+    text = summary(record).replace(ZERO_WIDTH, "")
     assert "\\!\\[x\\]\\(https://tracker.example/p.png\\)" in text
     assert "\\[fix\\]" in text and "\\*a\\*" in text and "\\_b\\_" in text
     assert "![" not in text and "](" not in text
+
+
+@pytest.mark.parametrize(
+    ("text", "broken"),
+    [
+        ("see https://attacker.example/login", "https:" + ZERO_WIDTH + "//"),
+        ("see HTTP://a.example", "HTTP:" + ZERO_WIDTH + "//"),
+        ("see www.attacker.example", "www" + ZERO_WIDTH + "."),
+    ],
+)
+def test_bare_urls_do_not_become_links(text: str, broken: str) -> None:
+    out = summary(RunRecord(outcome=Outcome.FAIL, summary=text))
+    assert broken in out
+    assert out.replace(ZERO_WIDTH, "").count(text.split()[-1]) == 1  # reads as typed

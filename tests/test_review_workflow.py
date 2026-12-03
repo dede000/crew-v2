@@ -7,6 +7,8 @@ from typing import Any, cast
 import pytest
 import yaml
 
+from crew_v2.github.gate import MODEL_STEP
+
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 REVIEW = WORKFLOWS / "review.yml"
@@ -185,6 +187,15 @@ def test_the_post_step_knows_whether_the_model_ran(flow: dict[str, Any]) -> None
     assert '--run-id "$GITHUB_RUN_ID"' in post["run"]
     assert post["env"]["MODEL_ATTEMPT"] == "${{ needs.model.outputs.attempt }}"
     assert '--model-attempt "$MODEL_ATTEMPT"' in post["run"]
+
+
+def test_the_model_job_marks_whether_it_called_the_model(flow: dict[str, Any]) -> None:
+    names = [s.get("name") for s in steps(flow, "model")]
+    marker = steps(flow, "model")[names.index(MODEL_STEP)]
+    assert " ".join(str(marker["if"]).split()) == (
+        "always() && steps.called.outputs.called != 'false'"
+    )
+    assert names.index("Read whether the model was called") < names.index(MODEL_STEP)
 
 
 def test_the_post_job_deletes_the_raw_record_after_posting(flow: dict[str, Any]) -> None:

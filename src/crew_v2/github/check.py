@@ -8,6 +8,7 @@ counts as passing once the check is required (0008). The output is public.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict
 from typing import Any
 
@@ -26,6 +27,7 @@ MAX_ROUNDS = 3  # model runs per pull request (0009)
 MAX_DAILY = 10  # model runs a day on this repository
 CAP_REASONS = {
     "round_cap": f"{MAX_ROUNDS} rounds of review already ran on this pull request",
+    "too_many_commits": "the pull request has more commits than the gate can count",
     "daily_cap": (
         f"the daily cap of {MAX_DAILY} review runs is reached; "
         "add the re-review label again tomorrow (UTC)"
@@ -97,7 +99,13 @@ def _cell(value: object) -> str:
     text = " ".join(str(value).split())
     for char, escaped in CELL_ESCAPES:
         text = text.replace(char, escaped)
-    return text
+    return AUTOLINK_RE.sub(lambda m: m.group(0) + ZERO_WIDTH, text)
+
+
+# GitHub links a bare "scheme://" or "www." by itself; a zero-width space between
+# the parts keeps the text as typed and the link dead.
+ZERO_WIDTH = "\u200b"
+AUTOLINK_RE = re.compile(r"(?i)\b(?:[a-z][a-z0-9+.-]*:(?=//)|www(?=\.))")
 
 
 def title(record: RunRecord) -> str:
@@ -121,7 +129,7 @@ def summary(record: RunRecord) -> str:
     if record.reason:
         head += f" ({_cell(REASONS.get(record.reason, record.reason))})"
     lines = [head, "", SHADOW_NOTE]
-    if record.outcome is Outcome.INCOMPLETE or record.reason == "round_cap":
+    if record.outcome is Outcome.INCOMPLETE or record.reason in ("round_cap", "too_many_commits"):
         lines += ["", OWNER_NOTE]
     if record.protected:
         lines += ["", "Protected paths touched, so the owner pushes this change:"]

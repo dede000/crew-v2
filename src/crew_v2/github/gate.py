@@ -16,6 +16,8 @@ from crew_v2.github.check import CHECK_NAME, MAX_DAILY, MAX_ROUNDS, VERDICTS, pa
 
 WORKFLOW_FILE = "review.yml"
 MODEL_JOB = "review: model"
+MODEL_STEP = "The model was called"  # skipped when the run ended before the model
+MAX_PR_COMMITS = 250  # what the pull request commits endpoint returns at most
 
 
 @dataclass(frozen=True)
@@ -57,10 +59,20 @@ def model_rounds(checks: Iterable[dict[str, Any]]) -> int:
 
 
 def model_job_ran(job: dict[str, Any]) -> bool:
-    """A model job counts unless it was skipped; queued and running ones count."""
+    """A model job that called, or may yet call, the model.
+
+    A finished job counts only if its "model was called" step ran: a protected,
+    too large or empty change ends before the model and costs nothing.
+    """
     if job.get("name") != MODEL_JOB:
         return False
-    return not (job.get("status") == "completed" and job.get("conclusion") == "skipped")
+    if job.get("status") != "completed":
+        return True
+    if job.get("conclusion") == "skipped":
+        return False
+    steps = dicts(job.get("steps") or [])
+    step = next((s for s in steps if s.get("name") == MODEL_STEP), None)
+    return step is None or step.get("conclusion") != "skipped"
 
 
 def decide(
@@ -68,6 +80,7 @@ def decide(
     rounds: int,
     daily: int,
     old_run: bool = False,
+    too_many_commits: bool = False,
     max_rounds: int = MAX_ROUNDS,
     max_daily: int = MAX_DAILY,
 ) -> Decision:
@@ -75,6 +88,8 @@ def decide(
         return Decision("skip", "the head commit already has a verdict")
     if old_run:
         return Decision("capped", "old_run")
+    if too_many_commits:
+        return Decision("capped", "too_many_commits")
     if rounds >= max_rounds:
         return Decision("capped", "round_cap")
     if daily >= max_daily:
@@ -110,6 +125,7 @@ class Facts(NamedTuple):
     rounds: int  # model runs on the pull request's current commits
     daily: int  # model jobs started today (UTC), this attempt left out
     old_run: bool  # a re-run of a run created before today
+    too_many_commits: bool = False
 
 
 def gather(
@@ -133,6 +149,10 @@ def gather(
     """
     head_checks = _checks(api, repo, sha, app_slug)
     commits = api.paged(f"/repos/{repo}/pulls/{pr}/commits", {})
+    if len(commits) >= MAX_PR_COMMITS:
+        # GitHub lists only the oldest 250, and a round sits on a recent head: the
+        # count would miss it, so the pull request goes to the owner (0019).
+        return Facts(head_checks, 0, 0, False, too_many_commits=True)
     pr_checks: list[dict[str, Any]] = []
     # Newest first, and stop at the cap: one listing per commit is the gate's main
     # API cost, and a round sits on a commit that was the head when it ran.
