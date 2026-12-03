@@ -170,9 +170,12 @@ def test_the_model_step_keeps_a_verdict_and_the_record(flow: dict[str, Any]) -> 
     assert upload["if"] == "always()"
     assert upload["with"]["retention-days"] == 1  # public: the post job deletes it sooner
     # One name for every attempt: a re-run of the post job alone finds the record.
-    assert upload["with"]["name"] == "review-record" and upload["with"]["overwrite"] is True
+    # One artifact per model attempt: a post-only re-run finds its own attempt's record,
+    # never an earlier attempt's.
+    assert upload["with"]["name"] == "review-record-${{ github.run_attempt }}"
+    assert upload["with"]["overwrite"] is True
     download = next(s for s in steps(flow, "post") if "download-artifact" in str(s.get("uses", "")))
-    assert download["with"]["name"] == "review-record"
+    assert download["with"]["name"] == "review-record-${{ needs.model.outputs.attempt }}"
 
 
 def test_the_post_step_knows_whether_the_model_ran(flow: dict[str, Any]) -> None:
@@ -191,7 +194,9 @@ def test_the_post_job_deletes_the_raw_record_after_posting(flow: dict[str, Any])
     assert dropped > posted
     drop = steps(flow, "post")[dropped]
     assert drop["env"]["GH_TOKEN"] == "${{ github.token }}"
-    assert "if" in drop and "always()" not in str(drop["if"])
+    assert str(drop["if"]).startswith("always() && ")  # also when posting failed
+    post = steps(flow, "post")[posted]
+    assert '--app-slug "$REVIEW_APP_SLUG"' in post["run"]
 
 
 def test_the_model_job_runs_only_on_this_attempts_gate(flow: dict[str, Any]) -> None:

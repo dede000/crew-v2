@@ -42,6 +42,17 @@ REASONS = {**CAP_REASONS, **RETRY_REASONS}
 # text written as an entity (&#64;) shows as typed and is not rendered.
 CELL_ESCAPES = (
     ("\\", "\\\\"),
+    # Markdown punctuation, so links, images and emphasis stay text.
+    ("[", "\\["),
+    ("]", "\\]"),
+    ("(", "\\("),
+    (")", "\\)"),
+    ("!", "\\!"),
+    ("*", "\\*"),
+    ("_", "\\_"),
+    ("`", "\\`"),
+    ("#", "\\#"),
+    ("~", "\\~"),
     ("&", "&amp;"),
     ("|", "\\|"),
     ("<", "&lt;"),
@@ -82,7 +93,7 @@ def _cap(value: str, limit: int) -> str:
 
 
 def _cell(value: object) -> str:
-    """One line of inert text."""
+    """One line of inert text: no HTML, mention, link, image, emphasis or table break."""
     text = " ".join(str(value).split())
     for char, escaped in CELL_ESCAPES:
         text = text.replace(char, escaped)

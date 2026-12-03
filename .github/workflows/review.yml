@@ -128,7 +128,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: review-record
+          name: review-record-${{ github.run_attempt }}
           path: ${{ runner.temp }}/record.json
           retention-days: 1 # the posting job deletes it sooner: artifacts here are public
           if-no-files-found: ignore
@@ -166,7 +166,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: review-record
+          name: review-record-${{ needs.model.outputs.attempt }}
           path: ${{ runner.temp }}/record
       - name: App token, checks write on this repository only
         id: token
@@ -190,8 +190,10 @@ jobs:
           uv run --no-sync crew-v2 post-check --record "$RUNNER_TEMP/record/record.json"
           --repo "$REPO" --sha "$HEAD_SHA" --decision "$DECISION" --reason "$REASON"
           --model-job "$MODEL_JOB" --run-id "$GITHUB_RUN_ID" --model-attempt "$MODEL_ATTEMPT"
+          --app-slug "$REVIEW_APP_SLUG"
       - name: Delete the raw record (a public artifact; the check holds what may be shown)
-        if: needs.gate.outputs.decision == 'review'
+        # Also when posting failed: a withheld text must not stay downloadable.
+        if: always() && needs.gate.outputs.decision == 'review'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

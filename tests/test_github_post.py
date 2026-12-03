@@ -28,6 +28,14 @@ class Poster:
 
 
 @pytest.fixture(autouse=True)
+def no_head_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
+    def none(args: Any, token: str) -> bool:
+        return False
+
+    monkeypatch.setattr(cli, "_head_has_verdict", none)
+
+
+@pytest.fixture(autouse=True)
 def token(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GH_TOKEN", "ghs_not-a-real-token-value")
     monkeypatch.setenv("REVIEW_APP_CLIENT_ID", "Iv-not-a-client-id")
@@ -277,7 +285,11 @@ class FakeArtifacts:
 
     def paged(self, path: str, params: dict[str, str], key: str | None = None) -> list[Any]:
         assert path == f"/repos/{REPO}/actions/runs/42/artifacts" and key == "artifacts"
-        return [{"id": 7, "name": "review-record"}, {"id": 8, "name": "other"}]
+        return [
+            {"id": 7, "name": "review-record-1"},
+            {"id": 9, "name": "review-record-2"},
+            {"id": 8, "name": "other"},
+        ]
 
     def delete(self, path: str) -> None:
         self.deleted.append(path)
@@ -288,4 +300,42 @@ class FakeArtifacts:
 def test_drop_record_deletes_only_the_record(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "GitHub", FakeArtifacts)
     assert cli.main(["drop-record", "--repo", REPO, "--run-id", "42"]) == 0
-    assert FakeArtifacts.last.deleted == [f"/repos/{REPO}/actions/artifacts/7"]
+    assert FakeArtifacts.last.deleted == [
+        f"/repos/{REPO}/actions/artifacts/7",
+        f"/repos/{REPO}/actions/artifacts/9",
+    ]
+
+
+class FakeChecks:
+    def __init__(self, token: str) -> None:
+        pass
+
+    def paged(self, path: str, params: dict[str, str], key: str | None = None) -> list[Any]:
+        assert path == f"/repos/{REPO}/commits/{SHA}/check-runs"
+        app = {"slug": "crew-v2-reviewer"}
+        return [{"name": "crew-v2 review", "app": app, "external_id": "crew-v2:pass:model:1:1"}]
+
+
+@pytest.mark.parametrize(("decision", "posted"), [("review", False), ("capped", False)])
+def test_a_rerun_does_not_hide_a_verdict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, decision: str, posted: bool
+) -> None:
+    monkeypatch.undo()  # the real lookup, against a fake API
+    monkeypatch.setenv("GH_TOKEN", "ghs_not-a-real-token-value")
+    monkeypatch.setattr(cli, "GitHub", FakeChecks)
+    extra = ["--decision", decision, "--reason", "daily_cap", "--app-slug", "crew-v2-reviewer"]
+    code, poster = post(tmp_path, *extra, "--model-job", "skipped")
+    assert code == 0 and bool(poster.posts) is posted
+
+
+def test_a_verdict_is_posted_over_an_earlier_verdict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.undo()
+    monkeypatch.setenv("GH_TOKEN", "ghs_not-a-real-token-value")
+    monkeypatch.setattr(cli, "GitHub", FakeChecks)
+    record = RunRecord(outcome=Outcome.PROTECTED, reason="owner push required", head=SHA)
+    record.protected = [".github/x"]
+    (tmp_path / "record.json").write_text(record.to_json())
+    _, poster = post(tmp_path, "--decision", "review", "--app-slug", "crew-v2-reviewer")
+    assert poster.posts  # a verdict is never held back

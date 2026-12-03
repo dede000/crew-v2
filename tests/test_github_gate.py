@@ -122,7 +122,12 @@ def test_gather_counts_rounds_and_todays_model_jobs() -> None:
             },
             f"/repos/{repo}/actions/runs/1/jobs": {
                 "jobs": [
-                    {"name": MODEL_JOB, "status": "completed", "conclusion": "success"},
+                    {
+                        "name": MODEL_JOB,
+                        "status": "completed",
+                        "conclusion": "success",
+                        "started_at": "2026-12-03T09:00:00Z",
+                    },
                     {"name": "review: gate", "status": "completed", "conclusion": "success"},
                 ]
             },
@@ -136,6 +141,7 @@ def test_gather_counts_rounds_and_todays_model_jobs() -> None:
                         "status": "completed",
                         "conclusion": "success",
                         "run_attempt": 1,
+                        "started_at": "2026-12-03T08:01:00Z",
                     },
                     {"name": MODEL_JOB, "status": "queued", "conclusion": None, "run_attempt": 2},
                 ]
@@ -183,3 +189,46 @@ def test_a_rerun_of_an_older_run_is_refused(attempt: int, created: str | None, o
     facts = gather(api, repo, 7, HEAD, SLUG, run_id=99, run_attempt=attempt, today="2026-12-03")
     assert facts.old_run is old
     assert decide([], 0, 0, facts.old_run).reason == ("old_run" if old else "")
+
+
+@pytest.mark.parametrize(
+    ("job", "counted"),
+    [
+        (
+            {"status": "completed", "conclusion": "success", "started_at": "2026-12-03T01:00:00Z"},
+            True,
+        ),
+        ({"status": "in_progress", "conclusion": None, "started_at": None}, True),
+        ({"status": "queued", "conclusion": None}, False),  # its gate may yet skip it
+        ({"status": "completed", "conclusion": "cancelled"}, False),  # cancelled while queued
+        (
+            {"status": "completed", "conclusion": "success", "started_at": "2026-12-02T23:00:00Z"},
+            False,
+        ),
+    ],
+)
+def test_only_model_jobs_that_ran_today_count(job: dict[str, Any], counted: bool) -> None:
+    repo = "o/r"
+    api = FakeAPI(
+        {
+            f"/repos/{repo}/actions/workflows/review.yml/runs": {"workflow_runs": [{"id": 5}]},
+            f"/repos/{repo}/actions/runs/5/jobs": {"jobs": [{"name": MODEL_JOB, **job}]},
+        }
+    )
+    facts = gather(api, repo, 7, HEAD, SLUG, run_id=99, run_attempt=1, today="2026-12-03")
+    assert facts.daily == (1 if counted else 0)
+
+
+def test_rounds_stop_at_the_cap_newest_commit_first() -> None:
+    repo = "o/r"
+    shas = [c * 40 for c in "abcdef"]
+    pages: dict[str, Any] = {f"/repos/{repo}/pulls/7/commits": [{"sha": s} for s in shas]}
+    for sha in shas:
+        pages[f"/repos/{repo}/commits/{sha}/check-runs"] = {"check_runs": [check("fail")]}
+    api = FakeAPI(pages)
+    facts = gather(api, repo, 7, HEAD, SLUG, run_id=99, run_attempt=1, today="2026-12-03")
+    assert facts.rounds == 3
+    listed = [p for p, _ in api.calls if p.endswith("/check-runs") and HEAD not in p]
+    assert listed == [
+        f"/repos/{repo}/commits/{s}/check-runs" for s in ("f" * 40, "e" * 40, "d" * 40)
+    ]
