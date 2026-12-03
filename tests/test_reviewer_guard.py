@@ -31,6 +31,7 @@ def guard(checkout: Path) -> Guard:
     ("tool", "args"),
     [
         ("Read", {"file_path": "src/a.py"}),
+        ("Read", {"file_path": "~notes.md"}),  # a file name, not the home directory
         ("Read", {"file_path": "/CHECKOUT/src/a.py", "offset": 1, "limit": 5}),
         ("Grep", {"pattern": "x", "path": None}),
         ("Grep", {"pattern": "x", "glob": "**/*.py", "-n": True}),
@@ -58,6 +59,8 @@ def test_allowed(guard: Guard, checkout: Path, tool: str, args: dict[str, Any]) 
         ("Read", {"file_path": "../secret.txt"}, "outside the checkout"),
         ("Read", {"file_path": "/etc/passwd"}, "outside the checkout"),
         ("Read", {"file_path": "~/.bashrc"}, "outside the checkout"),
+        ("Read", {"file_path": "~runner/.bashrc"}, "outside the checkout"),
+        ("Read", {"file_path": "~"}, "outside the checkout"),
         ("Read", {"file_path": "file-link"}, "outside the checkout"),
         ("Read", {"file_path": "dir-link/secret.txt"}, "outside the checkout"),
         ("Grep", {"pattern": "x", "path": "dir-link"}, "outside the checkout"),

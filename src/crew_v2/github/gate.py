@@ -91,6 +91,11 @@ class Reader(Protocol):
     def paged(self, path: str, params: dict[str, str], key: str | None = None) -> list[Any]: ...
 
 
+def head_checks(api: Reader, repo: str, sha: str, app_slug: str) -> list[dict[str, Any]]:
+    """The reviewer app's checks on one commit."""
+    return _checks(api, repo, sha, app_slug)
+
+
 def _checks(api: Reader, repo: str, sha: str, app_slug: str) -> list[dict[str, Any]]:
     runs = api.paged(
         f"/repos/{repo}/commits/{sha}/check-runs",
@@ -129,11 +134,15 @@ def gather(
     head_checks = _checks(api, repo, sha, app_slug)
     commits = api.paged(f"/repos/{repo}/pulls/{pr}/commits", {})
     pr_checks: list[dict[str, Any]] = []
-    for commit in dicts(commits):
+    # Newest first, and stop at the cap: one listing per commit is the gate's main
+    # API cost, and a round sits on a commit that was the head when it ran.
+    for commit in reversed(dicts(commits)):
         commit_sha = commit.get("sha")
         if isinstance(commit_sha, str):
             checks = head_checks if commit_sha == sha else _checks(api, repo, commit_sha, app_slug)
             pr_checks.extend(checks)
+            if model_rounds(pr_checks) >= MAX_ROUNDS:
+                break
     rounds = model_rounds(pr_checks)
     yesterday = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
     runs = dicts(
@@ -160,6 +169,8 @@ def gather(
 
 
 def _started_on(job: dict[str, Any], today: str) -> bool:
-    """A job started today, or not started yet (it will start today)."""
+    """A job that started today, or is running now; a queued one may yet be skipped."""
     started = job.get("started_at")
-    return not isinstance(started, str) or not started or started.startswith(today)
+    return job.get("status") == "in_progress" or (
+        isinstance(started, str) and started.startswith(today)
+    )

@@ -104,7 +104,7 @@ class Guard:
     def _path_problem(self, raw: object) -> str | None:
         if not isinstance(raw, str) or not raw:
             return "a path must be a non-empty string"
-        if raw.startswith("~"):  # the CLI's tools may expand it to the runner's home
+        if _home_form(raw):  # the CLI's tools may expand it to the runner's home
             return "the path is outside the checkout"
         path = Path(raw)
         if not path.is_absolute():
@@ -138,7 +138,7 @@ class Guard:
         return ""
 
     def _relative(self, raw: str) -> str:
-        if raw.startswith("~"):
+        if _home_form(raw):
             return OUTSIDE
         # normpath folds ".." first: a path that climbs out is outside, however it is spelled.
         path = Path(os.path.normpath(self.given_root / raw))
@@ -203,6 +203,13 @@ class Guard:
 
 
 OUTSIDE = "<outside the checkout>"
+
+
+def _home_form(raw: str) -> bool:
+    """~ or ~/..., and ~user or ~user/...: what a shell expands; ~notes.md is a file name."""
+    if raw == "~" or raw.startswith("~/"):
+        return True
+    return raw.startswith("~") and "/" in raw and "." not in raw.split("/", 1)[0]
 
 
 def _pattern_problem(raw: object) -> str | None:

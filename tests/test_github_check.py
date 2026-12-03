@@ -103,7 +103,7 @@ def test_summary_escapes_table_cells_and_mentions() -> None:
         summary="hi @team",
     )
     text = summary(record)
-    assert "a \\| b &lt;img src=x&gt; &#64;someone next &amp;#64;x" in text
+    assert "a \\| b &lt;img src=x&gt; &#64;someone next &amp;\\#64;x" in text
     assert "@" not in text
     assert "Shadow mode" in text
 
@@ -129,3 +129,12 @@ def test_backticks_cannot_close_the_fence() -> None:
     body = text.removeprefix("```json\n").removesuffix("\n```")
     assert "`" not in body
     assert json.loads(body)["summary"] == record.summary
+
+
+def test_cells_keep_links_images_and_emphasis_as_text() -> None:
+    title = "![x](https://tracker.example/p.png) [fix](https://evil.example) *a* _b_"
+    record = RunRecord(outcome=Outcome.FAIL, findings=[{**finding(), "title": title}])
+    text = summary(record)
+    assert "\\!\\[x\\]\\(https://tracker.example/p.png\\)" in text
+    assert "\\[fix\\]" in text and "\\*a\\*" in text and "\\_b\\_" in text
+    assert "![" not in text and "](" not in text

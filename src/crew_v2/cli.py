@@ -14,8 +14,8 @@ from typing import Any
 
 from crew_v2.evals import command as eval_command
 from crew_v2.github.api import REPO_RE, SHA_RE, GitHub, GitHubError
-from crew_v2.github.check import REASONS, check_run
-from crew_v2.github.gate import Decision, decide, dicts, gather
+from crew_v2.github.check import REASONS, VERDICTS, check_run
+from crew_v2.github.gate import Decision, decide, dicts, gather, has_verdict, head_checks
 from crew_v2.github.redact import (
     RecordError,
     invalid_record,
@@ -90,6 +90,7 @@ def build_parser() -> argparse.ArgumentParser:
     post.add_argument("--sha", type=_sha, required=True)
     post.add_argument("--decision", choices=("review", "capped"), required=True)
     post.add_argument("--run-id", type=_positive, required=True, help="this workflow run")
+    post.add_argument("--app-slug", type=_slug, default=None, help="the reviewer's app")
     post.add_argument(
         "--model-attempt",
         type=_attempt_or_none,
@@ -223,14 +224,12 @@ def drop_record(args: argparse.Namespace) -> int:
     try:
         api = GitHub(os.environ.get(TOKEN_ENV, ""))
         artifacts = api.paged(
-            f"/repos/{args.repo}/actions/runs/{args.run_id}/artifacts",
-            {"name": RECORD_ARTIFACT},
-            key="artifacts",
+            f"/repos/{args.repo}/actions/runs/{args.run_id}/artifacts", {}, key="artifacts"
         )
-        ids = [
+        ids = [  # one per model attempt: review-record-<attempt>
             a["id"]
             for a in dicts(artifacts)
-            if a.get("name") == RECORD_ARTIFACT and isinstance(a.get("id"), int)
+            if str(a.get("name", "")).startswith(RECORD_ARTIFACT) and isinstance(a.get("id"), int)
         ]
         for artifact_id in ids:
             api.delete(f"/repos/{args.repo}/actions/artifacts/{artifact_id}")
@@ -250,9 +249,24 @@ def _api_poster(token: str) -> Poster:
     return send
 
 
+def _head_has_verdict(args: argparse.Namespace, token: str) -> bool:
+    if not args.app_slug:
+        return False
+    try:
+        return has_verdict(head_checks(GitHub(token), args.repo, args.sha, args.app_slug))
+    except (GitHubError, KeyError, TypeError) as error:
+        print(f"crew-v2 post-check: cannot read the head's checks: {error}", file=sys.stderr)
+        return False  # post: a check that may hide a verdict beats no check
+
+
 def post_check(args: argparse.Namespace, poster: Poster | None = None) -> int:
     token = os.environ.get(TOKEN_ENV, "")
     record = _record_for(args)
+    if record.outcome not in VERDICTS and _head_has_verdict(args, token):
+        # A re-run that could not review must not post a newer failing check over a
+        # verdict: the gate would skip every later run, and the head would stay red.
+        print(f"crew-v2 post-check: {record.outcome} not posted; the head has a verdict")
+        return 0
     payload = check_run(record, args.sha, args.run_id, args.model_attempt)
     secrets = [token, os.environ.get(CLIENT_ID_ENV, "")]
     rules = screen(payload, secrets, load_scanner(), record)
