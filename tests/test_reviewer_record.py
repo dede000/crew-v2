@@ -152,6 +152,9 @@ def test_redact_removes_the_secret_and_a_cut_off_start_of_it() -> None:
     assert record.error.endswith("[redacted]") and "sk-test-0123" not in record.error
     assert record.cost_notes == ["a [redacted] b"]
     record.redact("short")  # too short to be a secret: left alone
+    shared = RunRecord(summary="keys start with sk-ant-api03-")
+    shared.redact("sk-ant-api03-" + "z" * 40)
+    assert shared.summary == "keys start with sk-ant-api03-"  # the public start is not a leak
     assert record.outcome is Outcome.CRASHED
 
 

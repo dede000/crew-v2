@@ -27,12 +27,22 @@
 
 **The caps,** decided by `crew-v2 gate` from the API, in this order:
 1. **Skip:** the head already has a verdict from the app (pass, fail, protected or incomplete). Nothing is posted. A `cannot_run` or `crashed` check is not a verdict, so the label can retry it.
-2. **Round cap:** three model runs on the pull request's current commits, counted by workflow run, so a check posted again by a re-run of the posting job is not a second round. A model job whose record is missing or unusable still counts as a model run. A model run whose check never posts is not counted here; the daily cap, which counts model jobs, still bounds it.
-3. **Daily cap:** ten model jobs of this workflow today (UTC), counted over every attempt of every run.
+2. **Round cap:** three model runs on the pull request's current commits, counted by workflow run and model attempt, so a check posted again by a re-run of the posting job is not a second round, and a re-run that calls the model again is. A model job whose record is missing or unusable still counts as a model run. A model run whose check never posts is not counted here; the daily cap, which counts model jobs, still bounds it.
+3. **Daily cap:** ten model jobs of this workflow started today (UTC), counted over every attempt of the runs created since yesterday.
 
 A capped run posts `cannot_run` (`round_cap` or `daily_cap`), which says the pull request goes to the owner. One run per pull request is in flight at a time (a `concurrency` group that never cancels a paid run). GitHub replaces a pending run in a group when a newer one joins, so an event the guards will skip (a fork, another actor, a draft, another label) gets a group of its own and cannot drop a pending review.
 
-**The check.** It is named `crew-v2 review` and sits on the head SHA. Only `pass` is a success; `fail`, `protected`, `incomplete`, `cannot_run` and `crashed` are failures, never neutral (0008). Its `external_id`, `crew-v2:<outcome>:<model|nomodel>:<workflow run id>`, marks the outcome, whether the model ran and which run posted it; the gate reads it.
+**Re-runs.** Every model run passes a gate of its own attempt, so GitHub's re-run buttons cannot get round the caps:
+
+- *Re-run all jobs* runs the gate again; it counts as a new round when the model runs.
+- *Re-run failed jobs* keeps the earlier attempt's gate, so the model job does not run and the check says `cannot_run: stale_gate` (re-run all jobs, or add the label again).
+- Re-running only the posting job posts the same model run's record again and uses no round.
+- A re-run of a run created before today is refused as `cannot_run: old_run`, because a re-run keeps its run's creation date and would escape the daily count; the label starts a fresh run.
+- When the gate cannot read GitHub, the check says `cannot_run: gate_error`. These three reasons do not hand the pull request to the owner: the label tries again.
+
+**A record is a verdict only with a review behind it.** A pass or fail needs a model run and output that passes the schema; the one pass without a model run is "no reviewable changes" with nothing else in it. A protected outcome names its paths and has no model run. A non-finite cost is refused.
+
+**The check.** It is named `crew-v2 review` and sits on the head SHA. Only `pass` is a success; `fail`, `protected`, `incomplete`, `cannot_run` and `crashed` are failures, never neutral (0008). Its `external_id`, `crew-v2:<outcome>:<model|nomodel>:<workflow run id>:<model attempt>`, marks the outcome, whether the model ran and which model run it was; the gate reads it.
 
 **What the public check holds:**
 - the verdict and reason;
@@ -41,7 +51,7 @@ A capped run posts `cannot_run` (`round_cap` or `daily_cap`), which says the pul
 - the cost, and the model, prompt, SDK and CLI versions;
 - the run record as JSON, within GitHub's 65,535 characters.
 
-Records carry paths relative to the checkout: the reviewer rewrites the runner's temporary paths at the source, also after a crash, and a path that resolves outside the checkout is recorded only as `<outside the checkout>`. The model job strips its own API key from the record, including a start of it cut off by a length cap. A run that stops before the head resolves still names the head it was asked for, so its real reason is posted.
+Records carry paths relative to the checkout: the reviewer rewrites the runner's temporary paths at the source, also after a crash, and a path that resolves outside the checkout is recorded only as `<outside the checkout>`. The model job strips its own API key from the record, including a start of it of at least 20 characters cut off by a length cap (shorter ones are mostly the prefix every key shares). An absolute, `~` or `..` Glob pattern is recorded as `<outside the checkout>`. A run that stops before the head resolves still names the head it was asked for, so its real reason is posted.
 
 **Before posting,** the posting job treats the record as untrusted (0007):
 - **It checks the record.** Every field is checked for type and length. The record must be for the head commit. The findings must pass the schema again, and the verdict must match them. Any problem posts `crashed`.

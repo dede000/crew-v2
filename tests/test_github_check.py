@@ -44,7 +44,7 @@ def test_only_pass_succeeds_and_nothing_is_neutral(outcome: Outcome) -> None:
 @pytest.mark.parametrize("ran", [True, False])
 def test_external_id_round_trip(outcome: Outcome, ran: bool) -> None:
     record = RunRecord(outcome=outcome, model_called=ran)
-    assert parse_external_id(external_id(record, 123)) == (outcome, ran, 123)
+    assert parse_external_id(external_id(record, 123, 2)) == (outcome, ran, 123, 2)
 
 
 @pytest.mark.parametrize(
@@ -53,9 +53,11 @@ def test_external_id_round_trip(outcome: Outcome, ran: bool) -> None:
         None,
         "",
         "crew-v2:pass:model",
-        "x:pass:model:1",
-        "crew-v2:nope:model:1",
-        "crew-v2:pass:model:x",
+        "crew-v2:pass:model:1",
+        "x:pass:model:1:1",
+        "crew-v2:nope:model:1:1",
+        "crew-v2:pass:model:x:1",
+        "crew-v2:pass:model:1:-1",
     ],
 )
 def test_foreign_external_ids_are_ignored(value: str | None) -> None:

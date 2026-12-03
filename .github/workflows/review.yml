@@ -48,6 +48,7 @@ jobs:
     outputs:
       decision: ${{ steps.gate.outputs.decision }}
       reason: ${{ steps.gate.outputs.reason }}
+      attempt: ${{ steps.gate.outputs.attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,8 +72,11 @@ jobs:
   model:
     name: "review: model"
     needs: gate
+    # "Re-run failed jobs" reuses an earlier attempt's gate: the model job runs only
+    # on a gate from this attempt, so every model run is counted against the caps.
     if: >-
       needs.gate.outputs.decision == 'review'
+      && needs.gate.outputs.attempt == github.run_attempt
       && github.event.pull_request.head.repo.full_name == github.repository
       && github.actor == github.repository_owner
       && github.event.pull_request.draft == false
@@ -82,9 +86,12 @@ jobs:
     environment: review-model
     permissions:
       contents: read
+    outputs:
+      attempt: ${{ steps.attempt.outputs.attempt }}
     steps:
       - name: An empty record until the review writes one
-        run: ': > "$RUNNER_TEMP/record.json"'
+        id: attempt
+        run: ': > "$RUNNER_TEMP/record.json" && echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -168,8 +175,9 @@ jobs:
           DECISION: ${{ needs.gate.outputs.decision }}
           REASON: ${{ needs.gate.outputs.reason }}
           MODEL_JOB: ${{ needs.model.result }}
+          MODEL_ATTEMPT: ${{ needs.model.outputs.attempt }}
           PYTHONPATH: scripts
         run: >-
           uv run --no-sync crew-v2 post-check --record "$RUNNER_TEMP/record/record.json"
           --repo "$REPO" --sha "$HEAD_SHA" --decision "$DECISION" --reason "$REASON"
-          --model-job "$MODEL_JOB" --run-id "$GITHUB_RUN_ID"
+          --model-job "$MODEL_JOB" --run-id "$GITHUB_RUN_ID" --model-attempt "$MODEL_ATTEMPT"

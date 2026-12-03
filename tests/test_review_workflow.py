@@ -159,7 +159,7 @@ def test_the_model_step_keeps_a_verdict_and_the_record(flow: dict[str, Any]) -> 
         review["run"].rstrip().endswith('|| { [ $? -eq 1 ] && [ -s "$RUNNER_TEMP/record.json" ]; }')
     )
     first = steps(flow, "model")[0]
-    assert first["run"] == ': > "$RUNNER_TEMP/record.json"'
+    assert first["run"].startswith(': > "$RUNNER_TEMP/record.json" && ')
     assert '--base "$GITHUB_SHA"' in review["run"]
     upload = next(s for s in steps(flow, "model") if "upload-artifact" in str(s.get("uses", "")))
     assert upload["if"] == "always()"
@@ -175,6 +175,20 @@ def test_the_post_step_knows_whether_the_model_ran(flow: dict[str, Any]) -> None
     assert post["env"]["MODEL_JOB"] == "${{ needs.model.result }}"
     assert '--model-job "$MODEL_JOB"' in post["run"]
     assert '--run-id "$GITHUB_RUN_ID"' in post["run"]
+    assert post["env"]["MODEL_ATTEMPT"] == "${{ needs.model.outputs.attempt }}"
+    assert '--model-attempt "$MODEL_ATTEMPT"' in post["run"]
+
+
+def test_the_model_job_runs_only_on_this_attempts_gate(flow: dict[str, Any]) -> None:
+    # "Re-run failed jobs" reuses the gate's outputs; the model must not run on them.
+    gate, model = jobs(flow)["gate"], jobs(flow)["model"]
+    assert gate["outputs"]["attempt"] == "${{ steps.gate.outputs.attempt }}"
+    condition = " ".join(str(model["if"]).split())
+    assert "needs.gate.outputs.attempt == github.run_attempt" in condition
+    assert model["outputs"]["attempt"] == "${{ steps.attempt.outputs.attempt }}"
+    assert (
+        'echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"' in steps(flow, "model")[0]["run"]
+    )
     gate = next(s for s in steps(flow, "gate") if "crew-v2 gate" in str(s.get("run", "")))
     assert '--run-attempt "$GITHUB_RUN_ATTEMPT"' in gate["run"]
 

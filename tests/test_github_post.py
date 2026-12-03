@@ -7,6 +7,7 @@ import pytest
 
 from crew_v2 import cli
 from crew_v2.github.api import GitHubError
+from crew_v2.github.gate import Facts
 from crew_v2.reviewer.issue import StaticIssueSource
 from crew_v2.reviewer.record import Outcome, RunRecord
 from crew_v2.reviewer.review import ReviewRequest, review
@@ -36,6 +37,8 @@ def post(tmp_path: Path, *extra: str, poster: Poster | None = None) -> tuple[int
     poster = poster or Poster()
     argv = ["post-check", "--record", str(tmp_path / "record.json"), "--repo", REPO, "--sha", SHA]
     argv += ["--run-id", "42"]
+    if "--model-job" not in extra:
+        argv += ["--model-job", "success", "--model-attempt", "1"]
     return cli.main([*argv, *extra], poster=poster), poster
 
 
@@ -45,7 +48,7 @@ def test_capped_posts_cannot_run(tmp_path: Path) -> None:
     path, body = poster.posts[0]
     assert path == f"/repos/{REPO}/check-runs"
     assert body["conclusion"] == "failure"
-    assert body["external_id"] == "crew-v2:cannot_run:nomodel:42"
+    assert body["external_id"] == "crew-v2:cannot_run:nomodel:42:1"
     assert "daily cap" in body["output"]["summary"]
     assert "goes to the owner" in body["output"]["summary"]
 
@@ -53,17 +56,25 @@ def test_capped_posts_cannot_run(tmp_path: Path) -> None:
 def test_no_record_posts_crashed(tmp_path: Path) -> None:
     _, poster = post(tmp_path, "--decision", "review")
     body = poster.posts[0][1]
-    assert body["external_id"] == "crew-v2:crashed:nomodel:42"
+    assert body["external_id"] == "crew-v2:crashed:model:42:1"
     assert body["output"]["title"] == "crashed: no_record"
 
 
-@pytest.mark.parametrize(
-    ("job", "ran"), [("success", True), ("cancelled", True), ("skipped", False)]
-)
-def test_a_lost_record_still_counts_as_a_round(tmp_path: Path, job: str, ran: bool) -> None:
-    _, poster = post(tmp_path, "--decision", "review", "--model-job", job)
-    suffix = "model" if ran else "nomodel"
-    assert poster.posts[0][1]["external_id"] == f"crew-v2:crashed:{suffix}:42"
+@pytest.mark.parametrize("job", ["success", "failure", "cancelled"])
+def test_a_lost_record_still_counts_as_a_round(tmp_path: Path, job: str) -> None:
+    _, poster = post(tmp_path, "--decision", "review", "--model-job", job, "--model-attempt", "2")
+    assert poster.posts[0][1]["external_id"] == "crew-v2:crashed:model:42:2"
+
+
+def test_a_skipped_model_job_after_a_review_decision_is_a_stale_gate(tmp_path: Path) -> None:
+    (tmp_path / "record.json").write_text(RunRecord(outcome=Outcome.PASS, head=SHA).to_json())
+    _, poster = post(
+        tmp_path, "--decision", "review", "--model-job", "skipped", "--model-attempt", ""
+    )
+    body = poster.posts[0][1]
+    assert body["output"]["title"] == "cannot run: stale_gate"
+    assert body["external_id"] == "crew-v2:cannot_run:nomodel:42:0"
+    assert "re-run all jobs" in body["output"]["summary"]
 
 
 def test_an_early_stop_keeps_its_reason(tmp_path: Path) -> None:
@@ -76,7 +87,7 @@ def test_an_early_stop_keeps_its_reason(tmp_path: Path) -> None:
     _, poster = post(tmp_path, "--decision", "review", "--model-job", "success")
     body = poster.posts[0][1]
     assert body["output"]["title"] == "cannot run: no_api_key"
-    assert body["external_id"] == "crew-v2:cannot_run:nomodel:42"
+    assert body["external_id"] == "crew-v2:cannot_run:nomodel:42:0"
 
 
 def test_a_record_for_another_commit_posts_crashed(tmp_path: Path) -> None:
@@ -109,7 +120,7 @@ def test_a_good_record_is_posted(tmp_path: Path) -> None:
     (tmp_path / "record.json").write_text(record.to_json())
     _, poster = post(tmp_path, "--decision", "review")
     body = poster.posts[0][1]
-    assert body["external_id"] == "crew-v2:fail:model:42"
+    assert body["external_id"] == "crew-v2:fail:model:42:1"
     assert body["output"]["annotations"][0]["path"] == "a.py"
     assert json.loads(body["output"]["text"].split("\n", 1)[1].rsplit("\n", 1)[0])["head"] == SHA
 
@@ -162,15 +173,46 @@ def test_review_strips_its_api_key_from_the_record(
 
 
 def test_gate_writes_its_decision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    def fake_gather(*args: Any) -> tuple[list[Any], int, int]:
-        return [], 3, 0
+    def fake_gather(*args: Any) -> Facts:
+        return Facts([], 3, 0, False)
 
     monkeypatch.setattr(cli, "gather", fake_gather)
     output = tmp_path / "out"
     argv = ["gate", "--repo", REPO, "--pr", "5", "--sha", SHA, "--app-slug", "crew-v2-reviewer"]
     argv += ["--run-id", "9", "--run-attempt", "1"]
     assert cli.main([*argv, "--output", str(output)]) == 0
-    assert output.read_text() == "decision=capped\nreason=round_cap\n"
+    assert output.read_text() == "decision=capped\nreason=round_cap\nattempt=1\n"
+
+
+def test_a_gate_that_cannot_read_github_still_posts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def failing(*args: Any) -> Facts:
+        raise GitHubError("GET /repos/o/r/pulls/5/commits: HTTP 502")
+
+    monkeypatch.setattr(cli, "gather", failing)
+    output = tmp_path / "out"
+    argv = ["gate", "--repo", REPO, "--pr", "5", "--sha", SHA, "--app-slug", "crew-v2-reviewer"]
+    argv += ["--run-id", "9", "--run-attempt", "2", "--output", str(output)]
+    assert cli.main(argv) == 0
+    assert output.read_text() == "decision=capped\nreason=gate_error\nattempt=2\n"
+    _, poster = post(tmp_path, "--decision", "capped", "--reason", "gate_error")
+    summary = poster.posts[0][1]["output"]["summary"]
+    assert "add the re-review label again" in summary and "goes to the owner" not in summary
+
+
+def test_a_short_key_does_not_break_the_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "e")
+
+    async def fake_review(request: Any) -> RunRecord:
+        return RunRecord(outcome=Outcome.CANNOT_RUN, reason="api_error", head=SHA)
+
+    monkeypatch.setattr(cli, "review", fake_review)
+    out = tmp_path / "run.json"
+    cli.main(["review", "--base", "main", "--head", "HEAD", "--record", str(out)])
+    assert json.loads(out.read_text())["record_version"] == 1
 
 
 def test_an_empty_record_is_no_record(tmp_path: Path) -> None:
@@ -178,4 +220,4 @@ def test_an_empty_record_is_no_record(tmp_path: Path) -> None:
     _, poster = post(tmp_path, "--decision", "review", "--model-job", "failure")
     body = poster.posts[0][1]
     assert body["output"]["title"] == "crashed: no_record"
-    assert body["external_id"] == "crew-v2:crashed:model:42"
+    assert body["external_id"] == "crew-v2:crashed:model:42:0"

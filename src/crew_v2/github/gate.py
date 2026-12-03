@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Protocol, cast
+from datetime import date, timedelta
+from typing import Any, NamedTuple, Protocol, cast
 
 from crew_v2.github.check import CHECK_NAME, VERDICTS, parse_external_id
 
@@ -50,8 +51,10 @@ def has_verdict(checks: Iterable[dict[str, Any]]) -> bool:
 
 
 def model_rounds(checks: Iterable[dict[str, Any]]) -> int:
-    """Workflow runs whose model ran, each counted once however often its check was posted."""
-    runs = {p[2] for run in checks if (p := parse_external_id(run.get("external_id"))) and p[1]}
+    """Model runs, each (workflow run, model attempt) once however often its check was posted."""
+    runs = {
+        (p[2], p[3]) for run in checks if (p := parse_external_id(run.get("external_id"))) and p[1]
+    }
     return len(runs)
 
 
@@ -66,11 +69,14 @@ def decide(
     head_checks: list[dict[str, Any]],
     rounds: int,
     daily: int,
+    old_run: bool = False,
     max_rounds: int = MAX_ROUNDS,
     max_daily: int = MAX_DAILY,
 ) -> Decision:
     if has_verdict(head_checks):
         return Decision("skip", "the head commit already has a verdict")
+    if old_run:
+        return Decision("capped", "old_run")
     if rounds >= max_rounds:
         return Decision("capped", "round_cap")
     if daily >= max_daily:
@@ -96,6 +102,13 @@ def _checks(api: Reader, repo: str, sha: str, app_slug: str) -> list[dict[str, A
     return app_checks(runs, app_slug)
 
 
+class Facts(NamedTuple):
+    head_checks: list[dict[str, Any]]
+    rounds: int  # model runs on the pull request's current commits
+    daily: int  # model jobs started today (UTC), this attempt left out
+    old_run: bool  # a re-run of a run created before today
+
+
 def gather(
     api: Reader,
     repo: str,
@@ -105,13 +118,15 @@ def gather(
     run_id: int,
     run_attempt: int,
     today: str,
-) -> tuple[list[dict[str, Any]], int, int]:
-    """(the head's app checks, model rounds on the pull request, model jobs today).
+) -> Facts:
+    """What the gate decides on, read from GitHub.
 
     Rounds are counted on the pull request's current commits, so a rebase
     starts the count again (0018: a rebased re-review is not a round). Model
-    jobs are counted over every attempt of every run today; for this run, only
-    its earlier attempts.
+    jobs are counted by the day they started, over every attempt of the runs
+    created since yesterday; for this run, only its earlier attempts. A re-run
+    keeps its run's creation date, so a re-run of an older run is refused
+    rather than counted (0019).
     """
     head_checks = _checks(api, repo, sha, app_slug)
     commits = api.paged(f"/repos/{repo}/pulls/{pr}/commits", {})
@@ -122,13 +137,19 @@ def gather(
             checks = head_checks if commit_sha == sha else _checks(api, repo, commit_sha, app_slug)
             pr_checks.extend(checks)
     rounds = model_rounds(pr_checks)
-    runs = api.paged(
-        f"/repos/{repo}/actions/workflows/{WORKFLOW_FILE}/runs",
-        {"created": f">={today}"},
-        key="workflow_runs",
+    yesterday = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
+    runs = dicts(
+        api.paged(
+            f"/repos/{repo}/actions/workflows/{WORKFLOW_FILE}/runs",
+            {"created": f">={yesterday}"},
+            key="workflow_runs",
+        )
     )
+    this_run = next((run for run in runs if run.get("id") == run_id), None)
+    created = str(this_run.get("created_at") or "") if this_run else ""
+    old_run = run_attempt > 1 and not created.startswith(today)
     daily = 0
-    for run in dicts(runs):
+    for run in runs:
         if not isinstance(run.get("id"), int):
             continue
         jobs = dicts(
@@ -136,5 +157,11 @@ def gather(
         )
         if run["id"] == run_id:
             jobs = [job for job in jobs if _attempt(job) < run_attempt]
-        daily += sum(1 for job in jobs if model_job_ran(job))
-    return head_checks, rounds, daily
+        daily += sum(1 for job in jobs if model_job_ran(job) and _started_on(job, today))
+    return Facts(head_checks, rounds, daily, old_run)
+
+
+def _started_on(job: dict[str, Any], today: str) -> bool:
+    """A job started today, or not started yet (it will start today)."""
+    started = job.get("started_at")
+    return not isinstance(started, str) or not started or started.startswith(today)

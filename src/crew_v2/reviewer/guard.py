@@ -117,7 +117,7 @@ class Guard:
             return "the path is excluded from the review"
         return None
 
-    def _target(self, args: Mapping[str, Any]) -> str:
+    def _target(self, tool: str, args: Mapping[str, Any]) -> str:
         """What the call aimed at, for the public record: a checkout-relative path.
 
         A path, absolute or relative, is normalised against the checkout: inside
@@ -130,6 +130,8 @@ class Guard:
                 continue
             if key in PATH_KEYS:
                 return self._relative(value)[:200]
+            if key == PATTERN_KEYS.get(tool) and _pattern_problem(value):
+                return OUTSIDE  # an absolute, ~ or .. pattern: refused, and not published
             return value[:200]
         return ""
 
@@ -152,7 +154,7 @@ class Guard:
             return {}
         tool = hook_input["tool_name"]
         args = hook_input["tool_input"]
-        call = ToolCall(tool, self._target(args), allowed=False)
+        call = ToolCall(tool, self._target(tool, args), allowed=False)
         self.calls[tool_use_id or f"call-{len(self.calls)}"] = call
         reason = self.check(tool, args)
         if reason:

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 import re
 from collections.abc import Callable, Iterator
 from typing import Any, cast
@@ -111,8 +112,13 @@ def _tokens(value: object) -> dict[str, dict[str, int]]:
 def _cost(value: object, where: str) -> float | None:
     if value is None:
         return None
-    if not isinstance(value, int | float) or isinstance(value, bool) or value < 0:
-        raise RecordError(f"{where} must be a non-negative number or null")
+    if (
+        not isinstance(value, int | float)
+        or isinstance(value, bool)
+        or not math.isfinite(value)
+        or value < 0
+    ):
+        raise RecordError(f"{where} must be a non-negative finite number or null")
     return float(value)
 
 
@@ -159,8 +165,21 @@ def load_record(text: str, head_sha: str) -> RunRecord:
 
 
 def _check_review(record: RunRecord, findings: object) -> None:
-    """The model's output passes the schema again, and the verdict matches it (0007)."""
-    if record.summary or record.done_when or findings:
+    """The model's output passes the schema again, and the verdict matches it (0007).
+
+    A pass or fail is the model's verdict, so it needs a model run and a full
+    review; the one pass without them is a change with nothing to review. A
+    protected outcome names its paths and never called the model.
+    """
+    empty = not (record.summary or record.done_when or record.done_when_reason or findings)
+    if record.outcome is Outcome.PROTECTED and (not record.protected or record.model_called):
+        raise RecordError("a protected outcome without protected paths, or with a model run")
+    if record.outcome in (Outcome.PASS, Outcome.FAIL) and not record.model_called:
+        if record.outcome is Outcome.PASS and record.reason == NOTHING_TO_REVIEW and empty:
+            record.findings = []
+            return
+        raise RecordError("a verdict without a model run")
+    if record.outcome in (Outcome.PASS, Outcome.FAIL) or not empty:
         try:
             review = parse_review(
                 {
@@ -180,6 +199,9 @@ def _check_review(record: RunRecord, findings: object) -> None:
         raise RecordError("a fail without a must-fix finding")
     if record.outcome is not Outcome.FAIL and blocks:
         raise RecordError("a must-fix finding without a fail")
+
+
+NOTHING_TO_REVIEW = "no reviewable changes"
 
 
 def invalid_record(head_sha: str, reason: str, why: str) -> RunRecord:

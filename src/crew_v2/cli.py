@@ -14,8 +14,8 @@ from typing import Any
 
 from crew_v2.evals import command as eval_command
 from crew_v2.github.api import REPO_RE, SHA_RE, GitHub, GitHubError
-from crew_v2.github.check import CAP_REASONS, check_run
-from crew_v2.github.gate import decide, gather
+from crew_v2.github.check import REASONS, check_run
+from crew_v2.github.gate import Decision, decide, gather
 from crew_v2.github.redact import (
     RecordError,
     invalid_record,
@@ -25,7 +25,7 @@ from crew_v2.github.redact import (
     withhold,
 )
 from crew_v2.reviewer.issue import FileIssueSource, IssueSource, StaticIssueSource
-from crew_v2.reviewer.record import Outcome, RunRecord
+from crew_v2.reviewer.record import MIN_SECRET, Outcome, RunRecord
 from crew_v2.reviewer.review import DEFAULT_MODEL, LIVE_BUDGET_USD, ReviewRequest, review
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -59,6 +59,10 @@ def _positive(value: str) -> int:
     return int(value)
 
 
+def _attempt_or_none(value: str) -> int:
+    return 0 if value == "" else _positive(value)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="crew-v2")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -86,6 +90,12 @@ def build_parser() -> argparse.ArgumentParser:
     post.add_argument("--sha", type=_sha, required=True)
     post.add_argument("--decision", choices=("review", "capped"), required=True)
     post.add_argument("--run-id", type=_positive, required=True, help="this workflow run")
+    post.add_argument(
+        "--model-attempt",
+        type=_attempt_or_none,
+        default=0,
+        help="the attempt the model job ran in; empty when it did not run",
+    )
     post.add_argument("--reason", default="")
     post.add_argument(
         "--model-job",
@@ -124,7 +134,7 @@ def run_review(args: argparse.Namespace) -> int:
     )
     record = asyncio.run(review(request))
     text = record.to_json()
-    if api_key:
+    if len(api_key) >= MIN_SECRET:
         text = text.replace(api_key, "[redacted]")  # the record leaves this job (0007)
     args.record.write_text(text + "\n", encoding="utf-8")
     print(f"crew-v2: {record.outcome}{': ' + record.reason if record.reason else ''}")
@@ -134,23 +144,32 @@ def run_review(args: argparse.Namespace) -> int:
 def run_gate(args: argparse.Namespace) -> int:
     api = GitHub(os.environ.get(TOKEN_ENV, ""))
     today = datetime.now(UTC).date().isoformat()
-    head_checks, rounds, daily = gather(
-        api, args.repo, args.pr, args.sha, args.app_slug, args.run_id, args.run_attempt, today
-    )
-    decision = decide(head_checks, rounds, daily)
+    try:
+        facts = gather(
+            api, args.repo, args.pr, args.sha, args.app_slug, args.run_id, args.run_attempt, today
+        )
+    except (GitHubError, KeyError, TypeError, ValueError) as error:
+        # Still post a check, so the pull request says why nothing ran.
+        print(f"crew-v2 gate: cannot read GitHub: {error}", file=sys.stderr)
+        decision, counts = Decision("capped", "gate_error"), "counts unknown"
+    else:
+        decision = decide(facts.head_checks, facts.rounds, facts.daily, facts.old_run)
+        counts = f"{facts.rounds} rounds, {facts.daily} today"
     with args.output.open("a", encoding="utf-8") as out:
         out.write(f"decision={decision.decision}\nreason={decision.reason}\n")
-    print(
-        f"crew-v2 gate: {decision.decision} ({decision.reason or 'ok'}); "
-        f"{rounds} rounds, {daily} today"
-    )
+        out.write(f"attempt={args.run_attempt}\n")
+    print(f"crew-v2 gate: {decision.decision} ({decision.reason or 'ok'}); {counts}")
     return 0
 
 
 def _record_for(args: argparse.Namespace) -> RunRecord:
     if args.decision == "capped":
-        reason = args.reason if args.reason in CAP_REASONS else "capped"
+        reason = args.reason if args.reason in REASONS else "capped"
         return RunRecord(outcome=Outcome.CANNOT_RUN, reason=reason, head=args.sha)
+    if args.model_job == "skipped":
+        # The gate said review, yet the model job did not run: "Re-run failed jobs"
+        # reused an earlier attempt's gate, and the model job refuses a stale gate.
+        return RunRecord(outcome=Outcome.CANNOT_RUN, reason="stale_gate", head=args.sha)
     if not args.record.is_file() or not args.record.read_bytes().strip():
         # The model job starts with an empty record, so an attempt that dies early
         # replaces an earlier attempt's record instead of reposting it.
@@ -180,7 +199,7 @@ def _api_poster(token: str) -> Poster:
 def post_check(args: argparse.Namespace, poster: Poster | None = None) -> int:
     token = os.environ.get(TOKEN_ENV, "")
     record = _record_for(args)
-    payload = check_run(record, args.sha, args.run_id)
+    payload = check_run(record, args.sha, args.run_id, args.model_attempt)
     secrets = [token, os.environ.get(CLIENT_ID_ENV, "")]
     rules = screen(payload, secrets, load_scanner(), record)
     if rules:

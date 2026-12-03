@@ -85,11 +85,70 @@ def test_a_pass_without_a_model_loads() -> None:
         json.dumps(record_data(cost_usd=-1)),
         json.dumps(record_data(tokens={"m": {"input": "many"}})),
         json.dumps(record_data(served_models=["x"] * 501)),
+        # a verdict without a review: empty pass, pass or fail without a model run
+        json.dumps(
+            record_data(
+                outcome="pass",
+                reason="",
+                summary="",
+                done_when="",
+                done_when_reason="",
+                findings=[],
+            )
+        ),
+        json.dumps(
+            record_data(
+                outcome="pass",
+                reason="",
+                summary="",
+                done_when="",
+                done_when_reason="",
+                findings=[],
+                model_called=False,
+            )
+        ),
+        json.dumps(record_data(model_called=False)),
+        json.dumps(
+            record_data(
+                outcome="protected",
+                reason="owner push required",
+                summary="",
+                done_when="",
+                done_when_reason="",
+                findings=[],
+                model_called=False,
+            )
+        ),
+        json.dumps(
+            record_data(
+                outcome="protected",
+                protected=[".github/x.yml"],
+                summary="",
+                done_when="",
+                done_when_reason="",
+                findings=[],
+            )
+        ),
     ],
 )
 def test_bad_records_are_refused(text: str) -> None:
     with pytest.raises(RecordError):
         load_record(text, SHA)
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
+def test_a_cost_that_is_not_finite_is_refused(value: str) -> None:
+    text = json.dumps(record_data()).replace('"cost_usd": 0.02', f'"cost_usd": {value}')
+    assert value in text
+    with pytest.raises(RecordError, match="finite"):
+        load_record(text, SHA)
+
+
+def test_a_protected_record_loads() -> None:
+    data = RunRecord(
+        outcome=Outcome.PROTECTED, reason="owner push required", head=SHA, protected=[".github/x"]
+    )
+    assert load_record(data.to_json(), SHA).protected == [".github/x"]
 
 
 def test_long_text_is_capped() -> None:
