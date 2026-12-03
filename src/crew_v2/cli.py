@@ -159,7 +159,13 @@ def run_gate(args: argparse.Namespace) -> int:
         print(f"crew-v2 gate: cannot read GitHub: {error}", file=sys.stderr)
         decision, counts = Decision("capped", "gate_error"), "counts unknown"
     else:
-        decision = decide(facts.head_checks, facts.rounds, facts.daily, facts.old_run)
+        decision = decide(
+            facts.head_checks,
+            facts.rounds,
+            facts.daily,
+            facts.old_run,
+            facts.too_many_commits,
+        )
         counts = f"{facts.rounds} rounds, {facts.daily} today"
     with args.output.open("a", encoding="utf-8") as out:
         out.write(f"decision={decision.decision}\nreason={decision.reason}\n")

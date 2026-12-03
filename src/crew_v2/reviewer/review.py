@@ -152,7 +152,9 @@ async def _review(request: ReviewRequest, record: RunRecord, environ: Mapping[st
         return
 
     texts = base_texts(repo, base, config, paths)
-    with tempfile.TemporaryDirectory(prefix="crew-v2-") as tmp:
+    # A cleanup failure must not turn a finished review into a crash with an
+    # unscrubbed temp path in its text.
+    with tempfile.TemporaryDirectory(prefix="crew-v2-", ignore_cleanup_errors=True) as tmp:
         checkout = Path(tmp, "checkout")
         guard: Guard | None = None
         try:

@@ -6,6 +6,7 @@ import pytest
 from crew_v2.github.check import CHECK_NAME
 from crew_v2.github.gate import (
     MODEL_JOB,
+    MODEL_STEP,
     app_checks,
     decide,
     gather,
@@ -148,13 +149,13 @@ def test_gather_counts_rounds_and_todays_model_jobs() -> None:
             },
         }
     )
-    head_checks, rounds, daily, old_run = gather(
+    head_checks, rounds, daily, old_run, too_many = gather(
         api, repo, 7, HEAD, SLUG, run_id=99, run_attempt=2, today="2026-12-03"
     )
     assert len(head_checks) == 1
     assert rounds == 2  # two model runs on the old commit; the head's crash had no model
     assert daily == 3  # run 1, run 3's job today, this run's earlier attempt; not this one
-    assert not old_run
+    assert not old_run and not too_many
     assert (f"/repos/{repo}/actions/runs/1/jobs", {"filter": "all"}) in api.calls
     assert (
         f"/repos/{repo}/actions/workflows/review.yml/runs",
@@ -232,3 +233,28 @@ def test_rounds_stop_at_the_cap_newest_commit_first() -> None:
     assert listed == [
         f"/repos/{repo}/commits/{s}/check-runs" for s in ("f" * 40, "e" * 40, "d" * 40)
     ]
+
+
+def test_too_many_commits_goes_to_the_owner() -> None:
+    repo = "o/r"
+    commits = [{"sha": f"{i:040x}"} for i in range(250)]
+    api = FakeAPI({f"/repos/{repo}/pulls/7/commits": commits})
+    facts = gather(api, repo, 7, HEAD, SLUG, run_id=99, run_attempt=1, today="2026-12-03")
+    assert facts.too_many_commits
+    assert decide([], 0, 0, False, True).reason == "too_many_commits"
+    assert len([p for p, _ in api.calls if p.endswith("/check-runs")]) == 1  # the head only
+
+
+@pytest.mark.parametrize(
+    ("steps", "counted"),
+    [
+        ([{"name": MODEL_STEP, "conclusion": "success"}], True),
+        ([{"name": MODEL_STEP, "conclusion": "skipped"}], False),  # protected, too large
+        ([], True),  # died before the step: it may have called the model
+    ],
+)
+def test_a_model_job_counts_only_if_it_called_the_model(
+    steps: list[dict[str, Any]], counted: bool
+) -> None:
+    job = {"name": MODEL_JOB, "status": "completed", "conclusion": "success", "steps": steps}
+    assert model_job_ran(job) is counted
