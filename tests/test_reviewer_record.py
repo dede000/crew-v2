@@ -52,6 +52,18 @@ def test_pass_and_fail() -> None:
     assert failing.conclusion == "failure"
 
 
+def test_a_run_refused_before_any_token_did_not_call_the_model() -> None:
+    record = RunRecord(model_called=True)
+    settle(
+        record,
+        ModelRun(result=result(is_error=True, api_error_status=401, result="bad key")),
+        False,
+    )
+    assert record.outcome is Outcome.CANNOT_RUN
+    assert record.cost_usd == 0 and not record.tokens
+    assert not record.model_called
+
+
 @pytest.mark.parametrize(
     ("fields", "outcome", "reason"),
     [
@@ -180,4 +192,4 @@ def test_checkout_roots_longest_first() -> None:
 def test_record_is_json() -> None:
     data = json.loads(RunRecord(outcome=Outcome.PASS).to_json())
     assert data["outcome"] == "pass"
-    assert data["record_version"] == 1
+    assert data["record_version"] == 2

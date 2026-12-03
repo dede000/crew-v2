@@ -247,6 +247,10 @@ def settle(record: RunRecord, run: ModelRun, budget_hit: bool) -> None:
         record.error = text[:500]
         if result.api_error_status is not None or result.terminal_reason == "api_error":
             record.outcome, record.reason = Outcome.CANNOT_RUN, classify_error(text)
+            if not record.tokens and record.cost_usd == 0:
+                # Refused before any token (a bad key, a rate limit, an overload):
+                # no model ran, so the run uses no round and no daily run (0019).
+                record.model_called = False
         else:
             record.outcome, record.reason = Outcome.CRASHED, result.subtype
         return

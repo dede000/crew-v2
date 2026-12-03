@@ -35,6 +35,9 @@ def classify_error(text: str) -> str:
 
 
 MAX_LIST = 500  # any one list field; the posting job refuses longer ones
+# 2: the shadow check's records (model_called, checkout-relative paths, trimmed lists);
+# the 2026-12-02 eval records are version 1.
+RECORD_VERSION = 2
 
 
 def _strs() -> list[str]:
@@ -47,7 +50,7 @@ def _dicts() -> list[dict[str, Any]]:
 
 @dataclass
 class RunRecord:
-    record_version: int = 1
+    record_version: int = RECORD_VERSION
     run_id: str = ""
     started_at: str = ""
     duration_ms: int = 0

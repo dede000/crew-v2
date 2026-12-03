@@ -17,7 +17,9 @@ from crew_v2.github.check import CHECK_NAME, MAX_DAILY, MAX_ROUNDS, VERDICTS, pa
 WORKFLOW_FILE = "review.yml"
 MODEL_JOB = "review: model"
 MODEL_STEP = "The model was called"  # skipped when the run ended before the model
-MAX_PR_COMMITS = 250  # what the pull request commits endpoint returns at most
+# GitHub lists at most 250 of a pull request's commits; the gate walks at most 100,
+# one API call each, and a longer pull request goes to the owner.
+MAX_PR_COMMITS = 100
 
 
 @dataclass(frozen=True)
@@ -154,8 +156,8 @@ def gather(
     head_checks = _checks(api, repo, sha, app_slug)
     commits = api.paged(f"/repos/{repo}/pulls/{pr}/commits", {})
     if len(commits) >= MAX_PR_COMMITS:
-        # GitHub lists only the oldest 250, and a round sits on a recent head: the
-        # count would miss it, so the pull request goes to the owner (0019).
+        # Counting rounds costs one call per commit, and past 250 GitHub lists only
+        # the oldest, missing the recent heads: the pull request goes to the owner (0019).
         return Facts(head_checks, 0, 0, False, too_many_commits=True)
     pr_checks: list[dict[str, Any]] = []
     # Newest first, and stop at the cap: one listing per commit is the gate's main
@@ -181,8 +183,8 @@ def gather(
     old_run = run_attempt > 1 and not created.startswith(today)
     daily = 0
     for run in runs:
-        if not isinstance(run.get("id"), int):
-            continue
+        if not isinstance(run.get("id"), int) or run.get("conclusion") == "skipped":
+            continue  # a run whose every job was skipped (another label, a draft) ran none
         jobs = dicts(
             api.paged(f"/repos/{repo}/actions/runs/{run['id']}/jobs", {"filter": "all"}, key="jobs")
         )

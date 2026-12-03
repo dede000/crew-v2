@@ -5,6 +5,7 @@ import pytest
 
 from crew_v2.github.check import CHECK_NAME
 from crew_v2.github.gate import (
+    MAX_PR_COMMITS,
     MODEL_JOB,
     MODEL_STEP,
     app_checks,
@@ -241,6 +242,21 @@ def test_only_model_jobs_that_ran_today_count(job: dict[str, Any], counted: bool
     assert facts.daily == (1 if counted else 0)
 
 
+def test_runs_whose_jobs_were_all_skipped_are_not_listed() -> None:
+    repo = "o/r"
+    api = FakeAPI(
+        {
+            f"/repos/{repo}/actions/workflows/review.yml/runs": {
+                "workflow_runs": [{"id": 5, "conclusion": "skipped"}, {"id": 6}]
+            },
+            f"/repos/{repo}/actions/runs/6/jobs": {"jobs": []},
+        }
+    )
+    gather(api, repo, 7, HEAD, SLUG, run_id=99, run_attempt=1, today="2026-12-03")
+    listed = [p for p, _ in api.calls if p.endswith("/jobs")]
+    assert listed == [f"/repos/{repo}/actions/runs/6/jobs"]
+
+
 def test_rounds_stop_at_the_cap_newest_commit_first() -> None:
     repo = "o/r"
     shas = [c * 40 for c in "abcdef"]
@@ -258,7 +274,7 @@ def test_rounds_stop_at_the_cap_newest_commit_first() -> None:
 
 def test_too_many_commits_goes_to_the_owner() -> None:
     repo = "o/r"
-    commits = [{"sha": f"{i:040x}"} for i in range(250)]
+    commits = [{"sha": f"{i:040x}"} for i in range(MAX_PR_COMMITS)]
     api = FakeAPI({f"/repos/{repo}/pulls/7/commits": commits})
     facts = gather(api, repo, 7, HEAD, SLUG, run_id=99, run_attempt=1, today="2026-12-03")
     assert facts.too_many_commits

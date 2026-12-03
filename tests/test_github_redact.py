@@ -77,7 +77,7 @@ def test_a_pass_without_a_model_loads() -> None:
         json.dumps(record_data(model_called="yes")),
         json.dumps(record_data(outcome="great")),
         json.dumps(record_data(head="c" * 40)),
-        json.dumps(record_data(record_version=2)),
+        json.dumps(record_data(record_version=1)),  # the eval records' version
         json.dumps(record_data(findings=[{**MUST_FIX, "severity": "blocker"}])),
         json.dumps(record_data(findings=[])),  # a fail without a must-fix finding
         json.dumps(record_data(outcome="pass")),  # a pass with a must-fix finding

@@ -247,7 +247,7 @@ def test_a_short_key_does_not_break_the_record(
     monkeypatch.setattr(cli, "review", fake_review)
     out = tmp_path / "run.json"
     cli.main(["review", "--base", "main", "--head", "HEAD", "--record", str(out)])
-    assert json.loads(out.read_text())["record_version"] == 1
+    assert json.loads(out.read_text())["record_version"] == 2
 
 
 def test_an_empty_record_is_no_record(tmp_path: Path) -> None:
@@ -297,7 +297,7 @@ def test_a_model_job_that_ran_no_step_reads_no_record(tmp_path: Path, job: str) 
     ("outcome", "reason", "counted"),
     [
         (Outcome.CRASHED, "ConfigError", False),  # a crash says whether it reached the model
-        (Outcome.CANNOT_RUN, "api_error", True),
+        (Outcome.CANNOT_RUN, "api_error", True),  # cost unknown: counted
         (Outcome.INCOMPLETE, "max_turns", True),
         (Outcome.INCOMPLETE, "too_large", False),
         (Outcome.CANNOT_RUN, "no_api_key", False),
@@ -311,6 +311,32 @@ def test_a_record_cannot_claim_it_skipped_the_model(
     _, poster = post(tmp_path, "--decision", "review")
     ran = "model" if counted else "nomodel"
     assert poster.posts[0][1]["external_id"] == f"crew-v2:{outcome.value}:{ran}:42:1"
+
+
+@pytest.mark.parametrize(
+    ("tokens", "cost", "counted"),
+    [
+        ({}, 0.0, False),  # refused before any token: a bad key, a rate limit
+        ({"claude-sonnet-5-5": {"input": 10}}, 0.0, True),
+        ({}, 0.01, True),
+        ({}, None, True),
+    ],
+)
+def test_a_refused_run_uses_no_round_only_without_tokens_or_cost(
+    tmp_path: Path, tokens: dict[str, dict[str, int]], cost: float | None, counted: bool
+) -> None:
+    record = RunRecord(
+        outcome=Outcome.CANNOT_RUN,
+        reason="api_error",
+        head=SHA,
+        model_called=False,
+        tokens=tokens,
+        cost_usd=cost,
+    )
+    (tmp_path / "record.json").write_text(record.to_json())
+    _, poster = post(tmp_path, "--decision", "review")
+    ran = "model" if counted else "nomodel"
+    assert poster.posts[0][1]["external_id"] == f"crew-v2:cannot_run:{ran}:42:1"
 
 
 class FakeArtifacts:
