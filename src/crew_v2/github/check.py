@@ -22,9 +22,14 @@ VERDICTS = frozenset({Outcome.PASS, Outcome.FAIL, Outcome.PROTECTED, Outcome.INC
 OWNER_NOTE = "This pull request goes to the owner: no further automatic reviews."
 SHADOW_NOTE = "Shadow mode: nothing requires this check yet (0008)."
 LEVELS = {"must_fix": "failure", "should_fix": "warning", "note": "notice"}
+MAX_ROUNDS = 3  # model runs per pull request (0009)
+MAX_DAILY = 10  # model runs a day on this repository
 CAP_REASONS = {
-    "round_cap": "three rounds of review already ran on this pull request",
-    "daily_cap": "the daily cap of review runs is reached",
+    "round_cap": f"{MAX_ROUNDS} rounds of review already ran on this pull request",
+    "daily_cap": (
+        f"the daily cap of {MAX_DAILY} review runs is reached; "
+        "add the re-review label again tomorrow (UTC)"
+    ),
 }
 # The gate said no for a reason the owner can clear: the re-review label tries again.
 RETRY_REASONS = {
@@ -33,8 +38,16 @@ RETRY_REASONS = {
     "old_run": "a run from an earlier day cannot be re-run; add the re-review label again",
 }
 REASONS = {**CAP_REASONS, **RETRY_REASONS}
-# Markdown that could render as HTML, a mention or a table break.
-CELL_ESCAPES = (("\\", "\\\\"), ("|", "\\|"), ("<", "&lt;"), (">", "&gt;"), ("@", "&#64;"))
+# Markdown that could render as HTML, a mention or a table break; "&" first, so
+# text written as an entity (&#64;) shows as typed and is not rendered.
+CELL_ESCAPES = (
+    ("\\", "\\\\"),
+    ("&", "&amp;"),
+    ("|", "\\|"),
+    ("<", "&lt;"),
+    (">", "&gt;"),
+    ("@", "&#64;"),
+)
 
 
 def external_id(record: RunRecord, run_id: int, model_attempt: int) -> str:
@@ -97,7 +110,7 @@ def summary(record: RunRecord) -> str:
     if record.reason:
         head += f" ({_cell(REASONS.get(record.reason, record.reason))})"
     lines = [head, "", SHADOW_NOTE]
-    if record.outcome is Outcome.INCOMPLETE or record.reason in CAP_REASONS:
+    if record.outcome is Outcome.INCOMPLETE or record.reason == "round_cap":
         lines += ["", OWNER_NOTE]
     if record.protected:
         lines += ["", "Protected paths touched, so the owner pushes this change:"]

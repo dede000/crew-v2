@@ -9,6 +9,7 @@ the text the check would publish; a hit withholds the text but keeps the verdict
 from __future__ import annotations
 
 import dataclasses
+import html
 import json
 import math
 import re
@@ -16,11 +17,11 @@ from collections.abc import Callable, Iterator
 from typing import Any, cast
 
 from crew_v2.github.check import SHADOW_NOTE
-from crew_v2.reviewer.record import Outcome, RunRecord
+from crew_v2.reviewer.record import MAX_LIST, Outcome, RunRecord
 from crew_v2.reviewer.schema import SchemaError, parse_review
 
 MAX_TEXT = 5000  # any one string field
-MAX_ITEMS = 500  # any one list field
+MAX_ITEMS = MAX_LIST  # any one list field; the model job trims to it
 TEXT_FIELDS = (
     "run_id",
     "started_at",
@@ -171,6 +172,7 @@ def _check_review(record: RunRecord, findings: object) -> None:
     review; the one pass without them is a change with nothing to review. A
     protected outcome names its paths and never called the model.
     """
+    findings = _list(findings, "findings")
     empty = not (record.summary or record.done_when or record.done_when_reason or findings)
     if record.outcome is Outcome.PROTECTED and (not record.protected or record.model_called):
         raise RecordError("a protected outcome without protected paths, or with a model run")
@@ -253,7 +255,10 @@ def screen(
     rules: set[str] = set()
     values = [s for s in secrets if len(s) >= 8]
     raw = list(_strings(dataclasses.asdict(record))) if record is not None else []
-    for text in [*_strings(payload.get("output")), *raw]:
+    texts = [*_strings(payload.get("output")), *raw]
+    # GitHub renders entities, so "&#64;" shows as "@": scan the rendered form too.
+    texts += [decoded for text in texts if (decoded := html.unescape(text)) != text]
+    for text in texts:
         rules.update(scanner(text))
         if LOCAL_PATH_RE.search(text):
             rules.add("a local file path")
@@ -272,7 +277,7 @@ def withhold(payload: dict[str, Any], record: RunRecord, rules: list[str]) -> di
             "summary": (
                 f"**Verdict: {verdict}**\n\n{SHADOW_NOTE}\n\n"
                 f"Output withheld by the privacy check: {'; '.join(rules)}. "
-                "The record is in the run's artifact."
+                "The text is not kept: the raw record is deleted once the check is posted."
             ),
         },
     }

@@ -60,6 +60,20 @@ def test_an_unreadable_error_body_is_still_a_github_error(
         GitHub(TOKEN).get("/repos/o/r")
 
 
+def test_more_pages_than_the_cap_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Paged(Reply):
+        def __init__(self) -> None:
+            super().__init__(b"[1]")
+            self.headers = {"Link": '<https://api.github.com/x?page=2>; rel="next"'}
+
+    def reply(*args: Any, **kwargs: Any) -> Reply:
+        return Paged()
+
+    monkeypatch.setattr(urllib.request, "urlopen", reply)
+    with pytest.raises(GitHubError, match="more than"):
+        GitHub(TOKEN).paged("/x", {})
+
+
 def test_a_reply_that_is_not_json_is_a_github_error(monkeypatch: pytest.MonkeyPatch) -> None:
     def reply(*args: Any, **kwargs: Any) -> Reply:
         return Reply(b"<html>oops</html>")

@@ -110,6 +110,16 @@ def test_a_pass_without_a_model_loads() -> None:
         json.dumps(record_data(model_called=False)),
         json.dumps(
             record_data(
+                outcome="crashed",
+                reason="x",
+                summary="",
+                done_when="",
+                done_when_reason="",
+                findings=None,
+            )
+        ),
+        json.dumps(
+            record_data(
                 outcome="protected",
                 reason="owner push required",
                 summary="",
@@ -185,6 +195,18 @@ def test_screen_finds_what_must_not_be_posted(fields: dict[str, Any], rule: str)
     assert rule in rules
 
 
+@pytest.mark.parametrize(
+    ("text", "rule"),
+    [
+        ("mail jane&#64;mail-provider.de", "e-mail address outside the allowed domains"),
+        ("host 10&#46;1&#46;2&#46;3", "IP address outside the documentation ranges"),
+    ],
+)
+def test_text_written_as_entities_is_screened_as_rendered(text: str, rule: str) -> None:
+    record = RunRecord(outcome=Outcome.CRASHED, head=SHA, error=text)
+    assert rule in screen(check_run(record, SHA, 1), [], load_scanner(), record)
+
+
 def test_paths_relative_to_the_repository_pass() -> None:
     payload = payload_with(
         error="src/crew_v2/cli.py and .github/workflows/ci.yml, https://github.com/a/b"
@@ -220,5 +242,6 @@ def test_an_address_escaped_in_the_table_and_cut_from_the_text_is_still_found() 
     assert "someone" + AT not in payload["output"]["summary"]  # escaped as an entity
     assert "mail-provider" not in payload["output"]["text"]  # cut to fit
     rule = "e-mail address outside the allowed domains"
-    assert rule not in screen(payload, [], load_scanner())
+    # Found both ways: in the payload as GitHub renders it, and in the raw record.
+    assert rule in screen(payload, [], load_scanner())
     assert rule in screen(payload, [], load_scanner(), record)

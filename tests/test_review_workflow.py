@@ -16,6 +16,7 @@ GUARDS = (
     "github.actor == github.repository_owner",
     "github.triggering_actor == github.repository_owner",  # a re-run keeps github.actor
     "github.event.pull_request.draft == false",
+    "github.event.pull_request.state == 'open'",  # labelling a closed one starts nothing
     "(github.event.action != 'labeled' || github.event.label.name == 're-review')",
 )
 
@@ -54,6 +55,7 @@ def test_no_permissions_by_default_and_one_run_per_pull_request(flow: dict[str, 
         "|| github.actor != github.repository_owner "
         "|| github.triggering_actor != github.repository_owner "
         "|| github.event.pull_request.draft "
+        "|| github.event.pull_request.state != 'open' "
         "|| (github.event.action == 'labeled' && github.event.label.name != 're-review')) "
         "&& github.run_id || 'review' }}"
     )
@@ -73,7 +75,7 @@ def test_three_jobs_none_named_like_the_check(flow: dict[str, Any]) -> None:
             None,
         ),
         ("model", {"contents": "read"}, "review-model"),
-        ("post", {"contents": "read"}, "review-post"),
+        ("post", {"contents": "read", "actions": "write"}, "review-post"),
     ],
 )
 def test_job_permissions_and_environments(
@@ -166,7 +168,7 @@ def test_the_model_step_keeps_a_verdict_and_the_record(flow: dict[str, Any]) -> 
     assert '--base "$GITHUB_SHA"' in review["run"]
     upload = next(s for s in steps(flow, "model") if "upload-artifact" in str(s.get("uses", "")))
     assert upload["if"] == "always()"
-    assert upload["with"]["retention-days"] == 90
+    assert upload["with"]["retention-days"] == 1  # public: the post job deletes it sooner
     # One name for every attempt: a re-run of the post job alone finds the record.
     assert upload["with"]["name"] == "review-record" and upload["with"]["overwrite"] is True
     download = next(s for s in steps(flow, "post") if "download-artifact" in str(s.get("uses", "")))
@@ -180,6 +182,16 @@ def test_the_post_step_knows_whether_the_model_ran(flow: dict[str, Any]) -> None
     assert '--run-id "$GITHUB_RUN_ID"' in post["run"]
     assert post["env"]["MODEL_ATTEMPT"] == "${{ needs.model.outputs.attempt }}"
     assert '--model-attempt "$MODEL_ATTEMPT"' in post["run"]
+
+
+def test_the_post_job_deletes_the_raw_record_after_posting(flow: dict[str, Any]) -> None:
+    names = [str(s.get("run", "")) for s in steps(flow, "post")]
+    posted = next(i for i, run in enumerate(names) if "post-check" in run)
+    dropped = next(i for i, run in enumerate(names) if "drop-record" in run)
+    assert dropped > posted
+    drop = steps(flow, "post")[dropped]
+    assert drop["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert "if" in drop and "always()" not in str(drop["if"])
 
 
 def test_the_model_job_runs_only_on_this_attempts_gate(flow: dict[str, Any]) -> None:

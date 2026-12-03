@@ -114,6 +114,7 @@ async def review(request: ReviewRequest, environ: Mapping[str, str] | None = Non
     finally:
         record.duration_ms = int((time.monotonic() - started) * 1000)
         record.redact(request.api_key)  # before anything writes or posts the record (0007)
+        record.trim_lists()
     return record
 
 

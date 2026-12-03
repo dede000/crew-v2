@@ -15,7 +15,7 @@ from typing import Any
 from crew_v2.evals import command as eval_command
 from crew_v2.github.api import REPO_RE, SHA_RE, GitHub, GitHubError
 from crew_v2.github.check import REASONS, check_run
-from crew_v2.github.gate import Decision, decide, gather
+from crew_v2.github.gate import Decision, decide, dicts, gather
 from crew_v2.github.redact import (
     RecordError,
     invalid_record,
@@ -103,6 +103,9 @@ def build_parser() -> argparse.ArgumentParser:
         default="skipped",
         help="the model job's result: a run whose record is unusable still counts as a round",
     )
+    drop = commands.add_parser("drop-record", help="delete this run's raw record artifact")
+    drop.add_argument("--repo", type=_repo, required=True)
+    drop.add_argument("--run-id", type=_positive, required=True)
     eval_command.add_parser(commands)
     return parser
 
@@ -115,6 +118,8 @@ def main(argv: Sequence[str] | None = None, poster: Poster | None = None) -> int
         return run_gate(args)
     if args.command == "post-check":
         return post_check(args, poster)
+    if args.command == "drop-record":
+        return drop_record(args)
     return run_review(args)
 
 
@@ -180,15 +185,60 @@ def _record_for(args: argparse.Namespace) -> RunRecord:
         record = invalid_record(args.sha, "no_record", "the model job left no record")
     else:
         try:
-            return load_record(args.record.read_text(encoding="utf-8"), args.sha)
+            record = load_record(args.record.read_text(encoding="utf-8"), args.sha)
         except RecordError as error:
             record = invalid_record(args.sha, "invalid_record", str(error))
         except UnicodeDecodeError:
             record = invalid_record(args.sha, "invalid_record", "the record is not UTF-8")
+        else:
+            # The record cannot say it skipped the model unless its outcome is one
+            # that never calls it: the model job ran, so count the round.
+            record.model_called = record.model_called or not _no_model_outcome(record)
+            return record
     # The model job may have paid for a run even though its record is unusable:
     # count it as a round, so the cap cannot be got round by a lost record.
     record.model_called = args.model_job != "skipped"
     return record
+
+
+NO_MODEL_OUTCOMES = {
+    (Outcome.PASS, "no reviewable changes"),
+    (Outcome.INCOMPLETE, "too_large"),
+    (Outcome.CANNOT_RUN, "no_api_key"),
+    (Outcome.CANNOT_RUN, "conflicting_credentials"),
+}
+
+
+def _no_model_outcome(record: RunRecord) -> bool:
+    return (
+        record.outcome is Outcome.PROTECTED or (record.outcome, record.reason) in NO_MODEL_OUTCOMES
+    )
+
+
+RECORD_ARTIFACT = "review-record"
+
+
+def drop_record(args: argparse.Namespace) -> int:
+    """Delete the run's raw record: artifacts on a public repository are public (0019)."""
+    try:
+        api = GitHub(os.environ.get(TOKEN_ENV, ""))
+        artifacts = api.paged(
+            f"/repos/{args.repo}/actions/runs/{args.run_id}/artifacts",
+            {"name": RECORD_ARTIFACT},
+            key="artifacts",
+        )
+        ids = [
+            a["id"]
+            for a in dicts(artifacts)
+            if a.get("name") == RECORD_ARTIFACT and isinstance(a.get("id"), int)
+        ]
+        for artifact_id in ids:
+            api.delete(f"/repos/{args.repo}/actions/artifacts/{artifact_id}")
+    except (GitHubError, KeyError, TypeError) as error:
+        print(f"crew-v2 drop-record: {error}", file=sys.stderr)
+        return 1
+    print(f"crew-v2 drop-record: {len(ids)} deleted")
+    return 0
 
 
 def _api_poster(token: str) -> Poster:
