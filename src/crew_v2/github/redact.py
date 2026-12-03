@@ -214,13 +214,24 @@ def load_scanner() -> Scanner | None:
     return scan
 
 
-def screen(payload: dict[str, Any], secrets: list[str], scanner: Scanner | None) -> list[str]:
-    """The rule names the output would break; empty when it may be posted."""
+def screen(
+    payload: dict[str, Any],
+    secrets: list[str],
+    scanner: Scanner | None,
+    record: RunRecord | None = None,
+) -> list[str]:
+    """The rule names the output would break; empty when it may be posted.
+
+    The payload is screened as posted, and the record's own strings before any
+    escaping: the summary writes "@" as an entity that GitHub renders back, and
+    the record's JSON in the text can be cut to fit.
+    """
     if scanner is None:
         return [SCANNER_MISSING]
     rules: set[str] = set()
     values = [s for s in secrets if len(s) >= 8]
-    for text in _strings(payload.get("output")):
+    raw = list(_strings(dataclasses.asdict(record))) if record is not None else []
+    for text in [*_strings(payload.get("output")), *raw]:
         rules.update(scanner(text))
         if LOCAL_PATH_RE.search(text):
             rules.add("a local file path")

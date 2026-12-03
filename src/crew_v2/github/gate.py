@@ -50,7 +50,9 @@ def has_verdict(checks: Iterable[dict[str, Any]]) -> bool:
 
 
 def model_rounds(checks: Iterable[dict[str, Any]]) -> int:
-    return sum(1 for run in checks if (p := parse_external_id(run.get("external_id"))) and p[1])
+    """Workflow runs whose model ran, each counted once however often its check was posted."""
+    runs = {p[2] for run in checks if (p := parse_external_id(run.get("external_id"))) and p[1]}
+    return len(runs)
 
 
 def model_job_ran(job: dict[str, Any]) -> bool:
@@ -113,12 +115,13 @@ def gather(
     """
     head_checks = _checks(api, repo, sha, app_slug)
     commits = api.paged(f"/repos/{repo}/pulls/{pr}/commits", {})
-    rounds = 0
+    pr_checks: list[dict[str, Any]] = []
     for commit in dicts(commits):
         commit_sha = commit.get("sha")
         if isinstance(commit_sha, str):
             checks = head_checks if commit_sha == sha else _checks(api, repo, commit_sha, app_slug)
-            rounds += model_rounds(checks)
+            pr_checks.extend(checks)
+    rounds = model_rounds(pr_checks)
     runs = api.paged(
         f"/repos/{repo}/actions/workflows/{WORKFLOW_FILE}/runs",
         {"created": f">={today}"},

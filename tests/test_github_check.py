@@ -33,7 +33,7 @@ def finding(
 
 @pytest.mark.parametrize("outcome", list(Outcome))
 def test_only_pass_succeeds_and_nothing_is_neutral(outcome: Outcome) -> None:
-    payload = check_run(RunRecord(outcome=outcome), SHA)
+    payload = check_run(RunRecord(outcome=outcome), SHA, 7)
     assert payload["name"] == CHECK_NAME
     assert payload["head_sha"] == SHA
     assert payload["status"] == "completed"
@@ -44,10 +44,20 @@ def test_only_pass_succeeds_and_nothing_is_neutral(outcome: Outcome) -> None:
 @pytest.mark.parametrize("ran", [True, False])
 def test_external_id_round_trip(outcome: Outcome, ran: bool) -> None:
     record = RunRecord(outcome=outcome, model_called=ran)
-    assert parse_external_id(external_id(record)) == (outcome, ran)
+    assert parse_external_id(external_id(record, 123)) == (outcome, ran, 123)
 
 
-@pytest.mark.parametrize("value", [None, "", "crew-v2:pass", "x:pass:model", "crew-v2:nope:model"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        None,
+        "",
+        "crew-v2:pass:model",
+        "x:pass:model:1",
+        "crew-v2:nope:model:1",
+        "crew-v2:pass:model:x",
+    ],
+)
 def test_foreign_external_ids_are_ignored(value: str | None) -> None:
     assert parse_external_id(value) is None
 
@@ -57,7 +67,7 @@ def test_text_fits_the_limit_tool_calls_first() -> None:
         {"tool": "Read", "target": "x" * 200, "allowed": True, "reason": "", "duration_ms": 1}
     ] * 400
     record = RunRecord(outcome=Outcome.PASS, tool_calls=calls)
-    text = check_run(record, SHA)["output"]["text"]
+    text = check_run(record, SHA, 7)["output"]["text"]
     assert len(text) <= MAX_TEXT
     assert "400 tool calls left out to fit" in text
     body = text.removeprefix("```json\n").removesuffix("\n```")
@@ -66,7 +76,7 @@ def test_text_fits_the_limit_tool_calls_first() -> None:
 
 def test_text_is_cut_when_still_too_long() -> None:
     record = RunRecord(outcome=Outcome.FAIL, cost_notes=["n" * 500] * 200)
-    text = check_run(record, SHA)["output"]["text"]
+    text = check_run(record, SHA, 7)["output"]["text"]
     assert len(text) <= MAX_TEXT
     assert text.endswith("cut to fit GitHub's limit\n```")
 

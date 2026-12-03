@@ -98,12 +98,12 @@ def test_long_text_is_capped() -> None:
 
 
 def payload_with(**fields: Any) -> dict[str, Any]:
-    return check_run(RunRecord(outcome=Outcome.FAIL, head=SHA, **fields), SHA)
+    return check_run(RunRecord(outcome=Outcome.FAIL, head=SHA, **fields), SHA, 1)
 
 
 def test_a_clean_payload_passes() -> None:
     record = load_record(json.dumps(record_data()), SHA)
-    assert screen(check_run(record, SHA), ["a-long-token-value"], load_scanner()) == []
+    assert screen(check_run(record, SHA, 1), ["a-long-token-value"], load_scanner()) == []
 
 
 @pytest.mark.parametrize(
@@ -144,9 +144,22 @@ def test_no_scanner_withholds() -> None:
 
 def test_withhold_keeps_the_verdict_and_drops_the_text() -> None:
     record = RunRecord(outcome=Outcome.FAIL, head=SHA, summary=LEAKED_MAIL)
-    payload = check_run(record, SHA)
+    payload = check_run(record, SHA, 1)
     held = withhold(payload, record, ["e-mail address outside the allowed domains"])
     assert held["conclusion"] == "failure"
     assert held["external_id"] == payload["external_id"]
     assert "someone" not in json.dumps(held)
     assert "text" not in held["output"] and "annotations" not in held["output"]
+
+
+def test_an_address_escaped_in_the_table_and_cut_from_the_text_is_still_found() -> None:
+    long = {**MUST_FIX, "line": None, "body": "b" * 1500}
+    findings = [{**long, "title": f"t{i}"} for i in range(49)]
+    findings.append({**long, "title": "write to someone" + AT + "mail-provider.de"})
+    record = load_record(json.dumps(record_data(findings=findings)), SHA)
+    payload = check_run(record, SHA, 1)
+    assert "someone" + AT not in payload["output"]["summary"]  # escaped as an entity
+    assert "mail-provider" not in payload["output"]["text"]  # cut to fit
+    rule = "e-mail address outside the allowed domains"
+    assert rule not in screen(payload, [], load_scanner())
+    assert rule in screen(payload, [], load_scanner(), record)

@@ -198,7 +198,7 @@ def assert_postable(record: RunRecord) -> None:
     """A real record passes the posting job's checks unchanged (0019)."""
     posted = load_record(record.to_json(), record.head)
     assert (posted.outcome, posted.findings) == (record.outcome, record.findings)
-    assert screen(check_run(posted, record.head), [], load_scanner()) == []
+    assert screen(check_run(posted, record.head, 1), [], load_scanner(), posted) == []
 
 
 def _options_for(

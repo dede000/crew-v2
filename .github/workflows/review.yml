@@ -14,8 +14,17 @@ on:
 
 permissions: {}
 
+# One review per pull request at a time. GitHub cancels a pending run when a newer
+# one joins its group, so an event the guards will skip (another label, a draft,
+# someone else) gets a group of its own and cannot drop a pending review.
 concurrency:
-  group: review-${{ github.event.pull_request.number }}
+  group: >-
+    review-${{ github.event.pull_request.number }}-${{
+    (github.event.pull_request.head.repo.full_name != github.repository
+    || github.actor != github.repository_owner
+    || github.event.pull_request.draft
+    || (github.event.action == 'labeled' && github.event.label.name != 're-review'))
+    && github.run_id || 'review' }}
   cancel-in-progress: false
 
 env:
@@ -74,6 +83,8 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: An empty record until the review writes one
+        run: ': > "$RUNNER_TEMP/record.json"'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -91,14 +102,15 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: printf '%s\n\n%s\n' "$PR_TITLE" "$PR_BODY" > "$RUNNER_TEMP/issue.md"
-      - name: Review (exit 1 is a verdict other than pass; the check carries it)
+      - name: Review (exit 1 with a record is a verdict other than pass; the check carries it)
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: >-
           uv run --no-sync crew-v2 review --repo . --base "$GITHUB_SHA" --head "$HEAD_SHA"
           --issue-file "$RUNNER_TEMP/issue.md" --model claude-sonnet-5-5
-          --record "$RUNNER_TEMP/record.json" || [ $? -eq 1 ]
+          --record "$RUNNER_TEMP/record.json"
+          || { [ $? -eq 1 ] && [ -s "$RUNNER_TEMP/record.json" ]; }
       - name: Keep the record
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -160,4 +172,4 @@ jobs:
         run: >-
           uv run --no-sync crew-v2 post-check --record "$RUNNER_TEMP/record/record.json"
           --repo "$REPO" --sha "$HEAD_SHA" --decision "$DECISION" --reason "$REASON"
-          --model-job "$MODEL_JOB"
+          --model-job "$MODEL_JOB" --run-id "$GITHUB_RUN_ID"

@@ -6,6 +6,7 @@ is never printed. An error names the status and GitHub's message only.
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import urllib.error
@@ -56,7 +57,12 @@ class GitHub:
             ) from None
         except urllib.error.URLError as error:
             raise GitHubError(f"{method} {_path_only(url)}: {error.reason}") from None
-        return (json.loads(raw) if raw else None), link
+        except (OSError, http.client.HTTPException) as error:  # timeouts, dropped connections
+            raise GitHubError(f"{method} {_path_only(url)}: {type(error).__name__}") from None
+        try:
+            return (json.loads(raw) if raw else None), link
+        except ValueError:
+            raise GitHubError(f"{method} {_path_only(url)}: the reply is not JSON") from None
 
     def get(self, path: str, params: Mapping[str, str] | None = None) -> Any:
         query = f"?{urllib.parse.urlencode(params)}" if params else ""

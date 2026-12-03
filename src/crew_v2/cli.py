@@ -85,6 +85,7 @@ def build_parser() -> argparse.ArgumentParser:
     post.add_argument("--repo", type=_repo, required=True)
     post.add_argument("--sha", type=_sha, required=True)
     post.add_argument("--decision", choices=("review", "capped"), required=True)
+    post.add_argument("--run-id", type=_positive, required=True, help="this workflow run")
     post.add_argument("--reason", default="")
     post.add_argument(
         "--model-job",
@@ -150,7 +151,9 @@ def _record_for(args: argparse.Namespace) -> RunRecord:
     if args.decision == "capped":
         reason = args.reason if args.reason in CAP_REASONS else "capped"
         return RunRecord(outcome=Outcome.CANNOT_RUN, reason=reason, head=args.sha)
-    if not args.record.is_file():
+    if not args.record.is_file() or not args.record.read_bytes().strip():
+        # The model job starts with an empty record, so an attempt that dies early
+        # replaces an earlier attempt's record instead of reposting it.
         record = invalid_record(args.sha, "no_record", "the model job left no record")
     else:
         try:
@@ -177,8 +180,9 @@ def _api_poster(token: str) -> Poster:
 def post_check(args: argparse.Namespace, poster: Poster | None = None) -> int:
     token = os.environ.get(TOKEN_ENV, "")
     record = _record_for(args)
-    payload = check_run(record, args.sha)
-    rules = screen(payload, [token, os.environ.get(CLIENT_ID_ENV, "")], load_scanner())
+    payload = check_run(record, args.sha, args.run_id)
+    secrets = [token, os.environ.get(CLIENT_ID_ENV, "")]
+    rules = screen(payload, secrets, load_scanner(), record)
     if rules:
         payload = withhold(payload, record, rules)
     try:

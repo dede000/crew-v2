@@ -30,19 +30,28 @@ CAP_REASONS = {
 CELL_ESCAPES = (("\\", "\\\\"), ("|", "\\|"), ("<", "&lt;"), (">", "&gt;"), ("@", "&#64;"))
 
 
-def external_id(record: RunRecord) -> str:
-    """Marks the outcome and whether the model ran, for the gate's skip and round count."""
+def external_id(record: RunRecord, run_id: int) -> str:
+    """Marks the outcome, whether the model ran and the workflow run, for the gate.
+
+    The run id lets the gate count a model run once, however often its check
+    was posted (a re-run of the posting job posts again).
+    """
     ran = "model" if record.model_called else "nomodel"
-    return f"{EXTERNAL_ID_PREFIX}:{record.outcome.value}:{ran}"
+    return f"{EXTERNAL_ID_PREFIX}:{record.outcome.value}:{ran}:{run_id}"
 
 
-def parse_external_id(value: str | None) -> tuple[Outcome, bool] | None:
-    """(outcome, model ran) from an external id this module wrote, else None."""
+def parse_external_id(value: str | None) -> tuple[Outcome, bool, int] | None:
+    """(outcome, model ran, workflow run id) from an external id this module wrote, else None."""
     parts = (value or "").split(":")
-    if len(parts) != 3 or parts[0] != EXTERNAL_ID_PREFIX or parts[2] not in ("model", "nomodel"):
+    if (
+        len(parts) != 4
+        or parts[0] != EXTERNAL_ID_PREFIX
+        or parts[2] not in ("model", "nomodel")
+        or not parts[3].isdigit()
+    ):
         return None
     try:
-        return Outcome(parts[1]), parts[2] == "model"
+        return Outcome(parts[1]), parts[2] == "model", int(parts[3])
     except ValueError:
         return None
 
@@ -158,14 +167,14 @@ def line_annotations(record: RunRecord) -> list[dict[str, Any]]:
     return out
 
 
-def check_run(record: RunRecord, head_sha: str) -> dict[str, Any]:
+def check_run(record: RunRecord, head_sha: str, run_id: int) -> dict[str, Any]:
     """The body of POST /repos/{owner}/{repo}/check-runs."""
     return {
         "name": CHECK_NAME,
         "head_sha": head_sha,
         "status": "completed",
         "conclusion": record.conclusion,
-        "external_id": external_id(record),
+        "external_id": external_id(record, run_id),
         "output": {
             "title": title(record),
             "summary": summary(record),

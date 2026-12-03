@@ -35,6 +35,7 @@ def token(monkeypatch: pytest.MonkeyPatch) -> None:
 def post(tmp_path: Path, *extra: str, poster: Poster | None = None) -> tuple[int, Poster]:
     poster = poster or Poster()
     argv = ["post-check", "--record", str(tmp_path / "record.json"), "--repo", REPO, "--sha", SHA]
+    argv += ["--run-id", "42"]
     return cli.main([*argv, *extra], poster=poster), poster
 
 
@@ -44,7 +45,7 @@ def test_capped_posts_cannot_run(tmp_path: Path) -> None:
     path, body = poster.posts[0]
     assert path == f"/repos/{REPO}/check-runs"
     assert body["conclusion"] == "failure"
-    assert body["external_id"] == "crew-v2:cannot_run:nomodel"
+    assert body["external_id"] == "crew-v2:cannot_run:nomodel:42"
     assert "daily cap" in body["output"]["summary"]
     assert "goes to the owner" in body["output"]["summary"]
 
@@ -52,7 +53,7 @@ def test_capped_posts_cannot_run(tmp_path: Path) -> None:
 def test_no_record_posts_crashed(tmp_path: Path) -> None:
     _, poster = post(tmp_path, "--decision", "review")
     body = poster.posts[0][1]
-    assert body["external_id"] == "crew-v2:crashed:nomodel"
+    assert body["external_id"] == "crew-v2:crashed:nomodel:42"
     assert body["output"]["title"] == "crashed: no_record"
 
 
@@ -62,7 +63,7 @@ def test_no_record_posts_crashed(tmp_path: Path) -> None:
 def test_a_lost_record_still_counts_as_a_round(tmp_path: Path, job: str, ran: bool) -> None:
     _, poster = post(tmp_path, "--decision", "review", "--model-job", job)
     suffix = "model" if ran else "nomodel"
-    assert poster.posts[0][1]["external_id"] == f"crew-v2:crashed:{suffix}"
+    assert poster.posts[0][1]["external_id"] == f"crew-v2:crashed:{suffix}:42"
 
 
 def test_an_early_stop_keeps_its_reason(tmp_path: Path) -> None:
@@ -75,7 +76,7 @@ def test_an_early_stop_keeps_its_reason(tmp_path: Path) -> None:
     _, poster = post(tmp_path, "--decision", "review", "--model-job", "success")
     body = poster.posts[0][1]
     assert body["output"]["title"] == "cannot run: no_api_key"
-    assert body["external_id"] == "crew-v2:cannot_run:nomodel"
+    assert body["external_id"] == "crew-v2:cannot_run:nomodel:42"
 
 
 def test_a_record_for_another_commit_posts_crashed(tmp_path: Path) -> None:
@@ -108,7 +109,7 @@ def test_a_good_record_is_posted(tmp_path: Path) -> None:
     (tmp_path / "record.json").write_text(record.to_json())
     _, poster = post(tmp_path, "--decision", "review")
     body = poster.posts[0][1]
-    assert body["external_id"] == "crew-v2:fail:model"
+    assert body["external_id"] == "crew-v2:fail:model:42"
     assert body["output"]["annotations"][0]["path"] == "a.py"
     assert json.loads(body["output"]["text"].split("\n", 1)[1].rsplit("\n", 1)[0])["head"] == SHA
 
@@ -170,3 +171,11 @@ def test_gate_writes_its_decision(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     argv += ["--run-id", "9", "--run-attempt", "1"]
     assert cli.main([*argv, "--output", str(output)]) == 0
     assert output.read_text() == "decision=capped\nreason=round_cap\n"
+
+
+def test_an_empty_record_is_no_record(tmp_path: Path) -> None:
+    (tmp_path / "record.json").write_text("")
+    _, poster = post(tmp_path, "--decision", "review", "--model-job", "failure")
+    body = poster.posts[0][1]
+    assert body["output"]["title"] == "crashed: no_record"
+    assert body["external_id"] == "crew-v2:crashed:model:42"
