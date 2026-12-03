@@ -1,21 +1,65 @@
-"""The command line: crew-v2 review ... and crew-v2 eval ..."""
+"""The command line: crew-v2 review, gate, post-check and eval."""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
 import os
+import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from crew_v2.evals import command as eval_command
+from crew_v2.github.api import REPO_RE, SHA_RE, GitHub, GitHubError
+from crew_v2.github.check import CAP_REASONS, check_run
+from crew_v2.github.gate import decide, gather
+from crew_v2.github.redact import (
+    RecordError,
+    invalid_record,
+    load_record,
+    load_scanner,
+    screen,
+    withhold,
+)
 from crew_v2.reviewer.issue import FileIssueSource, IssueSource, StaticIssueSource
-from crew_v2.reviewer.record import Outcome
+from crew_v2.reviewer.record import Outcome, RunRecord
 from crew_v2.reviewer.review import DEFAULT_MODEL, LIVE_BUDGET_USD, ReviewRequest, review
 
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+TOKEN_ENV = "GH_TOKEN"
+CLIENT_ID_ENV = "REVIEW_APP_CLIENT_ID"
 
-def main(argv: Sequence[str] | None = None) -> int:
+Poster = Callable[[str, dict[str, Any]], None]
+
+
+def _repo(value: str) -> str:
+    if not REPO_RE.match(value):
+        raise argparse.ArgumentTypeError("expected OWNER/NAME")
+    return value
+
+
+def _sha(value: str) -> str:
+    if not SHA_RE.match(value):
+        raise argparse.ArgumentTypeError("expected a full 40-character commit SHA")
+    return value
+
+
+def _slug(value: str) -> str:
+    if not SLUG_RE.match(value):
+        raise argparse.ArgumentTypeError("expected an app slug")
+    return value
+
+
+def _positive(value: str) -> int:
+    if not value.isdigit() or int(value) < 1:
+        raise argparse.ArgumentTypeError("expected a positive number")
+    return int(value)
+
+
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="crew-v2")
     commands = parser.add_subparsers(dest="command", required=True)
     rev = commands.add_parser("review", help="review base...head and write a run record")
@@ -26,27 +70,114 @@ def main(argv: Sequence[str] | None = None) -> int:
     rev.add_argument("--model", default=DEFAULT_MODEL)
     rev.add_argument("--max-budget-usd", type=float, default=LIVE_BUDGET_USD)
     rev.add_argument("--record", type=Path, required=True, help="where to write the run record")
+
+    gate = commands.add_parser("gate", help="decide whether a pull request is reviewed (caps)")
+    gate.add_argument("--repo", type=_repo, required=True)
+    gate.add_argument("--pr", type=_positive, required=True)
+    gate.add_argument("--sha", type=_sha, required=True)
+    gate.add_argument("--app-slug", type=_slug, required=True)
+    gate.add_argument("--run-id", type=_positive, required=True)
+    gate.add_argument("--output", type=Path, required=True, help="the step's GITHUB_OUTPUT")
+
+    post = commands.add_parser("post-check", help="check a run record and post it as a check")
+    post.add_argument("--record", type=Path, required=True)
+    post.add_argument("--repo", type=_repo, required=True)
+    post.add_argument("--sha", type=_sha, required=True)
+    post.add_argument("--decision", choices=("review", "capped"), required=True)
+    post.add_argument("--reason", default="")
     eval_command.add_parser(commands)
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None, poster: Poster | None = None) -> int:
+    args = build_parser().parse_args(argv)
     if args.command == "eval":
         return eval_command.main(args)
+    if args.command == "gate":
+        return run_gate(args)
+    if args.command == "post-check":
+        return post_check(args, poster)
+    return run_review(args)
 
+
+def run_review(args: argparse.Namespace) -> int:
     issue: IssueSource = (
         FileIssueSource(args.issue_file) if args.issue_file else StaticIssueSource(None)
     )
+    api_key = os.environ.get("ANTHROPIC_API_KEY", "")
     request = ReviewRequest(
         repo=args.repo,
         base=args.base,
         head=args.head,
-        api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
+        api_key=api_key,
         issue=issue,
         model=args.model,
         max_budget_usd=args.max_budget_usd,
     )
     record = asyncio.run(review(request))
-    args.record.write_text(record.to_json() + "\n", encoding="utf-8")
+    text = record.to_json()
+    if api_key:
+        text = text.replace(api_key, "[redacted]")  # the record leaves this job (0007)
+    args.record.write_text(text + "\n", encoding="utf-8")
     print(f"crew-v2: {record.outcome}{': ' + record.reason if record.reason else ''}")
     return 0 if record.outcome is Outcome.PASS else 1
+
+
+def run_gate(args: argparse.Namespace) -> int:
+    api = GitHub(os.environ.get(TOKEN_ENV, ""))
+    today = datetime.now(UTC).date().isoformat()
+    head_checks, rounds, daily = gather(
+        api, args.repo, args.pr, args.sha, args.app_slug, args.run_id, today
+    )
+    decision = decide(head_checks, rounds, daily)
+    with args.output.open("a", encoding="utf-8") as out:
+        out.write(f"decision={decision.decision}\nreason={decision.reason}\n")
+    print(
+        f"crew-v2 gate: {decision.decision} ({decision.reason or 'ok'}); "
+        f"{rounds} rounds, {daily} today"
+    )
+    return 0
+
+
+def _record_for(args: argparse.Namespace) -> RunRecord:
+    if args.decision == "capped":
+        reason = args.reason if args.reason in CAP_REASONS else "capped"
+        return RunRecord(outcome=Outcome.CANNOT_RUN, reason=reason, head=args.sha)
+    if not args.record.is_file():
+        return invalid_record(args.sha, "no_record", "the model job left no record")
+    try:
+        return load_record(args.record.read_text(encoding="utf-8"), args.sha)
+    except RecordError as error:
+        return invalid_record(args.sha, "invalid_record", str(error))
+    except UnicodeDecodeError:
+        return invalid_record(args.sha, "invalid_record", "the record is not UTF-8")
+
+
+def _api_poster(token: str) -> Poster:
+    api = GitHub(token)
+
+    def send(path: str, body: dict[str, Any]) -> None:
+        api.post(path, body)
+
+    return send
+
+
+def post_check(args: argparse.Namespace, poster: Poster | None = None) -> int:
+    token = os.environ.get(TOKEN_ENV, "")
+    record = _record_for(args)
+    payload = check_run(record, args.sha)
+    rules = screen(payload, [token, os.environ.get(CLIENT_ID_ENV, "")], load_scanner())
+    if rules:
+        payload = withhold(payload, record, rules)
+    try:
+        send = poster or _api_poster(token)
+        send(f"/repos/{args.repo}/check-runs", payload)
+    except GitHubError as error:
+        print(f"crew-v2 post-check: {error}", file=sys.stderr)
+        return 1
+    withheld = " (output withheld)" if rules else ""
+    print(f"crew-v2 post-check: {record.outcome} -> {payload['conclusion']}{withheld}")
+    return 0
 
 
 if __name__ == "__main__":

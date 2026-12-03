@@ -1,0 +1,119 @@
+"""The trusted workflow's run caps (0008, 0009, 0019): pure decisions over API lists.
+
+Order: no run on a commit that already has a verdict (skip, nothing posted);
+then at most three model rounds per pull request; then at most ten model runs
+a day. A capped run still gets a check, posted as cannot_run.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import Any, Protocol, cast
+
+from crew_v2.github.check import CHECK_NAME, VERDICTS, parse_external_id
+
+MAX_ROUNDS = 3
+MAX_DAILY = 10
+WORKFLOW_FILE = "review.yml"
+MODEL_JOB = "review: model"
+
+
+@dataclass(frozen=True)
+class Decision:
+    decision: str  # review, skip or capped
+    reason: str
+
+
+def dicts(items: Iterable[Any]) -> list[dict[str, Any]]:
+    """The items of an API list that are objects."""
+    return [cast(dict[str, Any], item) for item in items if isinstance(item, dict)]
+
+
+def app_checks(check_runs: Iterable[Any], app_slug: str) -> list[dict[str, Any]]:
+    """The review checks posted by the reviewer's own app; same-named others are ignored."""
+    out: list[dict[str, Any]] = []
+    for run in dicts(check_runs):
+        app = dicts([run.get("app")])
+        if run.get("name") == CHECK_NAME and app and app[0].get("slug") == app_slug:
+            out.append(run)
+    return out
+
+
+def has_verdict(checks: Iterable[dict[str, Any]]) -> bool:
+    """A verdict is pass, fail, protected or incomplete; cannot_run and crashed may be retried."""
+    for run in checks:
+        parsed = parse_external_id(run.get("external_id"))
+        if parsed and parsed[0] in VERDICTS:
+            return True
+    return False
+
+
+def model_rounds(checks: Iterable[dict[str, Any]]) -> int:
+    return sum(1 for run in checks if (p := parse_external_id(run.get("external_id"))) and p[1])
+
+
+def model_job_ran(job: dict[str, Any]) -> bool:
+    """A model job counts unless it was skipped; queued and running ones count."""
+    if job.get("name") != MODEL_JOB:
+        return False
+    return not (job.get("status") == "completed" and job.get("conclusion") == "skipped")
+
+
+def decide(
+    head_checks: list[dict[str, Any]],
+    rounds: int,
+    daily: int,
+    max_rounds: int = MAX_ROUNDS,
+    max_daily: int = MAX_DAILY,
+) -> Decision:
+    if has_verdict(head_checks):
+        return Decision("skip", "the head commit already has a verdict")
+    if rounds >= max_rounds:
+        return Decision("capped", "round_cap")
+    if daily >= max_daily:
+        return Decision("capped", "daily_cap")
+    return Decision("review", "")
+
+
+class Reader(Protocol):
+    def paged(self, path: str, params: dict[str, str], key: str | None = None) -> list[Any]: ...
+
+
+def _checks(api: Reader, repo: str, sha: str, app_slug: str) -> list[dict[str, Any]]:
+    runs = api.paged(
+        f"/repos/{repo}/commits/{sha}/check-runs",
+        {"check_name": CHECK_NAME, "filter": "all"},
+        key="check_runs",
+    )
+    return app_checks(runs, app_slug)
+
+
+def gather(
+    api: Reader, repo: str, pr: int, sha: str, app_slug: str, run_id: int, today: str
+) -> tuple[list[dict[str, Any]], int, int]:
+    """(the head's app checks, model rounds on the pull request, model jobs today).
+
+    Rounds are counted on the pull request's current commits, so a rebase
+    starts the count again (0018: a rebased re-review is not a round).
+    """
+    head_checks = _checks(api, repo, sha, app_slug)
+    commits = api.paged(f"/repos/{repo}/pulls/{pr}/commits", {})
+    rounds = 0
+    for commit in dicts(commits):
+        commit_sha = commit.get("sha")
+        if isinstance(commit_sha, str):
+            checks = head_checks if commit_sha == sha else _checks(api, repo, commit_sha, app_slug)
+            rounds += model_rounds(checks)
+    runs = api.paged(
+        f"/repos/{repo}/actions/workflows/{WORKFLOW_FILE}/runs",
+        {"created": f">={today}"},
+        key="workflow_runs",
+    )
+    daily = 0
+    for run in dicts(runs):
+        if run.get("id") == run_id or not isinstance(run.get("id"), int):
+            continue
+        jobs = api.paged(f"/repos/{repo}/actions/runs/{run['id']}/jobs", {}, key="jobs")
+        daily += sum(1 for job in dicts(jobs) if model_job_ran(job))
+    return head_checks, rounds, daily

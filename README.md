@@ -2,7 +2,7 @@
 
 A service built on the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python) that works beside an AI coding crew. Its first job is an independent code reviewer whose verdict GitHub requires before `main` moves. A groomer and an on-call agent may follow.
 
-**Status:** milestone 1a, step 3: the reviewer core and the public eval sets are built and swept (results below), and the enforcement spike has run (results in [0005](docs/decisions/0005-pull-request-for-review-fast-forward-for-merge.md), consequences in [0018](docs/decisions/0018-what-the-enforcement-spike-changed.md)). Nothing posts a verdict yet. The plan and its reasons are in [`docs/decisions/`](docs/decisions/README.md); [0012](docs/decisions/0012-milestone-1-the-reviewer.md) has the build order.
+**Status:** milestone 1a, step 3: the reviewer core and the public eval sets are built and swept (results below), and the enforcement spike has run (results in [0005](docs/decisions/0005-pull-request-for-review-fast-forward-for-merge.md), consequences in [0018](docs/decisions/0018-what-the-enforcement-spike-changed.md)). The reviewer's app and workflow are built for shadow mode on this repository ([0019](docs/decisions/0019-the-reviewers-app-and-workflow-as-built.md)); nothing requires its check yet. The plan and its reasons are in [`docs/decisions/`](docs/decisions/README.md); [0012](docs/decisions/0012-milestone-1-the-reviewer.md) has the build order.
 
 ## Who wrote what
 
@@ -34,6 +34,15 @@ ANTHROPIC_API_KEY=... uv run crew-v2 review --base main --head HEAD --issue-file
 ```
 
 The tests run the bundled Claude Code CLI against a scripted fake of the API on 127.0.0.1, so they need no key and no network. `tests/test_reviewer_isolation.py` checks the isolation. It plants hooks, an `env` redirect, an MCP server, a symlink and a CLAUDE.md canary on a branch, and checks that none of them takes effect.
+
+## In shadow on this repository
+
+When the owner opens a ready pull request here, or adds the `re-review` label, [`.github/workflows/review.yml`](.github/workflows/review.yml) reviews it. The workflow runs from `main` under `pull_request_target`. It posts the verdict as the check `crew-v2 review` from the reviewer's own GitHub App ([0019](docs/decisions/0019-the-reviewers-app-and-workflow-as-built.md)):
+- only `pass` is a success;
+- a change to the workflows, hooks, privacy script or reviewer config fails as "owner push required", without a model call ([`.crew-v2/reviewer.toml`](.crew-v2/reviewer.toml));
+- at most three rounds per pull request and ten runs a day.
+
+Nothing requires the check yet. It becomes required only when the bar in [0008](docs/decisions/0008-shadow-first-then-required.md) is met.
 
 ## The public eval set
 

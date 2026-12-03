@@ -1,11 +1,12 @@
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 from claude_agent_sdk import ResultMessage
 
 from crew_v2.reviewer.record import Outcome, RunRecord, classify_error
-from crew_v2.reviewer.review import ModelRun, settle
+from crew_v2.reviewer.review import ModelRun, checkout_roots, settle
 
 GOOD: dict[str, Any] = {
     "summary": "ok",
@@ -126,6 +127,29 @@ def test_cost_is_recomputed_next_to_the_sdk_figure() -> None:
 )
 def test_budget_errors(text: str, kind: str) -> None:
     assert classify_error(text) == kind
+
+
+def test_scrub_rewrites_text_and_keeps_the_outcome() -> None:
+    record = RunRecord(
+        outcome=Outcome.FAIL,
+        error="read /t/x/checkout/a.py failed",
+        findings=[{"path": "/t/x/checkout/a.py", "line": 1, "rule": None}],
+        tool_calls=[{"tool": "Grep", "target": "/t/x/checkout", "allowed": True}],
+        cost_notes=["config in /t/x/claude-config"],
+    )
+    record.scrub(checkout_roots(Path("/t/x"), Path("/t/x/checkout")))
+    assert record.outcome is Outcome.FAIL
+    assert record.error == "read a.py failed"
+    assert record.findings[0] == {"path": "a.py", "line": 1, "rule": None}
+    assert record.tool_calls[0]["target"] == "."
+    assert record.cost_notes == ["config in <tmp>/claude-config"]
+
+
+def test_checkout_roots_longest_first() -> None:
+    roots = checkout_roots(Path("/t/x"), Path("/t/x/checkout"))
+    prefixes = [prefix for prefix, _ in roots]
+    assert prefixes == sorted(prefixes, key=len, reverse=True)
+    assert ("/t/x/checkout/", "") in roots and ("/t/x", "<tmp>") in roots
 
 
 def test_record_is_json() -> None:

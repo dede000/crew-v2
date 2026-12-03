@@ -1,0 +1,18 @@
+# The reviewer's config for this repository (0007, 0019), read from main.
+
+# A change to any of these is "owner push required": no model call.
+protected = [
+    ".github/**",
+    ".githooks/**",
+    "scripts/privacy_check.py",
+    "scripts/pr.py",
+    ".crew-v2/**",
+]
+
+# Generated or recorded files the reviewer skips.
+excluded = [
+    "uv.lock",
+    "evals/results/**",
+    "evals/real/*.json",
+    "evals/real/cases/*/witness.json",
+]

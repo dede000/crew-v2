@@ -1,0 +1,152 @@
+import json
+from typing import Any
+
+import pytest
+
+from crew_v2.github.check import check_run
+from crew_v2.github.redact import (
+    SCANNER_MISSING,
+    SECRET_RULE,
+    RecordError,
+    load_record,
+    load_scanner,
+    screen,
+    withhold,
+)
+from crew_v2.reviewer.record import Outcome, RunRecord
+
+SHA = "b" * 40
+# Built from parts, as in test_privacy_check.py, so the source itself stays clean.
+AT = "@"
+LEAKED_MAIL = "mail someone" + AT + "mail-provider.de"
+LEAKED_IP = "connect 10.1" + ".2.3 failed"
+LEAKED_KEY = "a key sk-" + "ant-" + "a" * 30
+MUST_FIX = {
+    "path": "src/a.py",
+    "line": 2,
+    "severity": "must_fix",
+    "title": "off by one",
+    "body": "the last item is dropped",
+    "rule": None,
+}
+
+
+def record_data(**fields: Any) -> dict[str, Any]:
+    base = RunRecord(
+        outcome=Outcome.FAIL,
+        reason="must-fix findings",
+        head=SHA,
+        summary="one bug",
+        done_when="no",
+        done_when_reason="drops an item",
+        findings=[MUST_FIX],
+        model_called=True,
+        tool_calls=[
+            {"tool": "Read", "target": "src/a.py", "allowed": True, "reason": "", "duration_ms": 3}
+        ],
+        tokens={"claude-sonnet-5-5": {"input": 10}},
+        cost_usd=0.02,
+    )
+    data = json.loads(base.to_json())
+    data.update(fields)
+    return data
+
+
+def test_a_good_record_loads() -> None:
+    record = load_record(json.dumps(record_data()), SHA)
+    assert record.outcome is Outcome.FAIL
+    assert record.findings == [MUST_FIX]
+    assert record.model_called
+
+
+def test_a_pass_without_a_model_loads() -> None:
+    data = json.loads(
+        RunRecord(outcome=Outcome.PASS, reason="no reviewable changes", head=SHA).to_json()
+    )
+    assert load_record(json.dumps(data), SHA).outcome is Outcome.PASS
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not json",
+        "[]",
+        json.dumps({**record_data(), "extra": 1}),
+        json.dumps({k: v for k, v in record_data().items() if k != "error"}),
+        json.dumps(record_data(num_turns="3")),
+        json.dumps(record_data(model_called="yes")),
+        json.dumps(record_data(outcome="great")),
+        json.dumps(record_data(head="c" * 40)),
+        json.dumps(record_data(record_version=2)),
+        json.dumps(record_data(findings=[{**MUST_FIX, "severity": "blocker"}])),
+        json.dumps(record_data(findings=[])),  # a fail without a must-fix finding
+        json.dumps(record_data(outcome="pass")),  # a pass with a must-fix finding
+        json.dumps(record_data(tool_calls=[{"tool": "Read"}])),
+        json.dumps(record_data(cost_usd=-1)),
+        json.dumps(record_data(tokens={"m": {"input": "many"}})),
+        json.dumps(record_data(served_models=["x"] * 501)),
+    ],
+)
+def test_bad_records_are_refused(text: str) -> None:
+    with pytest.raises(RecordError):
+        load_record(text, SHA)
+
+
+def test_long_text_is_capped() -> None:
+    record = load_record(json.dumps(record_data(error="e" * 10_000)), SHA)
+    assert len(record.error) == 5000
+
+
+def payload_with(**fields: Any) -> dict[str, Any]:
+    return check_run(RunRecord(outcome=Outcome.FAIL, head=SHA, **fields), SHA)
+
+
+def test_a_clean_payload_passes() -> None:
+    record = load_record(json.dumps(record_data()), SHA)
+    assert screen(check_run(record, SHA), ["a-long-token-value"], load_scanner()) == []
+
+
+@pytest.mark.parametrize(
+    ("fields", "rule"),
+    [
+        ({"summary": LEAKED_MAIL}, "e-mail address outside the allowed domains"),
+        ({"error": LEAKED_IP}, "IP address outside the documentation ranges"),
+        ({"error": "see /home/runner/work/x"}, "a local file path"),
+        ({"error": "see /private/var/folders/x/T/crew-v2-1/checkout/a.py"}, "a local file path"),
+        ({"cost_notes": ["C:\\Users\\x"]}, "a local file path"),
+        (
+            {"summary": LEAKED_KEY},
+            "secret shape (anthropic-key)",
+        ),
+        ({"summary": "it is s3cr3t-value-1234 here"}, SECRET_RULE),
+    ],
+)
+def test_screen_finds_what_must_not_be_posted(fields: dict[str, Any], rule: str) -> None:
+    rules = screen(payload_with(**fields), ["s3cr3t-value-1234", ""], load_scanner())
+    assert rule in rules
+
+
+def test_paths_relative_to_the_repository_pass() -> None:
+    payload = payload_with(
+        error="src/crew_v2/cli.py and .github/workflows/ci.yml, https://github.com/a/b"
+    )
+    assert screen(payload, [], load_scanner()) == []
+
+
+def test_json_escapes_are_not_windows_paths() -> None:
+    payload = payload_with(summary="Fix:\nthe thing", error='said "a:\\b"')
+    assert screen(payload, [], load_scanner()) == []
+
+
+def test_no_scanner_withholds() -> None:
+    assert screen(payload_with(), [], None) == [SCANNER_MISSING]
+
+
+def test_withhold_keeps_the_verdict_and_drops_the_text() -> None:
+    record = RunRecord(outcome=Outcome.FAIL, head=SHA, summary=LEAKED_MAIL)
+    payload = check_run(record, SHA)
+    held = withhold(payload, record, ["e-mail address outside the allowed domains"])
+    assert held["conclusion"] == "failure"
+    assert held["external_id"] == payload["external_id"]
+    assert "someone" not in json.dumps(held)
+    assert "text" not in held["output"] and "annotations" not in held["output"]

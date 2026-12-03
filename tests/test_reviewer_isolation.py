@@ -8,12 +8,16 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
+import os
+import re
 from pathlib import Path
 from typing import Any
 
 import pytest
 from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
 
+from crew_v2.github.check import check_run
+from crew_v2.github.redact import load_record, load_scanner, screen
 from crew_v2.reviewer.guard import ISSUE_TOOL, OUTPUT_TOOL, Guard
 from crew_v2.reviewer.issue import StaticIssueSource, issue_server
 from crew_v2.reviewer.options import build_options
@@ -179,6 +183,22 @@ def test_branch_settings_never_load_and_the_review_completes(tmp_path: Path) -> 
     calls = [(c["tool"], c["allowed"]) for c in record.tool_calls]
     assert (ISSUE_TOOL, True) in calls and ("Read", False) in calls
     assert len(record.prompt_version) == 12 and record.sdk_version and record.cli_version
+    assert record.model_called
+
+    # The record is posted publicly: no absolute path of the runner survives (0019).
+    text = record.to_json()
+    assert str(tmp_path) not in text and os.path.realpath(tmp_path) not in text
+    assert not re.search(r'"/(?:private|var|tmp|Users|home)/', text)
+    targets = [c["target"] for c in record.tool_calls]
+    assert "<outside the checkout>" in targets
+    assert_postable(record)
+
+
+def assert_postable(record: RunRecord) -> None:
+    """A real record passes the posting job's checks unchanged (0019)."""
+    posted = load_record(record.to_json(), record.head)
+    assert (posted.outcome, posted.findings) == (record.outcome, record.findings)
+    assert screen(check_run(posted, record.head), [], load_scanner()) == []
 
 
 def _options_for(
@@ -308,6 +328,7 @@ def test_the_read_budget_ends_the_run_without_a_verdict(tmp_path: Path) -> None:
         api.close()
         fixture.redirect.close()
     assert (record.outcome, record.reason) == (Outcome.INCOMPLETE, "read_budget")
+    assert_postable(record)
     calls = [(c["tool"], c["allowed"], c["reason"]) for c in record.tool_calls]
     assert calls[:2] == [("Grep", True, ""), ("Read", False, "read budget spent")]
     assert record.findings == []
@@ -332,3 +353,4 @@ def test_a_budget_stop_is_cannot_run_with_a_record(tmp_path: Path) -> None:
     assert (record.outcome, record.reason) == (Outcome.CANNOT_RUN, "credit_low")
     assert record.conclusion == "failure"
     assert json.loads(record.to_json())["outcome"] == "cannot_run"
+    assert_postable(record)

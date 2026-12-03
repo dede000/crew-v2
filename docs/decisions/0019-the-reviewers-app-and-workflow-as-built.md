@@ -1,0 +1,67 @@
+# 0019 The reviewer's app and workflow as built
+
+- Status: decided
+- Date: 2026-12-03
+
+## Context
+0012 step 3 puts the reviewer in shadow on this repository's own pull requests: its real verdict, posted by its own app under the final check name, with nothing requiring it yet (0008). The enforcement spike settled the trigger and the policies (0005's table, 0018). This record says what was built and what the public check output holds.
+
+## Decision
+**The app.** `crew-v2-reviewer`, installed on this repository only, with Checks write and Metadata read, and no webhook. Its private key and Client ID are secrets of the `review-post` environment.
+
+**The trigger.** `.github/workflows/review.yml` runs on `pull_request_target` (`opened`, `ready_for_review`, `labeled`), so GitHub always runs main's copy of the file. Two enforced repository Actions policies (0018) allow `pull_request_target` for that file and the owner only, and every other event for every other file. A re-review is asked for by adding the `re-review` label; to ask again, the owner removes it and adds it again. New commits alone start nothing.
+
+**The environments.** `review-model` holds the API key and `review-post` holds the app's Client ID and key. Each admits only main, with admin bypass off. A branch's `pull_request` or `push` job that names them is refused before any step runs (0005's table).
+
+**Three jobs,** with `permissions: {}` at the top and only the permissions each job needs:
+1. **`review: gate`:** no environment and no secret. Its token reads checks, Actions runs and the pull request. It decides `review`, `skip` or `capped`.
+2. **`review: model`:** `review-model` and `contents: read`.
+   - It checks out main with full history and no persisted credentials, and fetches the pull request's head by SHA, as data.
+   - It runs `crew-v2 review` on `$GITHUB_SHA...head` with Sonnet 5.5 and the $0.75 run cap. The base is main now, so the config and instructions are main's.
+   - Exit code 1 is a verdict, not a failure, so the job stays green whenever a record exists. The record is kept as an artifact for 90 days.
+3. **`review: post`:** `review-post` and `contents: read`.
+   - It downloads the record and mints an installation token for this repository with Checks write only.
+   - It checks the record, then posts the check.
+
+**Guards on every job.** The head repository is this one (no forks), the actor is the owner, the pull request is not a draft, and a `labeled` event counts only for `re-review`. Event text reaches scripts only through `env`, never as an expression inside `run:`. No cache is used anywhere. Every action is pinned by full SHA, and the repository requires SHA pinning.
+
+**The caps,** decided by `crew-v2 gate` from the API, in this order:
+1. **Skip:** the head already has a verdict from the app (pass, fail, protected or incomplete). Nothing is posted. A `cannot_run` or `crashed` check is not a verdict, so the label can retry it.
+2. **Round cap:** three model runs on the pull request's current commits.
+3. **Daily cap:** ten model jobs of this workflow today (UTC).
+
+A capped run posts `cannot_run` (`round_cap` or `daily_cap`), which says the pull request goes to the owner. One run per pull request is in flight at a time (a `concurrency` group that never cancels a paid run).
+
+**The check.** It is named `crew-v2 review` and sits on the head SHA. Only `pass` is a success; `fail`, `protected`, `incomplete`, `cannot_run` and `crashed` are failures, never neutral (0008). Its `external_id` marks the outcome and whether the model ran, which the gate reads.
+
+**What the public check holds:**
+- the verdict and reason;
+- the model's summary and its view of "done when";
+- a table of findings, with annotations on their lines (at most 50);
+- the cost, and the model, prompt, SDK and CLI versions;
+- the run record as JSON, within GitHub's 65,535 characters.
+
+Records carry paths relative to the checkout: the reviewer rewrites the runner's temporary paths at the source, and a read outside the checkout is recorded only as `<outside the checkout>`. The model job also strips its own API key from the record.
+
+**Before posting,** the posting job treats the record as untrusted (0007):
+- **It checks the record.** Every field is checked for type and length. The record must be for the head commit. The findings must pass the schema again, and the verdict must match them. Any problem posts `crashed`.
+- **It screens the output.** The privacy script's generic rules run over everything the check would publish: e-mail addresses, secret shapes, IP addresses and local hostnames. So do a rule for local file paths and exact matches of the job's own token and Client ID.
+- **On a hit,** the verdict and conclusion are posted with the text withheld. The record stays in the artifact.
+
+The app's private key is passed only to the token action, never to a step that reads the record.
+
+**The issue.** On this repository the pull request's title and body stand in for the linked issue; the GitHub issue fetcher waits for step 4.
+
+## Alternatives rejected
+- **A job named `crew-v2 review`.** It would collide with the check that step 6 pins to the app.
+- **The private key in the posting step's environment,** for an exact-match check. A step that reads untrusted data would then hold a long-lived key rather than a short-lived token. The model job never holds the key, so a record cannot carry it.
+- **Rounds counted over every run for the pull request number.** A rebase would use up a round, against 0018.
+- **`github.event.pull_request.base.sha` as the base.** It can be older than main, so the config would come from an old commit.
+- **A review on every push.** 0008 runs on ready and on the re-review signal only.
+
+## Consequences
+- The pull request that adds `review.yml` is not reviewed by it: `pull_request_target` runs main's copy.
+- A rebase replaces the pull request's commits, so the round count starts again. Only the owner can start a run here, and the daily cap bounds the cost. The consumer's caps are decided in milestone 1b.
+- Two pull requests can pass the daily cap at the same moment; that costs at most one extra run.
+- A finding that names a local path or an address withholds that check's text, by design.
+- Nothing requires the check until step 6 (0012). The trial's minutes and cost are added below once it has run.
