@@ -205,7 +205,13 @@ def test_the_post_job_deletes_the_raw_record_after_posting(flow: dict[str, Any])
     assert dropped > posted
     drop = steps(flow, "post")[dropped]
     assert drop["env"]["GH_TOKEN"] == "${{ github.token }}"
-    assert str(drop["if"]).startswith("always() && ")  # also when posting failed
+    condition = " ".join(str(drop["if"]).split())
+    assert condition.startswith("always() && ")  # also when posting failed...
+    # ...unless the record passed the screen clean: then a re-run can still post it.
+    assert (
+        "(steps.post.outcome == 'success' || steps.post.outputs.screened != 'clean')" in condition
+    )
+    assert '--output "$GITHUB_OUTPUT"' in steps(flow, "post")[posted]["run"]
     post = steps(flow, "post")[posted]
     assert '--app-slug "$REVIEW_APP_SLUG"' in post["run"]
 

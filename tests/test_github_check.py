@@ -1,4 +1,5 @@
 import json
+import re
 from typing import Any
 
 import pytest
@@ -104,8 +105,8 @@ def test_summary_escapes_table_cells_and_mentions() -> None:
         summary="hi @team",
     )
     text = summary(record)
-    assert "a \\| b &lt;img src=x&gt; &#64;someone next &amp;\\#64;x" in text
-    assert "@" not in text
+    assert "a \\| b &lt;img src=x&gt; @" + ZERO_WIDTH + "someone next &amp;\\#64;x" in text
+    assert re.search("@(?!" + ZERO_WIDTH + ")", text) is None  # no live mention
     assert "Shadow mode" in text
 
 

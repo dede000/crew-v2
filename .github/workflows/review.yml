@@ -187,6 +187,7 @@ jobs:
           private-key: ${{ secrets.REVIEW_APP_PRIVATE_KEY }}
           permission-checks: write
       - name: Check the record and post the verdict
+        id: post
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           REVIEW_APP_CLIENT_ID: ${{ secrets.REVIEW_APP_CLIENT_ID }}
@@ -201,10 +202,14 @@ jobs:
           uv run --no-sync crew-v2 post-check --record "$RUNNER_TEMP/record/record.json"
           --repo "$REPO" --sha "$HEAD_SHA" --decision "$DECISION" --reason "$REASON"
           --model-job "$MODEL_JOB" --run-id "$GITHUB_RUN_ID" --model-attempt "$MODEL_ATTEMPT"
-          --app-slug "$REVIEW_APP_SLUG"
+          --app-slug "$REVIEW_APP_SLUG" --output "$GITHUB_OUTPUT"
       - name: Delete the raw record (a public artifact; the check holds what may be shown)
-        # Also when posting failed: a withheld text must not stay downloadable.
-        if: always() && needs.gate.outputs.decision == 'review'
+        # After a post, and whenever the screen did not pass it clean (a withheld text
+        # must not stay downloadable). A clean record whose post failed is kept for its
+        # day, so re-running this job posts it without a new model run.
+        if: >-
+          always() && needs.gate.outputs.decision == 'review'
+          && (steps.post.outcome == 'success' || steps.post.outputs.screened != 'clean')
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

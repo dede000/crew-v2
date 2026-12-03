@@ -214,6 +214,12 @@ def test_paths_relative_to_the_repository_pass() -> None:
     assert screen(payload, [], load_scanner()) == []
 
 
+def test_routes_are_not_local_paths() -> None:
+    payload = payload_with(summary="the handler for /users/:id drops auth")
+    assert "a local file path" not in screen(payload, [], load_scanner())
+    assert "a local file path" in screen(payload_with(error="c:\\users\\x"), [], load_scanner())
+
+
 def test_json_escapes_are_not_windows_paths() -> None:
     payload = payload_with(summary="Fix:\nthe thing", error='said "a:\\b"')
     assert screen(payload, [], load_scanner()) == []
@@ -239,7 +245,7 @@ def test_an_address_escaped_in_the_table_and_cut_from_the_text_is_still_found() 
     findings.append({**long, "title": "write to someone" + AT + "mail-provider.de"})
     record = load_record(json.dumps(record_data(findings=findings)), SHA)
     payload = check_run(record, SHA, 1)
-    assert "someone" + AT not in payload["output"]["summary"]  # escaped as an entity
+    assert "someone" + AT + "mail" not in payload["output"]["summary"]  # mention broken
     assert "mail-provider" not in payload["output"]["text"]  # cut to fit
     rule = "e-mail address outside the allowed domains"
     # Found both ways: in the payload as GitHub renders it, and in the raw record.

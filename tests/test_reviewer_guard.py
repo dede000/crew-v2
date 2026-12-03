@@ -61,6 +61,7 @@ def test_allowed(guard: Guard, checkout: Path, tool: str, args: dict[str, Any]) 
         ("Read", {"file_path": "~/.bashrc"}, "outside the checkout"),
         ("Read", {"file_path": "~runner/.bashrc"}, "outside the checkout"),
         ("Read", {"file_path": "~"}, "outside the checkout"),
+        ("Read", {"file_path": "~runner"}, "outside the checkout"),
         ("Read", {"file_path": "file-link"}, "outside the checkout"),
         ("Read", {"file_path": "dir-link/secret.txt"}, "outside the checkout"),
         ("Grep", {"pattern": "x", "path": "dir-link"}, "outside the checkout"),
