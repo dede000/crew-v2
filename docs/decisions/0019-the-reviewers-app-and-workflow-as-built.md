@@ -81,4 +81,11 @@ The app's private key is passed only to the token action, never to a step that r
 - `uv.lock` is protected, not excluded: it decides what every workflow installs, the review jobs included, so a lockfile change needs the owner's push.
 - The reviewer's own code (`src/crew_v2/**`), `pyproject.toml`, `.python-version`, `.python-versions`, `uv.toml` and all of `scripts/` are protected: the review jobs run them from main, `cli.py` imports the evals package at start-up, `.python-version` picks every job's interpreter, `uv.toml` sets uv's package index, Python mirror and version, and the posting job puts `scripts/` on the import path ahead of the standard library, so a change to any of it changes what the trusted jobs do. The reviewer therefore never reviews itself; the owner reviews those changes.
 - Most of this repository is protected, so most of its own pull requests come back "protected" without a model call; the model reviews mainly docs, tests and eval data here. The shadow run on crew-v2 therefore tests the plumbing (gate, caps, posting, screening, deletion) more than the quality of verdicts, which has to come from the evals and from the consumer in milestone 1b.
-- Nothing requires the check until step 6 (0012). The trial's minutes and cost are added below once it has run.
+- Nothing requires the check until step 6 (0012).
+
+## Trial
+On 2026-12-03, a one-line docs pull request (#10):
+- **Opened:** `cannot_run: api_error`. The stored API key was the Console's shortened display (72 characters ending in an ellipsis), so the API refused it before any model turn; cost $0. The rest held: one `crew-v2 review` check from `crew-v2-reviewer`, no path or secret in it, and the raw record deleted after posting.
+- **The `re-review` label,** after the owner stored the full key: `pass`, $0.028, 6 turns, about 10 s in the model. The run took about 1 min 50 s (gate 14 s, model 27 s, post 53 s); a public repository is billed no minutes. The pass replaced the `cannot_run` as the check GitHub shows.
+- **Nothing ran when it should not:** another label skipped every job; `re-review` again on the passed head made the gate skip, with no new check; on a draft every job was skipped; marking it ready again made the gate skip.
+- **To change:** the refused key counted as a round and a daily run, though no model ran. Counting is the safe direction; a run with no tokens should not count. This goes to the follow-up pull request.
