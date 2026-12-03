@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from enum import Enum, StrEnum
 from typing import Any, cast
@@ -87,20 +88,43 @@ class RunRecord:
         The check output is public, so a record carries paths relative to the
         checkout, never the runner's temporary directory (0019).
         """
+
+        def replace(text: str) -> str:
+            for prefix, stand_in in roots:
+                text = text.replace(prefix, stand_in)
+            return text
+
+        self._rewrite(replace)
+
+    def redact(self, secret: str, stand_in: str = "[redacted]") -> None:
+        """Remove a secret from every text field, also a start of it cut off by a length cap."""
+        if len(secret) >= MIN_SECRET:
+            self._rewrite(lambda text: _without(text, secret, stand_in))
+
+    def _rewrite(self, change: Callable[[str], str]) -> None:
         for name, value in vars(self).items():
-            setattr(self, name, _scrubbed(value, roots))
+            setattr(self, name, _rewritten(value, change))
 
 
-def _scrubbed(value: Any, roots: list[tuple[str, str]]) -> Any:
+MIN_SECRET = 8
+
+
+def _without(text: str, secret: str, stand_in: str) -> str:
+    text = text.replace(secret, stand_in)
+    for size in range(len(secret) - 1, MIN_SECRET - 1, -1):
+        if text.endswith(secret[:size]):
+            return text[:-size] + stand_in
+    return text
+
+
+def _rewritten(value: Any, change: Callable[[str], str]) -> Any:
     if isinstance(value, Enum):  # Outcome is a StrEnum: keep the member
         return value
     if isinstance(value, str):
-        for prefix, stand_in in roots:
-            value = value.replace(prefix, stand_in)
-        return value
+        return change(value)
     if isinstance(value, list):
-        return [_scrubbed(item, roots) for item in cast(list[Any], value)]
+        return [_rewritten(item, change) for item in cast(list[Any], value)]
     if isinstance(value, dict):
         items = cast(dict[str, Any], value).items()
-        return {key: _scrubbed(item, roots) for key, item in items}
+        return {key: _rewritten(item, change) for key, item in items}
     return value

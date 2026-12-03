@@ -113,10 +113,14 @@ async def review(request: ReviewRequest, environ: Mapping[str, str] | None = Non
         record.error = str(error)[:500]
     finally:
         record.duration_ms = int((time.monotonic() - started) * 1000)
+        record.redact(request.api_key)  # before anything writes or posts the record (0007)
     return record
 
 
 async def _review(request: ReviewRequest, record: RunRecord, environ: Mapping[str, str]) -> None:
+    # The commit asked for, until it resolves: a run that stops early still names it,
+    # so the posting job can match the record to the head (0019).
+    record.head = request.head
     if not request.api_key:
         record.outcome, record.reason = Outcome.CANNOT_RUN, "no_api_key"
         return
@@ -149,35 +153,44 @@ async def _review(request: ReviewRequest, record: RunRecord, environ: Mapping[st
     texts = base_texts(repo, base, config, paths)
     with tempfile.TemporaryDirectory(prefix="crew-v2-") as tmp:
         checkout = Path(tmp, "checkout")
-        config_dir = Path(tmp, "claude-config")
-        checkout.mkdir()
-        config_dir.mkdir()
-        record.skipped_paths = export_tree(repo, head, checkout)
-        guard = Guard(checkout, config.excluded, config.read_budget)
-        options = build_options(
-            cwd=checkout,
-            config_dir=config_dir,
-            model=request.model,
-            api_key=request.api_key,
-            guard=guard,
-            issue=issue_server(request.issue),
-            system_prompt=SYSTEM_PROMPT,
-            max_turns=config.max_turns,
-            max_budget_usd=request.max_budget_usd,
-            base_url=request.base_url,
-        )
-        prompt = build_request(
-            diff=diff,
-            must_fix=config.must_fix,
-            instructions=texts.instructions,
-            rules=texts.rules,
-            skipped=record.skipped_paths,
-        )
-        record.model_called = True
-        run = await run_model(prompt, options)
-        record.tool_calls = guard.log()
-        settle(record, run, guard.budget_hit)
-        record.scrub(checkout_roots(Path(tmp), checkout))
+        guard: Guard | None = None
+        try:
+            config_dir = Path(tmp, "claude-config")
+            checkout.mkdir()
+            config_dir.mkdir()
+            record.skipped_paths = export_tree(repo, head, checkout)
+            guard = Guard(checkout, config.excluded, config.read_budget)
+            options = build_options(
+                cwd=checkout,
+                config_dir=config_dir,
+                model=request.model,
+                api_key=request.api_key,
+                guard=guard,
+                issue=issue_server(request.issue),
+                system_prompt=SYSTEM_PROMPT,
+                max_turns=config.max_turns,
+                max_budget_usd=request.max_budget_usd,
+                base_url=request.base_url,
+            )
+            prompt = build_request(
+                diff=diff,
+                must_fix=config.must_fix,
+                instructions=texts.instructions,
+                rules=texts.rules,
+                skipped=record.skipped_paths,
+            )
+            record.model_called = True
+            run = await run_model(prompt, options)
+            record.tool_calls = guard.log()
+            settle(record, run, guard.budget_hit)
+        except Exception as error:
+            # Caught here, not in review(), so the temp paths in its text are scrubbed too.
+            record.outcome, record.reason = Outcome.CRASHED, type(error).__name__
+            record.error = str(error)[:500]
+            if guard is not None:
+                record.tool_calls = guard.log()
+        finally:
+            record.scrub(checkout_roots(Path(tmp), checkout))
 
 
 def checkout_roots(tmp: Path, checkout: Path) -> list[tuple[str, str]]:
