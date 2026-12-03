@@ -26,32 +26,40 @@ CAP_REASONS = {
     "round_cap": "three rounds of review already ran on this pull request",
     "daily_cap": "the daily cap of review runs is reached",
 }
+# The gate said no for a reason the owner can clear: the re-review label tries again.
+RETRY_REASONS = {
+    "gate_error": "the gate could not read GitHub; add the re-review label again",
+    "stale_gate": "a re-run of failed jobs skips the gate; re-run all jobs or add the label again",
+    "old_run": "a run from an earlier day cannot be re-run; add the re-review label again",
+}
+REASONS = {**CAP_REASONS, **RETRY_REASONS}
 # Markdown that could render as HTML, a mention or a table break.
 CELL_ESCAPES = (("\\", "\\\\"), ("|", "\\|"), ("<", "&lt;"), (">", "&gt;"), ("@", "&#64;"))
 
 
-def external_id(record: RunRecord, run_id: int) -> str:
-    """Marks the outcome, whether the model ran and the workflow run, for the gate.
+def external_id(record: RunRecord, run_id: int, model_attempt: int) -> str:
+    """Marks the outcome, whether the model ran, and which model run, for the gate.
 
-    The run id lets the gate count a model run once, however often its check
-    was posted (a re-run of the posting job posts again).
+    The workflow run id and the model job's attempt name one model run: a
+    re-run of the posting job alone posts the same pair again and is counted
+    once, a re-run that runs the model again is a new pair (0019).
     """
     ran = "model" if record.model_called else "nomodel"
-    return f"{EXTERNAL_ID_PREFIX}:{record.outcome.value}:{ran}:{run_id}"
+    return f"{EXTERNAL_ID_PREFIX}:{record.outcome.value}:{ran}:{run_id}:{model_attempt}"
 
 
-def parse_external_id(value: str | None) -> tuple[Outcome, bool, int] | None:
-    """(outcome, model ran, workflow run id) from an external id this module wrote, else None."""
+def parse_external_id(value: str | None) -> tuple[Outcome, bool, int, int] | None:
+    """(outcome, model ran, run id, model attempt) from an id this module wrote, else None."""
     parts = (value or "").split(":")
     if (
-        len(parts) != 4
+        len(parts) != 5
         or parts[0] != EXTERNAL_ID_PREFIX
         or parts[2] not in ("model", "nomodel")
-        or not parts[3].isdigit()
+        or not (parts[3].isdigit() and parts[4].isdigit())
     ):
         return None
     try:
-        return Outcome(parts[1]), parts[2] == "model", int(parts[3])
+        return Outcome(parts[1]), parts[2] == "model", int(parts[3]), int(parts[4])
     except ValueError:
         return None
 
@@ -87,7 +95,7 @@ def summary(record: RunRecord) -> str:
     verdict = record.outcome.value.replace("_", " ")
     head = f"**Verdict: {verdict}**"
     if record.reason:
-        head += f" ({_cell(CAP_REASONS.get(record.reason, record.reason))})"
+        head += f" ({_cell(REASONS.get(record.reason, record.reason))})"
     lines = [head, "", SHADOW_NOTE]
     if record.outcome is Outcome.INCOMPLETE or record.reason in CAP_REASONS:
         lines += ["", OWNER_NOTE]
@@ -167,14 +175,16 @@ def line_annotations(record: RunRecord) -> list[dict[str, Any]]:
     return out
 
 
-def check_run(record: RunRecord, head_sha: str, run_id: int) -> dict[str, Any]:
+def check_run(
+    record: RunRecord, head_sha: str, run_id: int, model_attempt: int = 0
+) -> dict[str, Any]:
     """The body of POST /repos/{owner}/{repo}/check-runs."""
     return {
         "name": CHECK_NAME,
         "head_sha": head_sha,
         "status": "completed",
         "conclusion": record.conclusion,
-        "external_id": external_id(record, run_id),
+        "external_id": external_id(record, run_id, model_attempt),
         "output": {
             "title": title(record),
             "summary": summary(record),

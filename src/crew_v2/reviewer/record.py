@@ -107,11 +107,14 @@ class RunRecord:
 
 
 MIN_SECRET = 8
+# A cut-off start of a key is trimmed only this long: every Anthropic key begins
+# with the same public 13 characters, which harmless text may end with.
+MIN_CUT = 20
 
 
 def _without(text: str, secret: str, stand_in: str) -> str:
     text = text.replace(secret, stand_in)
-    for size in range(len(secret) - 1, MIN_SECRET - 1, -1):
+    for size in range(len(secret) - 1, MIN_CUT - 1, -1):
         if text.endswith(secret[:size]):
             return text[:-size] + stand_in
     return text
