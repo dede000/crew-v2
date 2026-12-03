@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass, field
-from enum import StrEnum
-from typing import Any
+from enum import Enum, StrEnum
+from typing import Any, cast
 
 
 class Outcome(StrEnum):
@@ -71,6 +71,7 @@ class RunRecord:
     cost_sdk_usd: float | None = None
     priced_at_list: bool = False
     cost_notes: list[str] = field(default_factory=_strs)
+    model_called: bool = False  # the model was started: the run counts as a round (0008)
 
     @property
     def conclusion(self) -> str:
@@ -79,3 +80,27 @@ class RunRecord:
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), indent=2, sort_keys=False)
+
+    def scrub(self, roots: list[tuple[str, str]]) -> None:
+        """Replace each (prefix, stand-in) in every text field.
+
+        The check output is public, so a record carries paths relative to the
+        checkout, never the runner's temporary directory (0019).
+        """
+        for name, value in vars(self).items():
+            setattr(self, name, _scrubbed(value, roots))
+
+
+def _scrubbed(value: Any, roots: list[tuple[str, str]]) -> Any:
+    if isinstance(value, Enum):  # Outcome is a StrEnum: keep the member
+        return value
+    if isinstance(value, str):
+        for prefix, stand_in in roots:
+            value = value.replace(prefix, stand_in)
+        return value
+    if isinstance(value, list):
+        return [_scrubbed(item, roots) for item in cast(list[Any], value)]
+    if isinstance(value, dict):
+        items = cast(dict[str, Any], value).items()
+        return {key: _scrubbed(item, roots) for key, item in items}
+    return value

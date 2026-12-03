@@ -71,6 +71,7 @@ def _deny(reason: str) -> HookJSONOutput:
 class Guard:
     def __init__(self, root: Path, excluded: tuple[str, ...], read_budget: int) -> None:
         self.root = Path(os.path.realpath(root))
+        self.given_root = Path(os.path.abspath(root))
         self.excluded = excluded
         self.read_budget = read_budget
         self.reads = 0
@@ -116,6 +117,30 @@ class Guard:
             return "the path is excluded from the review"
         return None
 
+    def _target(self, args: Mapping[str, Any]) -> str:
+        """What the call aimed at, for the public record: a checkout-relative path.
+
+        An absolute path inside the checkout loses the checkout prefix; one
+        outside it is recorded only as being outside (0019).
+        """
+        for key in ("file_path", "path", "pattern", "glob"):
+            value = args.get(key)
+            if not isinstance(value, str):
+                continue
+            if key in PATH_KEYS and value.startswith("/"):
+                return self._relative(value)[:200]
+            return value[:200]
+        return ""
+
+    def _relative(self, raw: str) -> str:
+        path = Path(raw)
+        for root in (self.given_root, self.root):
+            if path == root:
+                return "."
+            if path.is_relative_to(root):
+                return path.relative_to(root).as_posix()
+        return OUTSIDE
+
     # -- the SDK hooks --------------------------------------------------------
 
     async def pre_tool_use(
@@ -125,7 +150,7 @@ class Guard:
             return {}
         tool = hook_input["tool_name"]
         args = hook_input["tool_input"]
-        call = ToolCall(tool, _target(args), allowed=False)
+        call = ToolCall(tool, self._target(args), allowed=False)
         self.calls[tool_use_id or f"call-{len(self.calls)}"] = call
         reason = self.check(tool, args)
         if reason:
@@ -169,17 +194,12 @@ class Guard:
         ]
 
 
+OUTSIDE = "<outside the checkout>"
+
+
 def _pattern_problem(raw: object) -> str | None:
     if not isinstance(raw, str):
         return "a pattern must be a string"
     if raw.startswith(("/", "~")) or ".." in raw.replace("\\", "/").split("/"):
         return "the pattern reaches outside the checkout"
     return None
-
-
-def _target(args: Mapping[str, Any]) -> str:
-    for key in ("file_path", "path", "pattern", "glob"):
-        value = args.get(key)
-        if isinstance(value, str):
-            return value[:200]
-    return ""

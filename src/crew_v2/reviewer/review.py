@@ -173,9 +173,26 @@ async def _review(request: ReviewRequest, record: RunRecord, environ: Mapping[st
             rules=texts.rules,
             skipped=record.skipped_paths,
         )
+        record.model_called = True
         run = await run_model(prompt, options)
         record.tool_calls = guard.log()
-    settle(record, run, guard.budget_hit)
+        settle(record, run, guard.budget_hit)
+        record.scrub(checkout_roots(Path(tmp), checkout))
+
+
+def checkout_roots(tmp: Path, checkout: Path) -> list[tuple[str, str]]:
+    """The prefixes to strip from a record: the checkout, then the rest of the temp dir.
+
+    Both the path as given and its real path are listed (on macOS /var is a
+    link to /private/var), longest first so the checkout wins.
+    """
+    pairs: set[tuple[str, str]] = set()
+    for root, stand_in in ((checkout, "."), (tmp, "<tmp>")):
+        for form in (str(root), os.path.realpath(root)):
+            bare = form.rstrip("/")
+            pairs.add((bare + "/", "" if stand_in == "." else stand_in + "/"))
+            pairs.add((bare, stand_in))
+    return sorted(pairs, key=lambda pair: len(pair[0]), reverse=True)
 
 
 INCOMPLETE_SUBTYPES = {

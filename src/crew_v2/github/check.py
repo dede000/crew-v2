@@ -1,0 +1,175 @@
+"""A run record becomes a check run (0008, 0019).
+
+The check is named `crew-v2 review` and sits on the head commit. Only a pass is a
+success; every other outcome is a failure, never neutral, because neutral
+counts as passing once the check is required (0008). The output is public.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict
+from typing import Any
+
+from crew_v2.reviewer.record import Outcome, RunRecord
+
+CHECK_NAME = "crew-v2 review"
+MAX_TEXT = 65_535  # GitHub's limit for a check run's summary and text
+MAX_ANNOTATIONS = 50  # per request
+MAX_TITLE = 200
+EXTERNAL_ID_PREFIX = "crew-v2"
+VERDICTS = frozenset({Outcome.PASS, Outcome.FAIL, Outcome.PROTECTED, Outcome.INCOMPLETE})
+OWNER_NOTE = "This pull request goes to the owner: no further automatic reviews."
+SHADOW_NOTE = "Shadow mode: nothing requires this check yet (0008)."
+LEVELS = {"must_fix": "failure", "should_fix": "warning", "note": "notice"}
+CAP_REASONS = {
+    "round_cap": "three rounds of review already ran on this pull request",
+    "daily_cap": "the daily cap of review runs is reached",
+}
+# Markdown that could render as HTML, a mention or a table break.
+CELL_ESCAPES = (("\\", "\\\\"), ("|", "\\|"), ("<", "&lt;"), (">", "&gt;"), ("@", "&#64;"))
+
+
+def external_id(record: RunRecord) -> str:
+    """Marks the outcome and whether the model ran, for the gate's skip and round count."""
+    ran = "model" if record.model_called else "nomodel"
+    return f"{EXTERNAL_ID_PREFIX}:{record.outcome.value}:{ran}"
+
+
+def parse_external_id(value: str | None) -> tuple[Outcome, bool] | None:
+    """(outcome, model ran) from an external id this module wrote, else None."""
+    parts = (value or "").split(":")
+    if len(parts) != 3 or parts[0] != EXTERNAL_ID_PREFIX or parts[2] not in ("model", "nomodel"):
+        return None
+    try:
+        return Outcome(parts[1]), parts[2] == "model"
+    except ValueError:
+        return None
+
+
+def _cap(value: str, limit: int) -> str:
+    return value if len(value) <= limit else value[: limit - 1] + "…"
+
+
+def _cell(value: object) -> str:
+    """One line of inert text."""
+    text = " ".join(str(value).split())
+    for char, escaped in CELL_ESCAPES:
+        text = text.replace(char, escaped)
+    return text
+
+
+def title(record: RunRecord) -> str:
+    text = record.outcome.value.replace("_", " ")
+    if record.reason:
+        text += f": {record.reason}"
+    if record.findings:
+        must = sum(1 for f in record.findings if f.get("severity") == "must_fix")
+        text += f" ({len(record.findings)} findings, {must} must-fix)"
+    return _cap(" ".join(text.split()), MAX_TITLE)
+
+
+def _place(finding: dict[str, Any]) -> str:
+    line = finding.get("line")
+    return f"{finding.get('path', '')}:{line}" if line else str(finding.get("path", ""))
+
+
+def summary(record: RunRecord) -> str:
+    verdict = record.outcome.value.replace("_", " ")
+    head = f"**Verdict: {verdict}**"
+    if record.reason:
+        head += f" ({_cell(CAP_REASONS.get(record.reason, record.reason))})"
+    lines = [head, "", SHADOW_NOTE]
+    if record.outcome is Outcome.INCOMPLETE or record.reason in CAP_REASONS:
+        lines += ["", OWNER_NOTE]
+    if record.protected:
+        lines += ["", "Protected paths touched, so the owner pushes this change:"]
+        lines += [f"- {_cell(path)}" for path in record.protected[:20]]
+    if record.summary:
+        lines += ["", "**Summary.** " + _cell(record.summary)]
+    if record.done_when:
+        lines += ["", f"**Done when:** {_cell(record.done_when)}. {_cell(record.done_when_reason)}"]
+    if record.findings:
+        lines += ["", "| Severity | Where | Finding |", "|---|---|---|"]
+        lines += [
+            f"| {_cell(f.get('severity', ''))} | {_cell(_place(f))} | {_cell(f.get('title', ''))} |"
+            for f in record.findings
+        ]
+    lines += ["", _facts(record)]
+    return _cap("\n".join(lines), MAX_TEXT)
+
+
+def _facts(record: RunRecord) -> str:
+    if record.cost_usd is None:
+        cost = "unknown"
+    else:
+        cost = "$" + f"{record.cost_usd:.4f}"
+        if not record.priced_at_list:
+            cost += " (not at list price)"
+    served = ", ".join(record.served_models) or "none"
+    return (
+        f"Model {_cell(record.model or 'none')} (served: {_cell(served)}); "
+        f"prompt {_cell(record.prompt_version)}; SDK {_cell(record.sdk_version)}; "
+        f"CLI {_cell(record.cli_version)}. Cost {cost}; {record.num_turns} turns; "
+        f"{record.duration_ms / 1000:.0f} s. Run {_cell(record.run_id)}."
+    )
+
+
+def text(record: RunRecord) -> str:
+    """The record as JSON, cut to fit: the tool calls go first, then the tail."""
+    fence_open, fence_close = "```json\n", "\n```"
+    room = MAX_TEXT - len(fence_open) - len(fence_close)
+    data = asdict(record)
+    body = json.dumps(data, indent=2)
+    if len(body) > room:
+        data["tool_calls"] = f"{len(record.tool_calls)} tool calls left out to fit"
+        body = json.dumps(data, indent=2)
+    if len(body) > room:
+        note = "\n... cut to fit GitHub's limit"
+        body = body[: room - len(note)] + note
+    return fence_open + body.replace("```", "``") + fence_close
+
+
+def _relative(path: object) -> bool:
+    if not isinstance(path, str) or not path or path.startswith(("/", "\\")) or ":" in path:
+        return False
+    return all(part not in ("", ".", "..") for part in path.split("/"))
+
+
+def line_annotations(record: RunRecord) -> list[dict[str, Any]]:
+    """Findings that name a line on a plain repository path, at most 50."""
+    out: list[dict[str, Any]] = []
+    for finding in record.findings:
+        line, path = finding.get("line"), finding.get("path")
+        if not isinstance(line, int) or isinstance(line, bool) or line < 1 or not _relative(path):
+            continue
+        out.append(
+            {
+                "path": path,
+                "start_line": line,
+                "end_line": line,
+                "annotation_level": LEVELS.get(str(finding.get("severity")), "notice"),
+                "title": _cap(" ".join(str(finding.get("title", "")).split()), 255),
+                "message": _cap(str(finding.get("body", "")) or "(no text)", 4000),
+            }
+        )
+        if len(out) == MAX_ANNOTATIONS:
+            break
+    return out
+
+
+def check_run(record: RunRecord, head_sha: str) -> dict[str, Any]:
+    """The body of POST /repos/{owner}/{repo}/check-runs."""
+    return {
+        "name": CHECK_NAME,
+        "head_sha": head_sha,
+        "status": "completed",
+        "conclusion": record.conclusion,
+        "external_id": external_id(record),
+        "output": {
+            "title": title(record),
+            "summary": summary(record),
+            "text": text(record),
+            "annotations": line_annotations(record),
+        },
+    }

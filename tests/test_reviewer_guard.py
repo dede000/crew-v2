@@ -124,3 +124,25 @@ def test_root_is_resolved(tmp_path: Path) -> None:
     guard = Guard(tmp_path / "alias", excluded=(), read_budget=1)
     assert guard.root == Path(os.path.realpath(real))
     assert guard.check("Read", {"file_path": str(real / "x")}) is None
+
+
+def test_logged_targets_are_relative_to_the_checkout(guard: Guard, checkout: Path) -> None:
+    calls = [
+        ("Read", {"file_path": str(checkout / "src/a.py")}),
+        ("Read", {"file_path": os.path.realpath(checkout / "src/a.py")}),
+        ("Grep", {"pattern": "x", "path": str(checkout)}),
+        ("Read", {"file_path": str(checkout.parent / "secret.txt")}),
+        ("Read", {"file_path": "src/a.py"}),
+        ("Glob", {"pattern": "src/**/*.py"}),
+    ]
+    for i, (tool, args) in enumerate(calls):
+        asyncio.run(guard.pre_tool_use(_pre(tool, args), str(i), CONTEXT))
+    targets = [c["target"] for c in guard.log()]
+    assert targets == [
+        "src/a.py",
+        "src/a.py",
+        ".",
+        "<outside the checkout>",
+        "src/a.py",
+        "src/**/*.py",
+    ]

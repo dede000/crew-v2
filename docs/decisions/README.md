@@ -26,3 +26,4 @@ These decisions were made by the project's owner in a design interview on 1 Dece
 | [0016](0016-a-harder-public-set-that-separates-models.md) | A harder public set that separates models |
 | [0017](0017-a-public-set-of-real-regressions.md) | A public set of real regressions |
 | [0018](0018-what-the-enforcement-spike-changed.md) | What the enforcement spike changed: linear history and two trigger policies |
+| [0019](0019-the-reviewers-app-and-workflow-as-built.md) | The reviewer's app and workflow as built |

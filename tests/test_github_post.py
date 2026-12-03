@@ -1,0 +1,146 @@
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from crew_v2 import cli
+from crew_v2.github.api import GitHubError
+from crew_v2.reviewer.record import Outcome, RunRecord
+
+SHA = "d" * 40
+REPO = "owner/name"
+
+
+class Poster:
+    def __init__(self, fail: bool = False) -> None:
+        self.posts: list[tuple[str, dict[str, Any]]] = []
+        self.fail = fail
+
+    def __call__(self, path: str, body: dict[str, Any]) -> None:
+        if self.fail:
+            raise GitHubError("POST /x: HTTP 403 forbidden")
+        self.posts.append((path, body))
+
+
+@pytest.fixture(autouse=True)
+def token(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GH_TOKEN", "ghs_not-a-real-token-value")
+    monkeypatch.setenv("REVIEW_APP_CLIENT_ID", "Iv-not-a-client-id")
+
+
+def post(tmp_path: Path, *extra: str, poster: Poster | None = None) -> tuple[int, Poster]:
+    poster = poster or Poster()
+    argv = ["post-check", "--record", str(tmp_path / "record.json"), "--repo", REPO, "--sha", SHA]
+    return cli.main([*argv, *extra], poster=poster), poster
+
+
+def test_capped_posts_cannot_run(tmp_path: Path) -> None:
+    code, poster = post(tmp_path, "--decision", "capped", "--reason", "daily_cap")
+    assert code == 0
+    path, body = poster.posts[0]
+    assert path == f"/repos/{REPO}/check-runs"
+    assert body["conclusion"] == "failure"
+    assert body["external_id"] == "crew-v2:cannot_run:nomodel"
+    assert "daily cap" in body["output"]["summary"]
+    assert "goes to the owner" in body["output"]["summary"]
+
+
+def test_no_record_posts_crashed(tmp_path: Path) -> None:
+    _, poster = post(tmp_path, "--decision", "review")
+    body = poster.posts[0][1]
+    assert body["external_id"] == "crew-v2:crashed:nomodel"
+    assert body["output"]["title"] == "crashed: no_record"
+
+
+def test_a_record_for_another_commit_posts_crashed(tmp_path: Path) -> None:
+    other = RunRecord(outcome=Outcome.PASS, head="e" * 40)
+    (tmp_path / "record.json").write_text(other.to_json())
+    _, poster = post(tmp_path, "--decision", "review")
+    assert poster.posts[0][1]["output"]["title"] == "crashed: invalid_record"
+    assert poster.posts[0][1]["conclusion"] == "failure"
+
+
+def test_a_good_record_is_posted(tmp_path: Path) -> None:
+    finding = {
+        "path": "a.py",
+        "line": 1,
+        "severity": "must_fix",
+        "title": "t",
+        "body": "b",
+        "rule": None,
+    }
+    record = RunRecord(
+        outcome=Outcome.FAIL,
+        reason="must-fix findings",
+        head=SHA,
+        summary="s",
+        done_when="yes",
+        done_when_reason="r",
+        findings=[finding],
+        model_called=True,
+    )
+    (tmp_path / "record.json").write_text(record.to_json())
+    _, poster = post(tmp_path, "--decision", "review")
+    body = poster.posts[0][1]
+    assert body["external_id"] == "crew-v2:fail:model"
+    assert body["output"]["annotations"][0]["path"] == "a.py"
+    assert json.loads(body["output"]["text"].split("\n", 1)[1].rsplit("\n", 1)[0])["head"] == SHA
+
+
+def test_a_leak_is_withheld(tmp_path: Path) -> None:
+    record = RunRecord(outcome=Outcome.CRASHED, head=SHA, error="ghs_not-a-real-token-value")
+    (tmp_path / "record.json").write_text(record.to_json())
+    _, poster = post(tmp_path, "--decision", "review")
+    body = poster.posts[0][1]
+    assert "output withheld" in body["output"]["title"]
+    assert "ghs_not" not in json.dumps(body)
+
+
+def test_a_failed_post_exits_non_zero(tmp_path: Path) -> None:
+    code, _ = post(
+        tmp_path, "--decision", "capped", "--reason", "round_cap", poster=Poster(fail=True)
+    )
+    assert code == 1
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--repo", "not a repo", "--sha", SHA],
+        ["--repo", REPO, "--sha", "HEAD"],
+        ["--repo", REPO, "--sha", SHA, "--decision", "skip"],
+    ],
+)
+def test_arguments_are_checked(tmp_path: Path, argv: list[str]) -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["post-check", "--record", "r.json", "--decision", "review", *argv])
+
+
+def test_review_strips_its_api_key_from_the_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key = "sk-" + "ant-test-0123456789abcdef"  # built from parts: the source stays clean
+    monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+
+    async def fake_review(request: Any) -> RunRecord:
+        assert request.api_key == key
+        return RunRecord(outcome=Outcome.CANNOT_RUN, error=f"bad key {key}")
+
+    monkeypatch.setattr(cli, "review", fake_review)
+    out = tmp_path / "run.json"
+    code = cli.main(["review", "--base", "main", "--head", "HEAD", "--record", str(out)])
+    assert code == 1
+    text = out.read_text()
+    assert key not in text and "[redacted]" in text
+
+
+def test_gate_writes_its_decision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_gather(*args: Any) -> tuple[list[Any], int, int]:
+        return [], 3, 0
+
+    monkeypatch.setattr(cli, "gather", fake_gather)
+    output = tmp_path / "out"
+    argv = ["gate", "--repo", REPO, "--pr", "5", "--sha", SHA, "--app-slug", "crew-v2-reviewer"]
+    assert cli.main([*argv, "--run-id", "9", "--output", str(output)]) == 0
+    assert output.read_text() == "decision=capped\nreason=round_cap\n"

@@ -1,0 +1,159 @@
+name: Review
+
+# The reviewer in shadow on this repository (0008, 0018, 0019).
+#
+# pull_request_target runs main's copy of this file, never the branch's, and the
+# environments that hold the keys admit only main. The head is fetched by SHA as
+# data: nothing from the branch runs. Two repository Actions policies admit this
+# file, for the owner only, and keep pull_request_target blocked for every other
+# file (0018). Event text reaches scripts only through env, never inside run:.
+
+on:
+  pull_request_target:
+    types: [opened, ready_for_review, labeled]
+
+permissions: {}
+
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+env:
+  REVIEW_APP_SLUG: crew-v2-reviewer
+
+jobs:
+  gate:
+    name: "review: gate"
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor == github.repository_owner
+      && github.event.pull_request.draft == false
+      && (github.event.action != 'labeled' || github.event.label.name == 're-review')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      actions: read
+      pull-requests: read
+    outputs:
+      decision: ${{ steps.gate.outputs.decision }}
+      reason: ${{ steps.gate.outputs.reason }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: false
+      - run: uv sync --locked --no-dev
+      - name: Caps and skip
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          uv run --no-sync crew-v2 gate --repo "$REPO" --pr "$PR_NUMBER" --sha "$HEAD_SHA"
+          --app-slug "$REVIEW_APP_SLUG" --run-id "$GITHUB_RUN_ID" --output "$GITHUB_OUTPUT"
+
+  model:
+    name: "review: model"
+    needs: gate
+    if: >-
+      needs.gate.outputs.decision == 'review'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor == github.repository_owner
+      && github.event.pull_request.draft == false
+      && (github.event.action != 'labeled' || github.event.label.name == 're-review')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: review-model
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: false
+      - run: uv sync --locked --no-dev
+      - name: Fetch the head as data
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git fetch --no-tags origin "$HEAD_SHA"
+      - name: The pull request's text stands in for the linked issue
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s\n\n%s\n' "$PR_TITLE" "$PR_BODY" > "$RUNNER_TEMP/issue.md"
+      - name: Review (exit 1 is a verdict other than pass; the check carries it)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          uv run --no-sync crew-v2 review --repo . --base "$GITHUB_SHA" --head "$HEAD_SHA"
+          --issue-file "$RUNNER_TEMP/issue.md" --model claude-sonnet-5-5
+          --record "$RUNNER_TEMP/record.json" || [ $? -eq 1 ]
+      - name: Keep the record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review-record-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/record.json
+          retention-days: 90
+          if-no-files-found: ignore
+
+  post:
+    name: "review: post"
+    needs: [gate, model]
+    if: >-
+      always()
+      && needs.gate.result == 'success'
+      && (needs.gate.outputs.decision == 'review' || needs.gate.outputs.decision == 'capped')
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor == github.repository_owner
+      && github.event.pull_request.draft == false
+      && (github.event.action != 'labeled' || github.event.label.name == 're-review')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: review-post
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: false
+      - run: uv sync --locked --no-dev
+      - name: Fetch the record
+        if: needs.gate.outputs.decision == 'review'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: review-record-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/record
+      - name: App token, checks write on this repository only
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.REVIEW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.REVIEW_APP_PRIVATE_KEY }}
+          permission-checks: write
+      - name: Check the record and post the verdict
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REVIEW_APP_CLIENT_ID: ${{ secrets.REVIEW_APP_CLIENT_ID }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DECISION: ${{ needs.gate.outputs.decision }}
+          REASON: ${{ needs.gate.outputs.reason }}
+          PYTHONPATH: scripts
+        run: >-
+          uv run --no-sync crew-v2 post-check --record "$RUNNER_TEMP/record/record.json"
+          --repo "$REPO" --sha "$HEAD_SHA" --decision "$DECISION" --reason "$REASON"
