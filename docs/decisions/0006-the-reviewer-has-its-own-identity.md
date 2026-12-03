@@ -3,6 +3,7 @@
 - Status: decided
 - Date: 2026-12-01
 - Amended: 2026-12-01, after a design audit
+- Partly superseded: 2026-12-03, the open trigger question and the consequence for merges that bring workflow changes, by 0018
 
 ## Context
 The tests in 0005 showed that a check pinned to "GitHub Actions" can be produced by a workflow file on the branch under review. An agent could therefore pass its own review by editing a workflow. In V1 the coding agents also act with the owner's full token, which can delete any rule.

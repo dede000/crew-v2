@@ -2,7 +2,7 @@
 
 A service built on the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python) that works beside an AI coding crew. Its first job is an independent code reviewer whose verdict GitHub requires before `main` moves. A groomer and an on-call agent may follow.
 
-**Status:** milestone 1a, step 2: the reviewer core and the public eval set are built, and live sweeps of both public sets have run (results below). Nothing posts a verdict yet. The plan and its reasons are in [`docs/decisions/`](docs/decisions/README.md); [0012](docs/decisions/0012-milestone-1-the-reviewer.md) has the build order.
+**Status:** milestone 1a, step 3: the reviewer core and the public eval sets are built and swept (results below), and the enforcement spike has run (results in [0005](docs/decisions/0005-pull-request-for-review-fast-forward-for-merge.md), consequences in [0018](docs/decisions/0018-what-the-enforcement-spike-changed.md)). Nothing posts a verdict yet. The plan and its reasons are in [`docs/decisions/`](docs/decisions/README.md); [0012](docs/decisions/0012-milestone-1-the-reviewer.md) has the build order.
 
 ## Who wrote what
 

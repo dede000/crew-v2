@@ -3,6 +3,8 @@
 - Status: decided
 - Date: 2026-12-01
 - Amended: 2026-12-01, after a design audit
+- Results: 2026-12-03, the enforcement spike (below)
+- Partly superseded: 2026-12-03, item 5 on this repository, by 0018
 
 ## Context
 V1 merges by pushing a branch, running CI on that exact commit, and fast-forward pushing the same commit to main. No rule on the server enforces this. GitHub's own merge methods (merge commit, squash, rebase) each produce a new commit, so none keeps "the commit that was tested is the commit that lands".
@@ -23,6 +25,29 @@ Tested on a scratch private repository of a personal account on 1 December 2026,
 | Check produced by a workflow job on that commit | Accepted |
 
 All six pushed as the owner, on one commit, with no merge of main. Still to test in the enforcement spike (0012), results added here: reading checks with the coding agents' token, a merge of main before the push, admin bypass through a fine-grained token, duplicate check names, a workflow-file push without the Workflows permission, closing keywords on a fast-forward-merged pull request.
+
+**Tested in the enforcement spike, 3 December 2026** (0012 step 3). Venues: a private scratch repository and a public one, both of a personal account. Actors: the owner's own login; a throwaway GitHub App with Checks, Contents, Pull requests and Issues write and no Workflows or Commit statuses permission; and a fine-grained token of the owner's on the private repository only. A ruleset required the check `crew-v2 review` from that app.
+
+| Test | Expected | Result |
+|---|---|---|
+| Ruleset pinning the check to an app without Commit statuses, created after the app posted a success | unknown (GitHub's docs name `statuses:write`) | Accepted and enforced |
+| Workflow job named like the check, no app check | Rejected | Rejected: "was not set by the expected GitHub app" |
+| App posts success | Accepted | Accepted |
+| App posts failure, a same-named workflow job passes | Rejected | Rejected: "is failing" |
+| Reading check runs and the status rollup, app token | Readable | Readable (REST and GraphQL) |
+| The same, fine-grained token (Administration, Contents) | Recorded | Refused: "Resource not accessible by personal access token" |
+| App token, a new file under `.github/workflows/`, by the contents API and by git push | Rejected | Rejected both times |
+| App token, a merge of main that carries main's current workflow version | Rejected | **Accepted.** A workflow version not on main was rejected. |
+| Fine-grained token, push without the check, no bypass actor | Rejected | Rejected |
+| The same, the repository-admin role on the bypass list | Accepted | Accepted ("Bypassed rule violations") |
+| Merge of main into a passing branch, pushed with no check on the merge | Rejected | **Accepted** |
+| A merge that also adds a change of its own, both parents checked, either merge direction | Rejected | **Accepted** |
+| The same as an open pull request's head, with this repository's `pull_request` rule | Rejected | **Accepted**; pushed directly it is rejected ("must be made through a pull request") |
+| A merge with a parent that was never checked | Rejected | Rejected |
+| With `required_linear_history` added, the merge above as a pull request's head | Rejected | Rejected: "must not contain merge commits"; a linear checked head is accepted |
+| Fast-forward push of a pull request's head: "Closes #N" in its body, "Fixes #M" in a commit message | Recorded | The pull request is marked merged with the same SHA; both issues close |
+
+GitHub holds a merge commit to the required check only through its parents, so a merge's own content is not checked. 0018 records what changes.
 
 ## Decision
 1. The coding agent opens a pull request for its branch. The pull request is the review surface.
