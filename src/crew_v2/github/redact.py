@@ -44,10 +44,11 @@ TEXT_LIST_FIELDS = ("served_models", "protected", "skipped_paths", "cost_notes")
 TOOL_CALL_KEYS = {"tool": str, "target": str, "allowed": bool, "reason": str, "duration_ms": int}
 # Unix runner and home paths, and Windows paths under the usual roots. A bare
 # "x:\" is not enough: JSON escapes such as "Fix:\n" would match it.
+# Unix roots match as cased on disk, so a route such as /users/:id is not a path;
+# Windows folder names match in any case, as Windows treats them.
 LOCAL_PATH_RE = re.compile(
     r"(?<![\w.~-])/(?:home|Users|tmp|private|var/folders|github|runner|root)/"
-    r"|\b[A-Za-z]:\\{1,2}(?:Users|Windows|Temp|ProgramData|Program Files|actions-runner)\b",
-    re.IGNORECASE,
+    r"|\b[A-Za-z]:\\{1,2}(?i:Users|Windows|Temp|ProgramData|Program Files|actions-runner)\b"
 )
 SECRET_RULE = "a value of the posting job's own credentials"
 SCANNER_MISSING = "the privacy scanner could not be loaded"
@@ -256,8 +257,10 @@ def screen(
     values = [s for s in secrets if len(s) >= 8]
     raw = list(_strings(dataclasses.asdict(record))) if record is not None else []
     texts = [*_strings(payload.get("output")), *raw]
-    # GitHub renders entities, so "&#64;" shows as "@": scan the rendered form too.
-    texts += [decoded for text in texts if (decoded := html.unescape(text)) != text]
+    # GitHub renders entities, so "&#64;" shows as "@", and a zero-width space is not
+    # seen: scan the text as a reader sees it too.
+    seen = [html.unescape(text).replace("\u200b", "") for text in texts]
+    texts += [text for text, raw_text in zip(seen, texts, strict=True) if text != raw_text]
     for text in texts:
         rules.update(scanner(text))
         if LOCAL_PATH_RE.search(text):

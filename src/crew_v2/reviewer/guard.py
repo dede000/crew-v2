@@ -206,10 +206,14 @@ OUTSIDE = "<outside the checkout>"
 
 
 def _home_form(raw: str) -> bool:
-    """~ or ~/..., and ~user or ~user/...: what a shell expands; ~notes.md is a file name."""
+    """~, ~/..., ~user and ~user/...: what a shell expands.
+
+    A first part with a dot (~notes.md) is read as a file name, so ~first.last/...
+    is not caught; the realpath check still keeps the read inside the checkout.
+    """
     if raw == "~" or raw.startswith("~/"):
         return True
-    return raw.startswith("~") and "/" in raw and "." not in raw.split("/", 1)[0]
+    return raw.startswith("~") and "." not in raw.split("/", 1)[0]
 
 
 def _pattern_problem(raw: object) -> str | None:

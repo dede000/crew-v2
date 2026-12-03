@@ -145,6 +145,19 @@ def test_a_leak_is_withheld(tmp_path: Path) -> None:
     assert "ghs_not" not in json.dumps(body)
 
 
+@pytest.mark.parametrize(
+    ("summary", "screened"), [("fine", "clean"), ("see /home/runner/x", "withheld")]
+)
+def test_post_check_says_whether_the_record_was_clean(
+    tmp_path: Path, summary: str, screened: str
+) -> None:
+    record = RunRecord(outcome=Outcome.CRASHED, reason="OSError", head=SHA, error=summary)
+    (tmp_path / "record.json").write_text(record.to_json())
+    output = tmp_path / "out"
+    post(tmp_path, "--decision", "review", "--output", str(output))
+    assert output.read_text() == f"screened={screened}\n"
+
+
 def test_a_failed_post_exits_non_zero(tmp_path: Path) -> None:
     code, _ = post(
         tmp_path, "--decision", "capped", "--reason", "round_cap", poster=Poster(fail=True)
@@ -261,7 +274,7 @@ def test_a_model_job_that_ran_no_step_reads_no_record(tmp_path: Path, job: str) 
 @pytest.mark.parametrize(
     ("outcome", "reason", "counted"),
     [
-        (Outcome.CRASHED, "OSError", True),
+        (Outcome.CRASHED, "ConfigError", False),  # a crash says whether it reached the model
         (Outcome.CANNOT_RUN, "api_error", True),
         (Outcome.INCOMPLETE, "max_turns", True),
         (Outcome.INCOMPLETE, "too_large", False),

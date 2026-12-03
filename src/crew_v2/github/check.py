@@ -59,7 +59,7 @@ CELL_ESCAPES = (
     ("|", "\\|"),
     ("<", "&lt;"),
     (">", "&gt;"),
-    ("@", "&#64;"),
+    ("@", "@\u200b"),  # GitHub decodes &#64; before it finds mentions
 )
 
 

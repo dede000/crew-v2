@@ -91,6 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     post.add_argument("--decision", choices=("review", "capped"), required=True)
     post.add_argument("--run-id", type=_positive, required=True, help="this workflow run")
     post.add_argument("--app-slug", type=_slug, default=None, help="the reviewer's app")
+    post.add_argument("--output", type=Path, help="the step's GITHUB_OUTPUT")
     post.add_argument(
         "--model-attempt",
         type=_attempt_or_none,
@@ -217,9 +218,11 @@ NO_MODEL_OUTCOMES = {
 
 
 def _no_model_outcome(record: RunRecord) -> bool:
-    return (
-        record.outcome is Outcome.PROTECTED or (record.outcome, record.reason) in NO_MODEL_OUTCOMES
-    )
+    # A crash before the model (a bad config on main, a git error) says so itself:
+    # review() sets model_called just before the call. The daily count reads the same flag.
+    if record.outcome in (Outcome.PROTECTED, Outcome.CRASHED):
+        return True
+    return (record.outcome, record.reason) in NO_MODEL_OUTCOMES
 
 
 RECORD_ARTIFACT = "review-record"
@@ -278,6 +281,11 @@ def post_check(args: argparse.Namespace, poster: Poster | None = None) -> int:
     rules = screen(payload, secrets, load_scanner(), record)
     if rules:
         payload = withhold(payload, record, rules)
+    if args.output:
+        # The workflow keeps a clean record when posting fails, so a re-run can post
+        # it; a record whose text was withheld is deleted either way (0019).
+        with args.output.open("a", encoding="utf-8") as out:
+            out.write(f"screened={'withheld' if rules else 'clean'}\n")
     try:
         send = poster or _api_poster(token)
         send(f"/repos/{args.repo}/check-runs", payload)
