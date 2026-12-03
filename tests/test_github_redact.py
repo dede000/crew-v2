@@ -146,6 +146,20 @@ def test_bad_records_are_refused(text: str) -> None:
         load_record(text, SHA)
 
 
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"cost_usd": 10**400},
+        {"duration_ms": 10**400},
+        {"num_turns": 2**53 + 1},
+        {"tokens": {"m": {"input": 10**400}}},
+    ],
+)
+def test_numbers_too_large_for_a_float_are_refused(fields: dict[str, Any]) -> None:
+    with pytest.raises(RecordError):
+        load_record(json.dumps(record_data(**fields)), SHA)
+
+
 @pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
 def test_a_cost_that_is_not_finite_is_refused(value: str) -> None:
     text = json.dumps(record_data()).replace('"cost_usd": 0.02', f'"cost_usd": {value}')

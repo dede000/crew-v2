@@ -15,6 +15,7 @@ from crew_v2.github.gate import (
 )
 
 SLUG = "crew-v2-reviewer"
+RAN = {"steps": [{"name": MODEL_STEP, "conclusion": "success"}]}  # a job that called the model
 HEAD = "h" * 40
 
 
@@ -65,9 +66,10 @@ def test_caps_in_order() -> None:
 @pytest.mark.parametrize(
     ("job", "counts"),
     [
-        ({"name": MODEL_JOB, "status": "completed", "conclusion": "success"}, True),
-        ({"name": MODEL_JOB, "status": "completed", "conclusion": "failure"}, True),
+        ({"name": MODEL_JOB, "status": "completed", "conclusion": "success", **RAN}, True),
+        ({"name": MODEL_JOB, "status": "completed", "conclusion": "failure", **RAN}, True),
         ({"name": MODEL_JOB, "status": "in_progress", "conclusion": None}, True),
+        ({"name": MODEL_JOB, "status": "queued", "conclusion": None}, False),
         ({"name": MODEL_JOB, "status": "completed", "conclusion": "skipped"}, False),
         ({"name": "review: gate", "status": "completed", "conclusion": "success"}, False),
     ],
@@ -112,12 +114,14 @@ def test_gather_counts_rounds_and_todays_model_jobs() -> None:
                         "status": "completed",
                         "conclusion": "success",
                         "started_at": "2026-12-02T23:58:00Z",
+                        **RAN,
                     },
                     {
                         "name": MODEL_JOB,
                         "status": "completed",
                         "conclusion": "failure",
                         "started_at": "2026-12-03T00:02:00Z",
+                        **RAN,
                     },
                 ]
             },
@@ -128,6 +132,7 @@ def test_gather_counts_rounds_and_todays_model_jobs() -> None:
                         "status": "completed",
                         "conclusion": "success",
                         "started_at": "2026-12-03T09:00:00Z",
+                        **RAN,
                     },
                     {"name": "review: gate", "status": "completed", "conclusion": "success"},
                 ]
@@ -143,6 +148,7 @@ def test_gather_counts_rounds_and_todays_model_jobs() -> None:
                         "conclusion": "success",
                         "run_attempt": 1,
                         "started_at": "2026-12-03T08:01:00Z",
+                        **RAN,
                     },
                     {"name": MODEL_JOB, "status": "queued", "conclusion": None, "run_attempt": 2},
                 ]
@@ -196,12 +202,27 @@ def test_a_rerun_of_an_older_run_is_refused(attempt: int, created: str | None, o
     ("job", "counted"),
     [
         (
-            {"status": "completed", "conclusion": "success", "started_at": "2026-12-03T01:00:00Z"},
+            {
+                "status": "completed",
+                "conclusion": "success",
+                "started_at": "2026-12-03T01:00:00Z",
+                **RAN,
+            },
             True,
         ),
         ({"status": "in_progress", "conclusion": None, "started_at": None}, True),
         ({"status": "queued", "conclusion": None}, False),  # its gate may yet skip it
+        ({"status": "queued", "conclusion": None, "started_at": "2026-12-03T09:00:00Z"}, False),
         ({"status": "completed", "conclusion": "cancelled"}, False),  # cancelled while queued
+        (
+            {
+                "status": "completed",
+                "conclusion": "cancelled",
+                "started_at": "2026-12-03T09:00:00Z",
+                "steps": [],
+            },
+            False,
+        ),
         (
             {"status": "completed", "conclusion": "success", "started_at": "2026-12-02T23:00:00Z"},
             False,
@@ -250,7 +271,8 @@ def test_too_many_commits_goes_to_the_owner() -> None:
     [
         ([{"name": MODEL_STEP, "conclusion": "success"}], True),
         ([{"name": MODEL_STEP, "conclusion": "skipped"}], False),  # protected, too large
-        ([], True),  # died before the step: it may have called the model
+        ([{"name": "Set up job", "conclusion": "failure"}], True),  # may have called it
+        ([], False),  # never got a runner
     ],
 )
 def test_a_model_job_counts_only_if_it_called_the_model(

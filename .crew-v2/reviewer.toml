@@ -4,13 +4,14 @@
 protected = [
     ".github/**",
     ".githooks/**",
-    "scripts/privacy_check.py",
-    "scripts/pr.py",
     ".crew-v2/**",
     "uv.lock",  # it decides what every workflow installs, the review jobs included
     # The review jobs run this code from main: the reviewer does not review itself.
+    # The post job puts scripts/ first on the import path, before the standard library.
+    "scripts/**",
     "src/crew_v2/**",
     "pyproject.toml",
+    ".python-version",  # the interpreter every job runs
 ]
 
 # Generated or recorded files the reviewer skips.
