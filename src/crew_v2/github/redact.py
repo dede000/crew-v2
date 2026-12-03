@@ -18,7 +18,7 @@ from collections.abc import Callable, Iterator
 from typing import Any, cast
 
 from crew_v2.github.check import SHADOW_NOTE
-from crew_v2.reviewer.record import MAX_LIST, Outcome, RunRecord
+from crew_v2.reviewer.record import MAX_LIST, RECORD_VERSION, Outcome, RunRecord
 from crew_v2.reviewer.schema import SchemaError, parse_review
 
 MAX_TEXT = 5000  # any one string field
@@ -161,8 +161,8 @@ def load_record(text: str, head_sha: str) -> RunRecord:
         record.outcome = Outcome(data["outcome"])
     except ValueError:
         raise RecordError("outcome is not a known outcome") from None
-    if record.record_version != 1:
-        raise RecordError("record_version is not 1")
+    if record.record_version != RECORD_VERSION:
+        raise RecordError(f"record_version is not {RECORD_VERSION}")
     if record.head != head_sha:
         raise RecordError("the record is for another commit")
     _check_review(record, data["findings"])

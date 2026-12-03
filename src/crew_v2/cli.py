@@ -229,6 +229,8 @@ def _no_model_outcome(record: RunRecord) -> bool:
     # review() sets model_called just before the call. The daily count reads the same flag.
     if record.outcome in (Outcome.PROTECTED, Outcome.CRASHED):
         return True
+    if record.outcome is Outcome.CANNOT_RUN and not record.tokens and record.cost_usd == 0:
+        return True  # the API refused the run before any token: nothing was spent
     return (record.outcome, record.reason) in NO_MODEL_OUTCOMES
 
 
