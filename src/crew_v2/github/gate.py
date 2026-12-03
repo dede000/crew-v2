@@ -76,6 +76,11 @@ def decide(
     return Decision("review", "")
 
 
+def _attempt(job: dict[str, Any]) -> int:
+    attempt = job.get("run_attempt")
+    return attempt if isinstance(attempt, int) else 1
+
+
 class Reader(Protocol):
     def paged(self, path: str, params: dict[str, str], key: str | None = None) -> list[Any]: ...
 
@@ -90,12 +95,21 @@ def _checks(api: Reader, repo: str, sha: str, app_slug: str) -> list[dict[str, A
 
 
 def gather(
-    api: Reader, repo: str, pr: int, sha: str, app_slug: str, run_id: int, today: str
+    api: Reader,
+    repo: str,
+    pr: int,
+    sha: str,
+    app_slug: str,
+    run_id: int,
+    run_attempt: int,
+    today: str,
 ) -> tuple[list[dict[str, Any]], int, int]:
     """(the head's app checks, model rounds on the pull request, model jobs today).
 
     Rounds are counted on the pull request's current commits, so a rebase
-    starts the count again (0018: a rebased re-review is not a round).
+    starts the count again (0018: a rebased re-review is not a round). Model
+    jobs are counted over every attempt of every run today; for this run, only
+    its earlier attempts.
     """
     head_checks = _checks(api, repo, sha, app_slug)
     commits = api.paged(f"/repos/{repo}/pulls/{pr}/commits", {})
@@ -112,8 +126,12 @@ def gather(
     )
     daily = 0
     for run in dicts(runs):
-        if run.get("id") == run_id or not isinstance(run.get("id"), int):
+        if not isinstance(run.get("id"), int):
             continue
-        jobs = api.paged(f"/repos/{repo}/actions/runs/{run['id']}/jobs", {}, key="jobs")
-        daily += sum(1 for job in dicts(jobs) if model_job_ran(job))
+        jobs = dicts(
+            api.paged(f"/repos/{repo}/actions/runs/{run['id']}/jobs", {"filter": "all"}, key="jobs")
+        )
+        if run["id"] == run_id:
+            jobs = [job for job in jobs if _attempt(job) < run_attempt]
+        daily += sum(1 for job in jobs if model_job_ran(job))
     return head_checks, rounds, daily

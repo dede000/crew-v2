@@ -91,14 +91,25 @@ def test_gather_counts_rounds_and_todays_model_jobs() -> None:
                 "jobs": [{"name": MODEL_JOB, "status": "completed", "conclusion": "skipped"}]
             },
             f"/repos/{repo}/actions/runs/99/jobs": {
-                "jobs": [{"name": MODEL_JOB, "status": "queued", "conclusion": None}]
+                "jobs": [
+                    {
+                        "name": MODEL_JOB,
+                        "status": "completed",
+                        "conclusion": "success",
+                        "run_attempt": 1,
+                    },
+                    {"name": MODEL_JOB, "status": "queued", "conclusion": None, "run_attempt": 2},
+                ]
             },
         }
     )
-    head_checks, rounds, daily = gather(api, repo, 7, HEAD, SLUG, run_id=99, today="2026-12-03")
+    head_checks, rounds, daily = gather(
+        api, repo, 7, HEAD, SLUG, run_id=99, run_attempt=2, today="2026-12-03"
+    )
     assert len(head_checks) == 1
     assert rounds == 2  # two model runs on the old commit; the head's crash had no model
-    assert daily == 1  # run 99 is this run and is not counted
+    assert daily == 2  # run 1, and this run's earlier attempt; not this attempt
+    assert (f"/repos/{repo}/actions/runs/1/jobs", {"filter": "all"}) in api.calls
     assert (
         f"/repos/{repo}/actions/workflows/review.yml/runs",
         {"created": ">=2026-12-03"},

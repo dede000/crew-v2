@@ -77,6 +77,7 @@ def build_parser() -> argparse.ArgumentParser:
     gate.add_argument("--sha", type=_sha, required=True)
     gate.add_argument("--app-slug", type=_slug, required=True)
     gate.add_argument("--run-id", type=_positive, required=True)
+    gate.add_argument("--run-attempt", type=_positive, required=True)
     gate.add_argument("--output", type=Path, required=True, help="the step's GITHUB_OUTPUT")
 
     post = commands.add_parser("post-check", help="check a run record and post it as a check")
@@ -85,6 +86,12 @@ def build_parser() -> argparse.ArgumentParser:
     post.add_argument("--sha", type=_sha, required=True)
     post.add_argument("--decision", choices=("review", "capped"), required=True)
     post.add_argument("--reason", default="")
+    post.add_argument(
+        "--model-job",
+        choices=("success", "failure", "cancelled", "skipped"),
+        default="skipped",
+        help="the model job's result: a run whose record is unusable still counts as a round",
+    )
     eval_command.add_parser(commands)
     return parser
 
@@ -127,7 +134,7 @@ def run_gate(args: argparse.Namespace) -> int:
     api = GitHub(os.environ.get(TOKEN_ENV, ""))
     today = datetime.now(UTC).date().isoformat()
     head_checks, rounds, daily = gather(
-        api, args.repo, args.pr, args.sha, args.app_slug, args.run_id, today
+        api, args.repo, args.pr, args.sha, args.app_slug, args.run_id, args.run_attempt, today
     )
     decision = decide(head_checks, rounds, daily)
     with args.output.open("a", encoding="utf-8") as out:
@@ -144,13 +151,18 @@ def _record_for(args: argparse.Namespace) -> RunRecord:
         reason = args.reason if args.reason in CAP_REASONS else "capped"
         return RunRecord(outcome=Outcome.CANNOT_RUN, reason=reason, head=args.sha)
     if not args.record.is_file():
-        return invalid_record(args.sha, "no_record", "the model job left no record")
-    try:
-        return load_record(args.record.read_text(encoding="utf-8"), args.sha)
-    except RecordError as error:
-        return invalid_record(args.sha, "invalid_record", str(error))
-    except UnicodeDecodeError:
-        return invalid_record(args.sha, "invalid_record", "the record is not UTF-8")
+        record = invalid_record(args.sha, "no_record", "the model job left no record")
+    else:
+        try:
+            return load_record(args.record.read_text(encoding="utf-8"), args.sha)
+        except RecordError as error:
+            record = invalid_record(args.sha, "invalid_record", str(error))
+        except UnicodeDecodeError:
+            record = invalid_record(args.sha, "invalid_record", "the record is not UTF-8")
+    # The model job may have paid for a run even though its record is unusable:
+    # count it as a round, so the cap cannot be got round by a lost record.
+    record.model_called = args.model_job != "skipped"
+    return record
 
 
 def _api_poster(token: str) -> Poster:

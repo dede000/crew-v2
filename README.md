@@ -39,7 +39,7 @@ The tests run the bundled Claude Code CLI against a scripted fake of the API on 
 
 When the owner opens a ready pull request here, or adds the `re-review` label, [`.github/workflows/review.yml`](.github/workflows/review.yml) reviews it. The workflow runs from `main` under `pull_request_target`. It posts the verdict as the check `crew-v2 review` from the reviewer's own GitHub App ([0019](docs/decisions/0019-the-reviewers-app-and-workflow-as-built.md)):
 - only `pass` is a success;
-- a change to the workflows, hooks, privacy script or reviewer config fails as "owner push required", without a model call ([`.crew-v2/reviewer.toml`](.crew-v2/reviewer.toml));
+- a change to the workflows, hooks, privacy script, reviewer config or `uv.lock` fails as "owner push required", without a model call ([`.crew-v2/reviewer.toml`](.crew-v2/reviewer.toml));
 - at most three rounds per pull request and ten runs a day.
 
 Nothing requires the check yet. It becomes required only when the bar in [0008](docs/decisions/0008-shadow-first-then-required.md) is met.

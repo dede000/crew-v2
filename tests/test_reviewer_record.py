@@ -145,6 +145,16 @@ def test_scrub_rewrites_text_and_keeps_the_outcome() -> None:
     assert record.cost_notes == ["config in <tmp>/claude-config"]
 
 
+def test_redact_removes_the_secret_and_a_cut_off_start_of_it() -> None:
+    key = "sk-test-0123456789abcdef"
+    record = RunRecord(error=("x" * 480 + key)[:500], cost_notes=[f"a {key} b"])
+    record.redact(key)
+    assert record.error.endswith("[redacted]") and "sk-test-0123" not in record.error
+    assert record.cost_notes == ["a [redacted] b"]
+    record.redact("short")  # too short to be a secret: left alone
+    assert record.outcome is Outcome.CRASHED
+
+
 def test_checkout_roots_longest_first() -> None:
     roots = checkout_roots(Path("/t/x"), Path("/t/x/checkout"))
     prefixes = [prefix for prefix, _ in roots]

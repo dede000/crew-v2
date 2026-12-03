@@ -56,7 +56,8 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: >-
           uv run --no-sync crew-v2 gate --repo "$REPO" --pr "$PR_NUMBER" --sha "$HEAD_SHA"
-          --app-slug "$REVIEW_APP_SLUG" --run-id "$GITHUB_RUN_ID" --output "$GITHUB_OUTPUT"
+          --app-slug "$REVIEW_APP_SLUG" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
+          --output "$GITHUB_OUTPUT"
 
   model:
     name: "review: model"
@@ -102,10 +103,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: review-record-${{ github.run_attempt }}
+          name: review-record
           path: ${{ runner.temp }}/record.json
           retention-days: 90
           if-no-files-found: ignore
+          overwrite: true
 
   post:
     name: "review: post"
@@ -136,7 +138,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: review-record-${{ github.run_attempt }}
+          name: review-record
           path: ${{ runner.temp }}/record
       - name: App token, checks write on this repository only
         id: token
@@ -153,7 +155,9 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           DECISION: ${{ needs.gate.outputs.decision }}
           REASON: ${{ needs.gate.outputs.reason }}
+          MODEL_JOB: ${{ needs.model.result }}
           PYTHONPATH: scripts
         run: >-
           uv run --no-sync crew-v2 post-check --record "$RUNNER_TEMP/record/record.json"
           --repo "$REPO" --sha "$HEAD_SHA" --decision "$DECISION" --reason "$REASON"
+          --model-job "$MODEL_JOB"

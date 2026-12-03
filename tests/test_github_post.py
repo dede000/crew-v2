@@ -1,3 +1,4 @@
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -6,7 +7,9 @@ import pytest
 
 from crew_v2 import cli
 from crew_v2.github.api import GitHubError
+from crew_v2.reviewer.issue import StaticIssueSource
 from crew_v2.reviewer.record import Outcome, RunRecord
+from crew_v2.reviewer.review import ReviewRequest, review
 
 SHA = "d" * 40
 REPO = "owner/name"
@@ -51,6 +54,28 @@ def test_no_record_posts_crashed(tmp_path: Path) -> None:
     body = poster.posts[0][1]
     assert body["external_id"] == "crew-v2:crashed:nomodel"
     assert body["output"]["title"] == "crashed: no_record"
+
+
+@pytest.mark.parametrize(
+    ("job", "ran"), [("success", True), ("cancelled", True), ("skipped", False)]
+)
+def test_a_lost_record_still_counts_as_a_round(tmp_path: Path, job: str, ran: bool) -> None:
+    _, poster = post(tmp_path, "--decision", "review", "--model-job", job)
+    suffix = "model" if ran else "nomodel"
+    assert poster.posts[0][1]["external_id"] == f"crew-v2:crashed:{suffix}"
+
+
+def test_an_early_stop_keeps_its_reason(tmp_path: Path) -> None:
+    request = ReviewRequest(
+        repo=tmp_path, base="main", head=SHA, api_key="", issue=StaticIssueSource(None)
+    )
+    record = asyncio.run(review(request, environ={}))
+    assert record.head == SHA
+    (tmp_path / "record.json").write_text(record.to_json())
+    _, poster = post(tmp_path, "--decision", "review", "--model-job", "success")
+    body = poster.posts[0][1]
+    assert body["output"]["title"] == "cannot run: no_api_key"
+    assert body["external_id"] == "crew-v2:cannot_run:nomodel"
 
 
 def test_a_record_for_another_commit_posts_crashed(tmp_path: Path) -> None:
@@ -142,5 +167,6 @@ def test_gate_writes_its_decision(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(cli, "gather", fake_gather)
     output = tmp_path / "out"
     argv = ["gate", "--repo", REPO, "--pr", "5", "--sha", SHA, "--app-slug", "crew-v2-reviewer"]
-    assert cli.main([*argv, "--run-id", "9", "--output", str(output)]) == 0
+    argv += ["--run-id", "9", "--run-attempt", "1"]
+    assert cli.main([*argv, "--output", str(output)]) == 0
     assert output.read_text() == "decision=capped\nreason=round_cap\n"

@@ -20,6 +20,7 @@ CONFIG = parse_config((ROOT / CONFIG_PATH).read_text(encoding="utf-8"))
         "scripts/privacy_check.py",
         "scripts/pr.py",
         ".crew-v2/reviewer.toml",
+        "uv.lock",
     ],
 )
 def test_protected(path: str) -> None:
@@ -29,7 +30,6 @@ def test_protected(path: str) -> None:
 @pytest.mark.parametrize(
     "path",
     [
-        "uv.lock",
         "evals/results/2026-12-02-public/README.md",
         "evals/real/candidates.json",
         "evals/real/cases/tox-4281/witness.json",

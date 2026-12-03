@@ -120,20 +120,22 @@ class Guard:
     def _target(self, args: Mapping[str, Any]) -> str:
         """What the call aimed at, for the public record: a checkout-relative path.
 
-        An absolute path inside the checkout loses the checkout prefix; one
-        outside it is recorded only as being outside (0019).
+        A path, absolute or relative, is normalised against the checkout: inside
+        it loses the checkout prefix, outside it is recorded only as being
+        outside (0019).
         """
         for key in ("file_path", "path", "pattern", "glob"):
             value = args.get(key)
             if not isinstance(value, str):
                 continue
-            if key in PATH_KEYS and value.startswith("/"):
+            if key in PATH_KEYS:
                 return self._relative(value)[:200]
             return value[:200]
         return ""
 
     def _relative(self, raw: str) -> str:
-        path = Path(raw)
+        # normpath folds ".." first: a path that climbs out is outside, however it is spelled.
+        path = Path(os.path.normpath(self.given_root / raw))
         for root in (self.given_root, self.root):
             if path == root:
                 return "."

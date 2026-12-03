@@ -18,7 +18,7 @@
 2. **`review: model`:** `review-model` and `contents: read`.
    - It checks out main with full history and no persisted credentials, and fetches the pull request's head by SHA, as data.
    - It runs `crew-v2 review` on `$GITHUB_SHA...head` with Sonnet 5.5 and the $0.75 run cap. The base is main now, so the config and instructions are main's.
-   - Exit code 1 is a verdict, not a failure, so the job stays green whenever a record exists. The record is kept as an artifact for 90 days.
+   - Exit code 1 is a verdict, not a failure, so the job stays green whenever a record exists. The record is kept as an artifact for 90 days, under one name for every attempt, so re-running only the posting job still finds it.
 3. **`review: post`:** `review-post` and `contents: read`.
    - It downloads the record and mints an installation token for this repository with Checks write only.
    - It checks the record, then posts the check.
@@ -27,8 +27,8 @@
 
 **The caps,** decided by `crew-v2 gate` from the API, in this order:
 1. **Skip:** the head already has a verdict from the app (pass, fail, protected or incomplete). Nothing is posted. A `cannot_run` or `crashed` check is not a verdict, so the label can retry it.
-2. **Round cap:** three model runs on the pull request's current commits.
-3. **Daily cap:** ten model jobs of this workflow today (UTC).
+2. **Round cap:** three model runs on the pull request's current commits. A model job whose record is missing or unusable still counts as a model run.
+3. **Daily cap:** ten model jobs of this workflow today (UTC), counted over every attempt of every run.
 
 A capped run posts `cannot_run` (`round_cap` or `daily_cap`), which says the pull request goes to the owner. One run per pull request is in flight at a time (a `concurrency` group that never cancels a paid run).
 
@@ -41,7 +41,7 @@ A capped run posts `cannot_run` (`round_cap` or `daily_cap`), which says the pul
 - the cost, and the model, prompt, SDK and CLI versions;
 - the run record as JSON, within GitHub's 65,535 characters.
 
-Records carry paths relative to the checkout: the reviewer rewrites the runner's temporary paths at the source, and a read outside the checkout is recorded only as `<outside the checkout>`. The model job also strips its own API key from the record.
+Records carry paths relative to the checkout: the reviewer rewrites the runner's temporary paths at the source, also after a crash, and a path that resolves outside the checkout is recorded only as `<outside the checkout>`. The model job strips its own API key from the record, including a start of it cut off by a length cap. A run that stops before the head resolves still names the head it was asked for, so its real reason is posted.
 
 **Before posting,** the posting job treats the record as untrusted (0007):
 - **It checks the record.** Every field is checked for type and length. The record must be for the head commit. The findings must pass the schema again, and the verdict must match them. Any problem posts `crashed`.
@@ -62,6 +62,7 @@ The app's private key is passed only to the token action, never to a step that r
 ## Consequences
 - The pull request that adds `review.yml` is not reviewed by it: `pull_request_target` runs main's copy.
 - A rebase replaces the pull request's commits, so the round count starts again. Only the owner can start a run here, and the daily cap bounds the cost. The consumer's caps are decided in milestone 1b.
-- Two pull requests can pass the daily cap at the same moment; that costs at most one extra run.
+- Pull requests labelled at the same moment can each pass the daily cap, so a busy minute can cost a few extra runs. Only the owner starts runs here, and a repository-wide lock would make every review wait for the others.
 - A finding that names a local path or an address withholds that check's text, by design.
+- `uv.lock` is protected, not excluded: it decides what every workflow installs, the review jobs included, so a lockfile change needs the owner's push.
 - Nothing requires the check until step 6 (0012). The trial's minutes and cost are added below once it has run.

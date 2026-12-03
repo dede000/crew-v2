@@ -149,6 +149,18 @@ def test_the_model_step_keeps_a_verdict_and_the_record(flow: dict[str, Any]) -> 
     upload = next(s for s in steps(flow, "model") if "upload-artifact" in str(s.get("uses", "")))
     assert upload["if"] == "always()"
     assert upload["with"]["retention-days"] == 90
+    # One name for every attempt: a re-run of the post job alone finds the record.
+    assert upload["with"]["name"] == "review-record" and upload["with"]["overwrite"] is True
+    download = next(s for s in steps(flow, "post") if "download-artifact" in str(s.get("uses", "")))
+    assert download["with"]["name"] == "review-record"
+
+
+def test_the_post_step_knows_whether_the_model_ran(flow: dict[str, Any]) -> None:
+    post = next(s for s in steps(flow, "post") if "post-check" in str(s.get("run", "")))
+    assert post["env"]["MODEL_JOB"] == "${{ needs.model.result }}"
+    assert '--model-job "$MODEL_JOB"' in post["run"]
+    gate = next(s for s in steps(flow, "gate") if "crew-v2 gate" in str(s.get("run", "")))
+    assert '--run-attempt "$GITHUB_RUN_ATTEMPT"' in gate["run"]
 
 
 def test_the_app_token_is_checks_write_only(flow: dict[str, Any]) -> None:

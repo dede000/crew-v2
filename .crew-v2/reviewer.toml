@@ -7,11 +7,11 @@ protected = [
     "scripts/privacy_check.py",
     "scripts/pr.py",
     ".crew-v2/**",
+    "uv.lock",  # it decides what every workflow installs, the review jobs included
 ]
 
 # Generated or recorded files the reviewer skips.
 excluded = [
-    "uv.lock",
     "evals/results/**",
     "evals/real/*.json",
     "evals/real/cases/*/witness.json",
