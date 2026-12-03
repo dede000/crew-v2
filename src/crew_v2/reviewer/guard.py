@@ -104,6 +104,8 @@ class Guard:
     def _path_problem(self, raw: object) -> str | None:
         if not isinstance(raw, str) or not raw:
             return "a path must be a non-empty string"
+        if raw.startswith("~"):  # the CLI's tools may expand it to the runner's home
+            return "the path is outside the checkout"
         path = Path(raw)
         if not path.is_absolute():
             path = self.root / path
@@ -136,6 +138,8 @@ class Guard:
         return ""
 
     def _relative(self, raw: str) -> str:
+        if raw.startswith("~"):
+            return OUTSIDE
         # normpath folds ".." first: a path that climbs out is outside, however it is spelled.
         path = Path(os.path.normpath(self.given_root / raw))
         for root in (self.given_root, self.root):

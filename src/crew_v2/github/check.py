@@ -137,14 +137,23 @@ def text(record: RunRecord) -> str:
     fence_open, fence_close = "```json\n", "\n```"
     room = MAX_TEXT - len(fence_open) - len(fence_close)
     data = asdict(record)
-    body = json.dumps(data, indent=2)
+    body = _fenced_json(data)
     if len(body) > room:
         data["tool_calls"] = f"{len(record.tool_calls)} tool calls left out to fit"
-        body = json.dumps(data, indent=2)
+        body = _fenced_json(data)
     if len(body) > room:
         note = "\n... cut to fit GitHub's limit"
         body = body[: room - len(note)] + note
-    return fence_open + body.replace("```", "``") + fence_close
+    return fence_open + body + fence_close
+
+
+def _fenced_json(data: dict[str, Any]) -> str:
+    """JSON with no backtick in it, so nothing in the record can close the fence.
+
+    A backtick only occurs inside a JSON string, where its unicode escape is the
+    same character.
+    """
+    return json.dumps(data, indent=2).replace("`", "\\u0060")
 
 
 def _relative(path: object) -> bool:

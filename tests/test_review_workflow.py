@@ -14,6 +14,7 @@ PIN_RE = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
 GUARDS = (
     "github.event.pull_request.head.repo.full_name == github.repository",
     "github.actor == github.repository_owner",
+    "github.triggering_actor == github.repository_owner",  # a re-run keeps github.actor
     "github.event.pull_request.draft == false",
     "(github.event.action != 'labeled' || github.event.label.name == 're-review')",
 )
@@ -50,7 +51,9 @@ def test_no_permissions_by_default_and_one_run_per_pull_request(flow: dict[str, 
     assert group == (
         "review-${{ github.event.pull_request.number }}-${{ "
         "(github.event.pull_request.head.repo.full_name != github.repository "
-        "|| github.actor != github.repository_owner || github.event.pull_request.draft "
+        "|| github.actor != github.repository_owner "
+        "|| github.triggering_actor != github.repository_owner "
+        "|| github.event.pull_request.draft "
         "|| (github.event.action == 'labeled' && github.event.label.name != 're-review')) "
         "&& github.run_id || 'review' }}"
     )

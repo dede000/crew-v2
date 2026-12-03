@@ -142,9 +142,9 @@ def run_review(args: argparse.Namespace) -> int:
 
 
 def run_gate(args: argparse.Namespace) -> int:
-    api = GitHub(os.environ.get(TOKEN_ENV, ""))
     today = datetime.now(UTC).date().isoformat()
     try:
+        api = GitHub(os.environ.get(TOKEN_ENV, ""))
         facts = gather(
             api, args.repo, args.pr, args.sha, args.app_slug, args.run_id, args.run_attempt, today
         )
@@ -170,6 +170,10 @@ def _record_for(args: argparse.Namespace) -> RunRecord:
         # The gate said review, yet the model job did not run: "Re-run failed jobs"
         # reused an earlier attempt's gate, and the model job refuses a stale gate.
         return RunRecord(outcome=Outcome.CANNOT_RUN, reason="stale_gate", head=args.sha)
+    if args.model_attempt == 0:
+        # The model job ran no step (cancelled while queued, no runner): any record
+        # in the artifact is an earlier attempt's, so none is read, and no model ran.
+        return invalid_record(args.sha, "no_record", "the model job ran no step")
     if not args.record.is_file() or not args.record.read_bytes().strip():
         # The model job starts with an empty record, so an attempt that dies early
         # replaces an earlier attempt's record instead of reposting it.

@@ -92,7 +92,7 @@ def _path_only(url: str) -> str:
 def _message(error: urllib.error.HTTPError) -> str:
     try:
         data = json.loads(error.read() or b"{}")
-    except ValueError:
+    except ValueError, OSError, http.client.HTTPException:  # an unreadable error body
         return ""
     if not isinstance(data, dict):
         return ""

@@ -22,6 +22,7 @@ concurrency:
     review-${{ github.event.pull_request.number }}-${{
     (github.event.pull_request.head.repo.full_name != github.repository
     || github.actor != github.repository_owner
+    || github.triggering_actor != github.repository_owner
     || github.event.pull_request.draft
     || (github.event.action == 'labeled' && github.event.label.name != 're-review'))
     && github.run_id || 'review' }}
@@ -36,6 +37,7 @@ jobs:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository
       && github.actor == github.repository_owner
+      && github.triggering_actor == github.repository_owner
       && github.event.pull_request.draft == false
       && (github.event.action != 'labeled' || github.event.label.name == 're-review')
     runs-on: ubuntu-latest
@@ -79,6 +81,7 @@ jobs:
       && needs.gate.outputs.attempt == github.run_attempt
       && github.event.pull_request.head.repo.full_name == github.repository
       && github.actor == github.repository_owner
+      && github.triggering_actor == github.repository_owner
       && github.event.pull_request.draft == false
       && (github.event.action != 'labeled' || github.event.label.name == 're-review')
     runs-on: ubuntu-latest
@@ -137,6 +140,7 @@ jobs:
       && (needs.gate.outputs.decision == 'review' || needs.gate.outputs.decision == 'capped')
       && github.event.pull_request.head.repo.full_name == github.repository
       && github.actor == github.repository_owner
+      && github.triggering_actor == github.repository_owner
       && github.event.pull_request.draft == false
       && (github.event.action != 'labeled' || github.event.label.name == 're-review')
     runs-on: ubuntu-latest
