@@ -468,16 +468,31 @@ def test_the_issue_goes_from_the_gate_to_the_model(called: dict[str, Any]) -> No
     assert str(upload["uses"]).startswith("actions/upload-artifact@")
     assert upload["with"]["name"] == "review-issue-${{ github.run_attempt }}"
     assert upload["with"]["retention-days"] == 1
-    # The model job reads an empty issue unless the download worked.
+    # Without the gate's issue the model job reads the pull request's text, as in review.yml.
     model = steps(called, "model")
     download = next(i for i, s in enumerate(model) if "download-artifact" in str(s.get("uses")))
     assert model[download]["with"]["name"] == "review-issue-${{ needs.gate.outputs.attempt }}"
     assert model[download]["continue-on-error"] is True
-    assert model[download + 1]["run"] == (
-        'mkdir -p "$RUNNER_TEMP/issue" && touch "$RUNNER_TEMP/issue/issue.md"'
+    fallback = model[download + 1]
+    assert flat(fallback["run"]) == (
+        'mkdir -p "$RUNNER_TEMP/issue" && if [ ! -s "$RUNNER_TEMP/issue/issue.md" ]; '
+        'then printf \'%s\\n\\n%s\\n\' "$PR_TITLE" "$PR_BODY" > "$RUNNER_TEMP/issue/issue.md"; fi'
     )
+    assert fallback["env"] == {
+        "PR_TITLE": "${{ github.event.pull_request.title }}",
+        "PR_BODY": "${{ github.event.pull_request.body }}",
+    }
     review = step_running(called, "model", "crew-v2 review")
     assert '--issue-file "$RUNNER_TEMP/issue/issue.md"' in review["run"]
+
+
+def test_a_bad_screen_stops_the_gate_before_any_model_run(called: dict[str, Any]) -> None:
+    gate = steps(called, "gate")
+    names = [s.get("name") for s in gate]
+    check = gate[names.index("The caller's choices are ones the commands take")]
+    assert names.index(check["name"]) < names.index("Caps and skip")
+    assert flat(check["run"]).startswith(f'case "$REVIEW_SCREEN" in {STRICT}|{PRIVATE}) ;; *) echo')
+    assert flat(check["run"]).endswith("exit 1 ;; esac")
 
 
 def test_the_review_takes_the_callers_choices(called: dict[str, Any]) -> None:
