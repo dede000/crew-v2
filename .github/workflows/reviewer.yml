@@ -267,14 +267,14 @@ jobs:
         if: always()
         # The record is read by the rule the posting job counts rounds with, so the
         # daily count and the round count agree. A skipped review step (setup failed,
-        # so uv may not run either) called no model.
-        working-directory: crew-v2
+        # so uv may not run either) called no model. No working-directory: a failed
+        # checkout leaves no crew-v2/, and the skipped branch must still write false.
         env:
           REVIEW_STEP: ${{ steps.review.outcome }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: >-
           if [ "$REVIEW_STEP" = skipped ]; then echo "called=false" >> "$GITHUB_OUTPUT";
-          else uv run --no-sync crew-v2 record-called --record "$RUNNER_TEMP/record.json"
+          else uv run --directory crew-v2 --no-sync crew-v2 record-called --record "$RUNNER_TEMP/record.json"
           --sha "$HEAD_SHA" --review-step "$REVIEW_STEP" --output "$GITHUB_OUTPUT"
           || echo "called=" >> "$GITHUB_OUTPUT"; fi
       # The gate counts this step: skipped means the run ended before the model
@@ -373,11 +373,18 @@ jobs:
         # screened (a failed download, no app token) or one withheld must not stay
         # downloadable. Only a clean record whose post failed is kept for its day, so
         # re-running this job posts it without a new model run; the issue stays with it.
+        # If this job's setup failed (no crew-v2/ or no uv), the API deletes them; shell:
+        # bash adds pipefail, so a failed listing fails the step.
+        shell: bash
         if: >-
           always() && needs.gate.outputs.decision == 'review'
           && (steps.post.outcome == 'success' || steps.post.outputs.screened != 'clean')
-        working-directory: crew-v2
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        run: uv run --no-sync crew-v2 drop-record --repo "$REPO" --run-id "$GITHUB_RUN_ID"
+        run: >-
+          uv run --directory crew-v2 --no-sync crew-v2 drop-record --repo "$REPO" --run-id "$GITHUB_RUN_ID"
+          || gh api --paginate "repos/$REPO/actions/runs/$GITHUB_RUN_ID/artifacts"
+          --jq '.artifacts[] | select((.name | startswith("review-record-"))
+          or (.name | startswith("review-issue-"))) | .id'
+          | xargs -r -I{} gh api -X DELETE "repos/$REPO/actions/artifacts/{}"
