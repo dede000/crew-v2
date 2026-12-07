@@ -123,6 +123,11 @@ jobs:
           enable-cache: false
       - run: uv sync --locked --no-dev
         working-directory: crew-v2
+      - name: The caller's choices are ones the commands take
+        # Checked before the gate decides, so a bad value costs no model run.
+        run: >-
+          case "$REVIEW_SCREEN" in strict|private) ;;
+          *) echo "screen must be strict or private" >&2; exit 1 ;; esac
       - name: Caps and skip
         id: gate
         # Runs are counted in the caller's workflow file, the one GitHub lists them under.
@@ -139,7 +144,7 @@ jobs:
           --max-rounds "$REVIEW_MAX_ROUNDS" --max-daily "$REVIEW_MAX_DAILY"
           --workflow-file "${caller##*/}" --output "$GITHUB_OUTPUT"
       # Only for a review, and never at the review's expense: a failure here leaves the
-      # model job an empty issue, which it reads as "no issue".
+      # model job the pull request's own text, as review.yml gives it.
       - name: The issue the head branch names
         if: steps.gate.outputs.decision == 'review'
         continue-on-error: true
@@ -196,8 +201,13 @@ jobs:
         with:
           name: review-issue-${{ needs.gate.outputs.attempt }}
           path: ${{ runner.temp }}/issue
-      - name: No issue unless the gate found one
-        run: mkdir -p "$RUNNER_TEMP/issue" && touch "$RUNNER_TEMP/issue/issue.md"
+      - name: The pull request's text when the gate found no issue
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: >-
+          mkdir -p "$RUNNER_TEMP/issue" && if [ ! -s "$RUNNER_TEMP/issue/issue.md" ];
+          then printf '%s\n\n%s\n' "$PR_TITLE" "$PR_BODY" > "$RUNNER_TEMP/issue/issue.md"; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: target
@@ -362,7 +372,7 @@ jobs:
         # After a post, and whenever the screen did not pass it clean: a record nobody
         # screened (a failed download, no app token) or one withheld must not stay
         # downloadable. Only a clean record whose post failed is kept for its day, so
-        # re-running this job posts it without a new model run.
+        # re-running this job posts it without a new model run; the issue stays with it.
         if: >-
           always() && needs.gate.outputs.decision == 'review'
           && (steps.post.outcome == 'success' || steps.post.outputs.screened != 'clean')
