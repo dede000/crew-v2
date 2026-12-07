@@ -7,8 +7,8 @@ name: Review
 #
 # pull_request_target runs main's copy of this file, never a branch's. The called
 # workflow repeats every guard in each job and holds the concurrency group, so this file
-# has none. The repository variable CREW_V2_REVIEW is the switch: the review runs only
-# while it is "on", so an unset or mistyped value means off.
+# has none. The repository variable CREW_V2_REVIEW is an opt-in switch: the review runs
+# only while it is "on" (GitHub compares without case), and an unset or other value means off.
 
 on:
   pull_request_target:
