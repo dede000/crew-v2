@@ -2,6 +2,7 @@
 
 - Status: decided; the as-built parts are added as they land (the spike, the code, `reviewer.yml` and its pin so far; the consumer's side and the trial later)
 - Date: 2026-12-07
+- Amended: 2026-12-07, the kill switch became opt-in (decision 5) before the consumer used it
 
 ## Context
 0012 step 4: a way for the first consumer's coding agents to open pull requests, and the reviewer in shadow there. On this repository the shadow check mostly answers "protected" (0019), so real verdicts, and the marked must-fix findings that step 6 needs (0008), can only come from the consumer.
@@ -13,7 +14,7 @@ The first consumer is a private repository of a personal account on GitHub Pro, 
 2. **Every pull request is reviewed,** within 30 model runs a day and $0.75 a run. The model key's own workspace has a $100 limit and no auto-reload, and that limit is the hard stop (0009).
 3. **The reviewer reaches the consumer as a reusable workflow,** `reviewer.yml` (`on: workflow_call`), pinned by full SHA, as 0004 decided.
 4. **A spike on a new private scratch repository came first.** Nothing touches the consumer until it passes. Results below.
-5. **A kill switch.** A repository variable on the consumer turns the caller off. It is created `off`, because an unset variable means on, and the trial turns it on.
+5. **A kill switch.** A repository variable on the consumer turns the caller on: the review runs only while it is `on`, so an unset or mistyped value means off. The trial sets it to `on`, and setting it to anything else pauses the review.
 6. **A stated limit.** On the first consumer the coding agents act with the owner's GitHub login, and the merge step moves main with it. So anything an agent can land on main can reach the key in `review-model`; the consumer's protected paths are enforced by its own scripts, not by GitHub. The key's $100 limit bounds the damage. A separate identity for the agents is milestone 1b (0012).
 
 **The spike, 7 December 2026.** Venue: a new private scratch repository of a personal account on GitHub Pro, with `review-model` and `review-post` admitting only main, admin bypass off, and a throwaway app with Checks write. Its `pull_request_target` workflow called a draft `reviewer.yml` on a throwaway branch of this repository, pinned by SHA, as the owner. The API key was made up: the API refused every run before any token, so each run cost nothing and used no round.
@@ -60,7 +61,7 @@ The spike also showed that admin bypass on an environment of a private Pro repos
 - **One more guard.** Each job, and the concurrency group, also requires the event to be `pull_request_target`. `review.yml`'s trigger guarantees that; a called workflow's does not. A branch's `pull_request` workflow that called it would otherwise pass every other guard where the coding agents act with the owner's login, though the environments would still refuse its model and posting jobs.
 - **The linked issue.** Only on a "review" decision, the gate job (with `issues: read`) runs `fetch-issue` on the head branch and hands the text to the model job as an artifact kept for a day. The posting job deletes it with the record. The issue is read whoever opened it; on a private repository only people with access can open one, and on a public one a stranger's issue text would reach the reviewer as data. Neither step can cost the review. When there is no issue (a branch name without a number, or any failure), the model reads the pull request's own text instead, as with `review.yml`. A clean record whose post failed is kept for its day so the posting job can be re-run, and its issue stays with it.
 - **The concurrency group** is `review.yml`'s, named `reviewer-`; the caller has none.
-- **The reference caller** runs on `pull_request_target` with `permissions: {}`. Its one job's condition is the kill switch plus the guards. Its permissions are the union of the called jobs' (contents, checks and pull requests read, actions write, issues read), since a called job cannot exceed them. It passes the three secrets by name, never `inherit`, and its inputs are 30 runs a day, $0.75 and the private profile. Its pin names no commit: a consumer pins a commit of main once this is merged.
+- **The reference caller** runs on `pull_request_target` with `permissions: {}`. Its one job's condition is the kill switch (`vars.CREW_V2_REVIEW == 'on'`) plus the guards. Its permissions are the union of the called jobs' (contents, checks and pull requests read, actions write, issues read), since a called job cannot exceed them. It passes the three secrets by name, never `inherit`, and its inputs are 30 runs a day, $0.75 and the private profile. Its pin names no commit: a consumer pins a commit of main once this is merged.
 - actionlint 1.x does not know the `job.workflow_*` properties and flags them.
 
 **The pin, 7 December 2026.** The consumer pins `reviewer.yml` at `b5f324404b1bf05e3ab2e0b0d7f922537aa594d5`, the last commit of part B2 on main. The spike's scratch repository then ran the reference caller at that pin, with its own app's slug, on a new pull request whose branch named an open issue. The key was the made-up one again, so the run cost nothing. All three jobs passed. The run exercised the three things the draft had not:
@@ -80,6 +81,7 @@ The rest behaved as built:
 - **A daily cap of 10.** The cap this repository uses. About half the pull requests of a busy day would get `cannot_run: daily_cap` and no verdict.
 - **Review only when the owner labels.** The cheapest, but the evidence for step 6 would build slowly.
 - **A copied workflow in the consumer.** Fewer platform unknowns, but two copies to keep in step.
+- **A switch that is on while unset** (`!= 'off'`, as first decided here). It needs no step to turn on, but a caller added before the variable, or a typo in the value, starts spending on the consumer's key at once. The code review of the reference caller found this.
 - **The spike on the consumer itself.** Faster, but every failed experiment would run beside its live workflows and runners.
 
 ## Consequences
