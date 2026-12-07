@@ -58,7 +58,7 @@ def test_a_head_in_main_is_diffed_against_the_pull_requests_base(
     record = run(repo, head, head, diff_base=base)
     assert record.model_called and record.diff_lines > 0
     assert "+x = 2" in prompts[0]
-    assert record.base == head
+    assert record.base == base  # the reviewed range: base...head
 
 
 def test_a_diff_base_that_holds_the_head_too_cannot_run(tmp_path: Path, prompts: list[str]) -> None:
