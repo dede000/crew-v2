@@ -152,7 +152,7 @@ async def _review(request: ReviewRequest, record: RunRecord, environ: Mapping[st
         ):
             record.outcome, record.reason = Outcome.CANNOT_RUN, "head_in_base"
             return
-        trusted = diff_from
+        trusted = record.base = diff_from  # the diff's base, and where its rules came from
     config = load_config(repo, trusted)
     touched = changed_paths(repo, diff_from, head)
 

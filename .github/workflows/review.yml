@@ -142,7 +142,8 @@ jobs:
         run: >-
           if [ "$REVIEW_STEP" = skipped ]; then echo "called=false" >> "$GITHUB_OUTPUT";
           else uv run --no-sync crew-v2 record-called --record "$RUNNER_TEMP/record.json"
-          --sha "$HEAD_SHA" --review-step "$REVIEW_STEP" --output "$GITHUB_OUTPUT"; fi
+          --sha "$HEAD_SHA" --review-step "$REVIEW_STEP" --output "$GITHUB_OUTPUT"
+          || echo "called=" >> "$GITHUB_OUTPUT"; fi
       # The gate counts this step: skipped means the run ended before the model
       # (setup failed, protected, too large, nothing to review) or the API refused
       # it before any token: no daily run.

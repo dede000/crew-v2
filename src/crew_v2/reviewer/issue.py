@@ -7,6 +7,7 @@ the same repository by `crew-v2 fetch-issue` (step 4, 0020).
 
 from __future__ import annotations
 
+import html
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -17,15 +18,18 @@ from claude_agent_sdk import McpSdkServerConfig, create_sdk_mcp_server, tool
 
 NO_ISSUE = "No issue is linked to this change."
 # A closing tag inside the text would end the quoted issue early: any "</issue",
-# whatever follows it, once invisible characters are taken out.
-CLOSE_TAG_RE = re.compile(r"<\s*/\s*issue", re.IGNORECASE)
+# whatever follows it, read as a model may read it (entities decoded, look-alike
+# brackets folded by NFKC, invisible characters taken out).
+CLOSE_TAG_RE = re.compile(r"<\W*/\W*issue", re.IGNORECASE)
+INVISIBLE = frozenset({"Cf", "Mn", "Me"})
 
 
 def quote_issue(text: str | None) -> str:
     """The issue as the tool returns it: inside <issue> tags it cannot close."""
-    if not text or not text.strip():
+    seen = unicodedata.normalize("NFKC", html.unescape(text or ""))
+    visible = "".join(c for c in seen if unicodedata.category(c) not in INVISIBLE)
+    if not visible.strip():
         return NO_ISSUE
-    visible = "".join(c for c in text if unicodedata.category(c) != "Cf")
     quoted = CLOSE_TAG_RE.sub(r"<\\/issue", visible)
     return f"<issue>\n{quoted}\n</issue>"
 

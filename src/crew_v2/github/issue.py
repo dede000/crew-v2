@@ -1,8 +1,8 @@
 """The issue a consumer's branch names, fetched for the model job (0007, 0020).
 
-A consumer's coding agents name their branches after the issue they work on, so
-the gate job reads the number from the branch with a pattern the workflow passes
-and fetches the issue from the same repository. The text is data written by
+A branch may name the issue it works on, so the gate job reads the number from
+the branch with a pattern the workflow passes and fetches the issue from the same
+repository. The text is data written by
 others; the model job quotes it to the model as such. Anything that goes wrong
 means "no issue", never a failed review.
 """
@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any, Protocol, cast
 
-# A lane prefix, a slash, the issue number and a dash: "fix/12-short-name".
+# A prefix, a slash, the issue number and a dash: "fix/12-short-name".
 DEFAULT_PATTERN = r"^[A-Za-z0-9_-]+/([0-9]+)-"
 MAX_ISSUE_TEXT = 20_000
 CUT_NOTE = "\n\n[the issue is cut here: it is longer than the reviewer reads]"
