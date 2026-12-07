@@ -3,6 +3,7 @@
 - Status: decided
 - Date: 2026-12-01
 - Amended: 2026-12-01, after a design audit
+- Amended: 2026-12-07, with step 4's status
 
 ## Context
 One job at a time (0001) needs a definition of "finished". A design audit found that the last planned step, making the reviewer required on the first consumer, is a project of its own: owner-only changes to the consumer's merge step, CI, deploy trigger and credentials. It also found that the first commit would publish a personal e-mail address, and many untested platform behaviours.
@@ -21,7 +22,7 @@ One job at a time (0001) needs a definition of "finished". A design audit found 
 1. This repository: a repo-local noreply identity before the first commit; the first consumer's identity moves to noreply, then GitHub's e-mail push block goes on for the account. Skeleton, CI, ruleset, and a privacy check that also reads commit metadata, messages and pull request text.
 2. The reviewer core and the public eval set.
 3. An enforcement spike on the kept scratch repository, testing 0005's open list plus environments, triggers, symlink reads and the SDK ignoring the branch's hooks and settings; results go into 0005's table. Then the GitHub App, with the reviewer in shadow on this repository's own pull requests.
-4. The first consumer: a way for coding agents to open pull requests, and the reviewer in shadow there.
+4. The first consumer: a way for coding agents to open pull requests, and the reviewer in shadow there. Status on 7 December 2026: the spike has passed, and the reusable workflow is built and pinned. The consumer's side and the trial remain (0020).
 5. The private eval set, the model comparison, the model choice.
 6. The reviewer becomes required here once it meets 0008's bar on the chosen model, including at least 30 explicitly marked must-fix findings, through an ordered switch runbook with its reverse.
 7. README, threat model, published numbers.

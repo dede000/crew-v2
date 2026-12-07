@@ -2,6 +2,7 @@
 
 - Status: decided
 - Date: 2026-12-03
+- Amended: 2026-12-07, when step 4 decided the consumer's caps and started its shadow run (0020)
 
 ## Context
 0012 step 3 puts the reviewer in shadow on this repository's own pull requests: its real verdict, posted by its own app under the final check name, with nothing requiring it yet (0008). The enforcement spike settled the trigger and the policies (0005's table, 0018). This record says what was built and what the public check output holds.
@@ -75,12 +76,12 @@ The app's private key is passed only to the token action, never to a step that r
 
 ## Consequences
 - The pull request that adds `review.yml` is not reviewed by it: `pull_request_target` runs main's copy.
-- A rebase replaces the pull request's commits, so the round count starts again. Only the owner can start a run here, and the daily cap bounds the cost. The consumer's caps are decided in milestone 1b.
+- A rebase replaces the pull request's commits, so the round count starts again. Only the owner can start a run here, and the daily cap bounds the cost. The consumer's caps were decided in step 4, not in milestone 1b as first written: 30 model runs a day and $0.75 a run (0020).
 - Pull requests labelled at the same moment can each pass the daily cap, so a busy minute can cost a few extra runs. Only the owner starts runs here, and a repository-wide lock would make every review wait for the others.
 - A finding that names a local path or an address withholds that check's text, by design.
 - `uv.lock` is protected, not excluded: it decides what every workflow installs, the review jobs included, so a lockfile change needs the owner's push.
 - The reviewer's own code (`src/crew_v2/**`), `pyproject.toml`, `.python-version`, `.python-versions`, `uv.toml` and all of `scripts/` are protected: the review jobs run them from main, `cli.py` imports the evals package at start-up, `.python-version` picks every job's interpreter, `uv.toml` sets uv's package index, Python mirror and version, and the posting job puts `scripts/` on the import path ahead of the standard library, so a change to any of it changes what the trusted jobs do. The reviewer therefore never reviews itself; the owner reviews those changes.
-- Most of this repository is protected, so most of its own pull requests come back "protected" without a model call; the model reviews mainly docs, tests and eval data here. The shadow run on crew-v2 therefore tests the plumbing (gate, caps, posting, screening, deletion) more than the quality of verdicts, which has to come from the evals and from the consumer in milestone 1b.
+- Most of this repository is protected, so most of its own pull requests come back "protected" without a model call; the model reviews mainly docs, tests and eval data here. The shadow run on crew-v2 therefore tests the plumbing (gate, caps, posting, screening, deletion) more than the quality of verdicts, which has to come from the evals and from the consumer's shadow run. That run starts in step 4, not in milestone 1b as first written (0020).
 - Nothing requires the check until step 6 (0012).
 
 ## Trial
