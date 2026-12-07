@@ -137,16 +137,23 @@ async def _review(request: ReviewRequest, record: RunRecord, environ: Mapping[st
     repo = request.repo
     record.base = base = resolve(repo, request.base)
     record.head = head = resolve(repo, request.head)
-    config = load_config(repo, base)
-    diff_from = base
+    diff_from = trusted = base
     if is_ancestor(repo, head, base):
         # Main already holds the head (merged before the run began): base...head
-        # is empty. Diff against the pull request's base instead; without one that
-        # still lacks the head there is nothing to review, which is not a pass.
+        # is empty, and main's config is the change's own. Diff against the pull
+        # request's base, and read the config and texts there: it was on main
+        # before the change. Without such a base that still lacks the head there
+        # is nothing to review, which is not a pass.
         diff_from = resolve(repo, request.diff_base) if request.diff_base else ""
-        if not diff_from or is_ancestor(repo, head, diff_from):
+        if (
+            not diff_from
+            or is_ancestor(repo, head, diff_from)
+            or not is_ancestor(repo, diff_from, base)
+        ):
             record.outcome, record.reason = Outcome.CANNOT_RUN, "head_in_base"
             return
+        trusted = diff_from
+    config = load_config(repo, trusted)
     touched = changed_paths(repo, diff_from, head)
 
     record.protected = protected_hits(touched, config)
@@ -163,7 +170,7 @@ async def _review(request: ReviewRequest, record: RunRecord, environ: Mapping[st
         record.outcome, record.reason = Outcome.INCOMPLETE, "too_large"
         return
 
-    texts = base_texts(repo, base, config, paths)
+    texts = base_texts(repo, trusted, config, paths)
     # A cleanup failure must not turn a finished review into a crash with an
     # unscrubbed temp path in its text.
     with tempfile.TemporaryDirectory(prefix="crew-v2-", ignore_cleanup_errors=True) as tmp:
