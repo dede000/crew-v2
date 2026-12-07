@@ -53,7 +53,9 @@ RETRY_REASONS = {
 REASONS = {**CAP_REASONS, **RETRY_REASONS}
 # Reasons a model job's record gives that need a word of explanation.
 RUN_REASONS = {
-    "head_in_base": "the head commit is already in main, so there is no change left to review",
+    "head_in_base": (
+        "the head commit is already in the base branch, so there is no change left to review"
+    ),
 }
 
 

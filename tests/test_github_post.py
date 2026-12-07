@@ -521,7 +521,7 @@ def test_head_in_base_is_explained_and_uses_no_round(tmp_path: Path) -> None:
     _, poster = post(tmp_path, "--decision", "review")
     body = poster.posts[0][1]
     assert body["external_id"] == "crew-v2:cannot_run:nomodel:42:1"
-    assert "already in main" in body["output"]["summary"]
+    assert "already in the base branch" in body["output"]["summary"]
 
 
 PARITY_RECORDS = [

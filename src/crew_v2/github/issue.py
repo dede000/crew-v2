@@ -41,12 +41,17 @@ def fetch_issue(api: Getter, repo: str, number: int) -> str | None:
     """The issue's title and body, at most MAX_ISSUE_TEXT characters; None for a pull request.
 
     GitHub serves pull requests under the issues API too: one is never a linked issue.
+    A transferred issue is answered with a redirect to its new repository, which the
+    client follows: an issue whose repository is not this one is not read.
     """
     data = api.get(f"/repos/{repo}/issues/{number}")
     if not isinstance(data, dict):
         return None
     issue = cast(dict[str, Any], data)
     if "pull_request" in issue:
+        return None
+    home = issue.get("repository_url")
+    if not isinstance(home, str) or not home.casefold().endswith(f"/repos/{repo}".casefold()):
         return None
     title, body = issue.get("title"), issue.get("body")
     parts = [part for part in (title, body) if isinstance(part, str) and part.strip()]
