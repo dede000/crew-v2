@@ -247,7 +247,7 @@ def test_runs_whose_jobs_were_all_skipped_are_not_listed() -> None:
     api = FakeAPI(
         {
             f"/repos/{repo}/actions/workflows/review.yml/runs": {
-                "workflow_runs": [{"id": 5, "conclusion": "skipped"}, {"id": 6}]
+                "workflow_runs": [{"id": 5, "conclusion": "skipped", "run_attempt": 1}, {"id": 6}]
             },
             f"/repos/{repo}/actions/runs/6/jobs": {"jobs": []},
         }
@@ -255,6 +255,31 @@ def test_runs_whose_jobs_were_all_skipped_are_not_listed() -> None:
     gather(api, repo, 7, HEAD, SLUG, run_id=99, run_attempt=1, today="2026-12-03")
     listed = [p for p, _ in api.calls if p.endswith("/jobs")]
     assert listed == [f"/repos/{repo}/actions/runs/6/jobs"]
+
+
+def test_a_skipped_rerun_still_counts_its_earlier_attempts() -> None:
+    # Another user's re-run skips every job, so the run reads "skipped"; its first
+    # attempt called the model today and still counts.
+    repo = "o/r"
+    first = {
+        "name": MODEL_JOB,
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1,
+        "started_at": "2026-12-03T09:00:00Z",
+        **RAN,
+    }
+    rerun = {"name": MODEL_JOB, "status": "completed", "conclusion": "skipped", "run_attempt": 2}
+    api = FakeAPI(
+        {
+            f"/repos/{repo}/actions/workflows/review.yml/runs": {
+                "workflow_runs": [{"id": 5, "conclusion": "skipped", "run_attempt": 2}]
+            },
+            f"/repos/{repo}/actions/runs/5/jobs": {"jobs": [first, rerun]},
+        }
+    )
+    facts = gather(api, repo, 7, HEAD, SLUG, run_id=99, run_attempt=1, today="2026-12-03")
+    assert facts.daily == 1
 
 
 def test_rounds_stop_at_the_cap_newest_commit_first() -> None:

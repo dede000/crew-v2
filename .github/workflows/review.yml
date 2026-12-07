@@ -140,7 +140,8 @@ jobs:
           else echo "called=$(jq -r '.model_called' "$RUNNER_TEMP/record.json" 2>/dev/null)"; fi
           >> "$GITHUB_OUTPUT"
       # The gate counts this step: skipped means the run ended before the model
-      # (setup failed, protected, too large, nothing to review): no daily run.
+      # (setup failed, protected, too large, nothing to review) or the API refused
+      # it before any token: no daily run.
       - name: The model was called
         if: always() && steps.called.outputs.called != 'false'
         run: "true"
