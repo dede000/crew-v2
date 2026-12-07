@@ -73,6 +73,15 @@ def test_caps_in_order() -> None:
         ({"name": MODEL_JOB, "status": "queued", "conclusion": None}, False),
         ({"name": MODEL_JOB, "status": "completed", "conclusion": "skipped"}, False),
         ({"name": "review: gate", "status": "completed", "conclusion": "success"}, False),
+        # A called workflow's jobs, as the caller's run lists them (0020).
+        ({"name": "review / review: model", "status": "in_progress", "conclusion": None}, True),
+        (
+            {"name": "crew / review: model", "status": "completed", "conclusion": "success", **RAN},
+            True,
+        ),
+        ({"name": "review / review: gate", "status": "in_progress", "conclusion": None}, False),
+        ({"name": "review: model (copy)", "status": "in_progress", "conclusion": None}, False),
+        ({"name": None, "status": "in_progress", "conclusion": None}, False),
     ],
 )
 def test_model_jobs_that_count(job: dict[str, Any], counts: bool) -> None:
@@ -321,3 +330,37 @@ def test_a_model_job_counts_only_if_it_called_the_model(
 ) -> None:
     job = {"name": MODEL_JOB, "status": "completed", "conclusion": "success", "steps": steps}
     assert model_job_ran(job) is counted
+
+
+def test_gather_reads_the_callers_workflow_and_its_round_cap() -> None:
+    repo = "o/r"
+    shas = [c * 40 for c in "abcdefg"]
+    pages: dict[str, Any] = {f"/repos/{repo}/pulls/7/commits": [{"sha": s} for s in shas]}
+    for sha in shas:
+        pages[f"/repos/{repo}/commits/{sha}/check-runs"] = {"check_runs": [check("fail")]}
+    pages[f"/repos/{repo}/actions/workflows/crew-review.yml/runs"] = {"workflow_runs": [{"id": 5}]}
+    called = {
+        "name": "review / " + MODEL_JOB,
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-03T09:00:00Z",
+        **RAN,
+    }
+    pages[f"/repos/{repo}/actions/runs/5/jobs"] = {"jobs": [called]}
+    api = FakeAPI(pages)
+    facts = gather(
+        api,
+        repo,
+        7,
+        HEAD,
+        SLUG,
+        run_id=99,
+        run_attempt=1,
+        today="2026-12-03",
+        max_rounds=5,
+        workflow_file="crew-review.yml",
+    )
+    assert facts.rounds == 5 and facts.daily == 1
+    assert decide([], facts.rounds, facts.daily, max_rounds=5).reason == "round_cap"
+    assert decide([], 4, 29, max_rounds=5, max_daily=30).decision == "review"
+    assert decide([], 4, 30, max_rounds=5, max_daily=30).reason == "daily_cap"

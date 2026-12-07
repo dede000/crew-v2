@@ -197,7 +197,7 @@ def test_review_strips_its_api_key_from_the_record(
 
 
 def test_gate_writes_its_decision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    def fake_gather(*args: Any) -> Facts:
+    def fake_gather(*args: Any, **kwargs: Any) -> Facts:
         return Facts([], 3, 0, False)
 
     monkeypatch.setattr(cli, "gather", fake_gather)
@@ -384,6 +384,7 @@ class FakeArtifacts:
             {"id": 7, "name": "review-record-1"},
             {"id": 9, "name": "review-record-2"},
             {"id": 8, "name": "other"},
+            {"id": 10, "name": "review-issue-1"},
         ]
 
     def delete(self, path: str) -> None:
@@ -392,12 +393,15 @@ class FakeArtifacts:
     last: FakeArtifacts
 
 
-def test_drop_record_deletes_only_the_record(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_drop_record_deletes_only_the_record_and_the_issue(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(cli, "GitHub", FakeArtifacts)
     assert cli.main(["drop-record", "--repo", REPO, "--run-id", "42"]) == 0
     assert FakeArtifacts.last.deleted == [
         f"/repos/{REPO}/actions/artifacts/7",
         f"/repos/{REPO}/actions/artifacts/9",
+        f"/repos/{REPO}/actions/artifacts/10",
     ]
 
 
@@ -434,3 +438,200 @@ def test_a_verdict_is_posted_over_an_earlier_verdict(
     (tmp_path / "record.json").write_text(record.to_json())
     _, poster = post(tmp_path, "--decision", "review", "--app-slug", "crew-v2-reviewer")
     assert poster.posts  # a verdict is never held back
+
+
+GATE_ARGV = [
+    "gate",
+    "--repo",
+    REPO,
+    "--pr",
+    "5",
+    "--sha",
+    SHA,
+    "--app-slug",
+    "crew-v2-reviewer",
+    "--run-id",
+    "9",
+    "--run-attempt",
+    "1",
+]
+
+
+@pytest.mark.parametrize(
+    ("facts", "caps", "decision"),
+    [
+        (Facts([], 3, 0, False), [], "decision=capped\nreason=round_cap"),
+        (Facts([], 3, 0, False), ["--max-rounds", "4"], "decision=review\nreason="),
+        (Facts([], 0, 10, False), [], "decision=capped\nreason=daily_cap"),
+        (Facts([], 0, 10, False), ["--max-daily", "30"], "decision=review\nreason="),
+        (Facts([], 0, 30, False), ["--max-daily", "30"], "decision=capped\nreason=daily_cap"),
+    ],
+)
+def test_the_gate_decides_with_the_caps_it_is_given(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, facts: Facts, caps: list[str], decision: str
+) -> None:
+    seen: dict[str, Any] = {}
+
+    def fake_gather(*args: Any, **kwargs: Any) -> Facts:
+        seen.update(kwargs)
+        return facts
+
+    monkeypatch.setattr(cli, "gather", fake_gather)
+    output = tmp_path / "out"
+    extra = ["--workflow-file", "crew.yaml"]
+    assert cli.main([*GATE_ARGV, *caps, *extra, "--output", str(output)]) == 0
+    assert output.read_text().startswith(decision + "\n")
+    rounds = int(caps[1]) if caps[:1] == ["--max-rounds"] else 3
+    assert seen == {"max_rounds": rounds, "workflow_file": "crew.yaml"}
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--workflow-file", "../review.yml"],
+        ["--workflow-file", "review"],
+        ["--workflow-file", "a/review.yml"],
+        ["--max-daily", "0"],
+        ["--max-rounds", "-1"],
+    ],
+)
+def test_gate_caps_and_file_are_checked(tmp_path: Path, extra: list[str]) -> None:
+    with pytest.raises(SystemExit):
+        cli.main([*GATE_ARGV, *extra, "--output", str(tmp_path / "out")])
+
+
+@pytest.mark.parametrize(
+    ("reason", "caps", "text"),
+    [
+        ("daily_cap", [], "the daily cap of 10 review runs"),
+        ("daily_cap", ["--max-daily", "30"], "the daily cap of 30 review runs"),
+        ("round_cap", ["--max-rounds", "5"], "5 rounds of review already ran"),
+    ],
+)
+def test_a_capped_check_shows_the_real_caps(
+    tmp_path: Path, reason: str, caps: list[str], text: str
+) -> None:
+    _, poster = post(tmp_path, "--decision", "capped", "--reason", reason, *caps)
+    assert text in poster.posts[0][1]["output"]["summary"]
+
+
+def test_head_in_base_is_explained_and_uses_no_round(tmp_path: Path) -> None:
+    record = RunRecord(outcome=Outcome.CANNOT_RUN, reason="head_in_base", head=SHA)
+    (tmp_path / "record.json").write_text(record.to_json())
+    _, poster = post(tmp_path, "--decision", "review")
+    body = poster.posts[0][1]
+    assert body["external_id"] == "crew-v2:cannot_run:nomodel:42:1"
+    assert "already in main" in body["output"]["summary"]
+
+
+PARITY_RECORDS = [
+    RunRecord(outcome=Outcome.PASS, reason="no reviewable changes", head=SHA),
+    RunRecord(outcome=Outcome.CANNOT_RUN, reason="head_in_base", head=SHA),
+    RunRecord(outcome=Outcome.CANNOT_RUN, reason="no_api_key", head=SHA),
+    RunRecord(outcome=Outcome.INCOMPLETE, reason="max_turns", head=SHA),  # claims no model
+    RunRecord(outcome=Outcome.INCOMPLETE, reason="max_turns", head=SHA, model_called=True),
+    RunRecord(outcome=Outcome.CRASHED, reason="ConfigError", head=SHA),
+    RunRecord(
+        outcome=Outcome.CANNOT_RUN,
+        reason="api_error",
+        head=SHA,
+        served_models=["<synthetic>"],
+        cost_usd=0.0,
+        cost_sdk_usd=0.0,
+    ),
+    RunRecord(outcome=Outcome.CANNOT_RUN, reason="api_error", head=SHA),  # cost unknown
+    RunRecord(outcome=Outcome.PASS, head="e" * 40),  # another commit: invalid
+]
+
+
+@pytest.mark.parametrize("step", ["success", "failure", "cancelled", ""])
+@pytest.mark.parametrize(
+    "text",
+    [*(r.to_json() for r in PARITY_RECORDS), "", "not json", None],
+    ids=lambda t: "missing" if t is None else (t[:0] or "record"),
+)
+def test_record_called_agrees_with_the_round_post_check_counts(
+    tmp_path: Path, text: str | None, step: str
+) -> None:
+    # The daily cap reads the model job's "called" mark, the round cap the check's
+    # external id: both must count the same runs.
+    record = tmp_path / "record.json"
+    if text is not None:
+        record.write_text(text)
+    output = tmp_path / "out"
+    argv = ["record-called", "--record", str(record), "--sha", SHA, "--review-step", step]
+    assert cli.main([*argv, "--output", str(output)]) == 0
+    called = output.read_text().removeprefix("called=").strip()
+    _, poster = post(tmp_path, "--decision", "review", "--review-step", step)
+    ran = poster.posts[0][1]["external_id"].split(":")[2]
+    assert called == ("true" if ran == "model" else "false")
+
+
+def test_record_called_after_a_skipped_review_step_is_false(tmp_path: Path) -> None:
+    (tmp_path / "record.json").write_text(
+        RunRecord(outcome=Outcome.FAIL, head=SHA, model_called=True).to_json()
+    )
+    output = tmp_path / "out"
+    argv = ["record-called", "--record", str(tmp_path / "record.json"), "--sha", SHA]
+    assert cli.main([*argv, "--review-step", "skipped", "--output", str(output)]) == 0
+    assert output.read_text() == "called=false\n"
+
+
+PRIVATE_MAIL = "write to someone" + "@" + "mail-provider.de"
+
+
+def event(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, private: bool, name: str = REPO) -> None:
+    path = tmp_path / "event.json"
+    path.write_text(json.dumps({"repository": {"full_name": name, "private": private}}))
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(path))
+
+
+def crashed_with(tmp_path: Path, error: str) -> None:
+    record = RunRecord(outcome=Outcome.CRASHED, reason="OSError", head=SHA, error=error)
+    (tmp_path / "record.json").write_text(record.to_json())
+
+
+@pytest.mark.parametrize(
+    ("private", "name", "screen", "withheld"),
+    [
+        (True, REPO, "private", False),
+        (True, REPO.upper(), "private", False),
+        (True, REPO, "strict", True),
+        (False, REPO, "private", True),  # a public repository is screened strictly
+        (True, "owner/other", "private", True),  # the event is for another repository
+    ],
+)
+def test_the_private_screen_needs_a_private_repository(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    private: bool,
+    name: str,
+    screen: str,
+    withheld: bool,
+) -> None:
+    event(tmp_path, monkeypatch, private, name)
+    crashed_with(tmp_path, PRIVATE_MAIL)
+    _, poster = post(tmp_path, "--decision", "review", "--screen", screen)
+    assert ("output withheld" in poster.posts[0][1]["output"]["title"]) is withheld
+
+
+def test_the_private_screen_without_an_event_is_strict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("GITHUB_EVENT_PATH", raising=False)
+    crashed_with(tmp_path, PRIVATE_MAIL)
+    _, poster = post(tmp_path, "--decision", "review", "--screen", "private")
+    assert "output withheld" in poster.posts[0][1]["output"]["title"]
+
+
+@pytest.mark.parametrize(
+    "error",
+    ["ghs_not-a-real-token-value", "a key sk-" + "ant-" + "a" * 30, "see /home/runner/work"],
+)
+def test_the_private_screen_still_withholds_secrets_and_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: str
+) -> None:
+    event(tmp_path, monkeypatch, True)
+    crashed_with(tmp_path, error)
+    _, poster = post(tmp_path, "--decision", "review", "--screen", "private")
+    assert "output withheld" in poster.posts[0][1]["output"]["title"]

@@ -133,12 +133,16 @@ jobs:
       - name: Read whether the model was called
         id: called
         if: always()
+        # The record is read by the rule the posting job counts rounds with, so the
+        # daily count and the round count agree. A skipped review step (setup failed,
+        # so uv may not run either) called no model.
         env:
           REVIEW_STEP: ${{ steps.review.outcome }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: >-
-          if [ "$REVIEW_STEP" = skipped ]; then echo "called=false";
-          else echo "called=$(jq -r '.model_called' "$RUNNER_TEMP/record.json" 2>/dev/null)"; fi
-          >> "$GITHUB_OUTPUT"
+          if [ "$REVIEW_STEP" = skipped ]; then echo "called=false" >> "$GITHUB_OUTPUT";
+          else uv run --no-sync crew-v2 record-called --record "$RUNNER_TEMP/record.json"
+          --sha "$HEAD_SHA" --review-step "$REVIEW_STEP" --output "$GITHUB_OUTPUT"; fi
       # The gate counts this step: skipped means the run ended before the model
       # (setup failed, protected, too large, nothing to review) or the API refused
       # it before any token: no daily run.

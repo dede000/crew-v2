@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from crew_v2.reviewer.record import Outcome, RunRecord
@@ -25,11 +25,22 @@ SHADOW_NOTE = "Shadow mode: nothing requires this check yet (0008)."
 LEVELS = {"must_fix": "failure", "should_fix": "warning", "note": "notice"}
 MAX_ROUNDS = 3  # model runs per pull request (0009)
 MAX_DAILY = 10  # model runs a day on this repository
+
+
+@dataclass(frozen=True)
+class Caps:
+    """The caps a workflow passes to the gate and the posting job; the defaults are ours."""
+
+    max_rounds: int = MAX_ROUNDS
+    max_daily: int = MAX_DAILY
+
+
+# Filled in with the caps the workflow passed, so the check shows the real numbers.
 CAP_REASONS = {
-    "round_cap": f"{MAX_ROUNDS} rounds of review already ran on this pull request",
+    "round_cap": "{max_rounds} rounds of review already ran on this pull request",
     "too_many_commits": "the pull request has more commits than the gate can count",
     "daily_cap": (
-        f"the daily cap of {MAX_DAILY} review runs is reached; "
+        "the daily cap of {max_daily} review runs is reached; "
         "add the re-review label again tomorrow (UTC)"
     ),
 }
@@ -40,6 +51,21 @@ RETRY_REASONS = {
     "old_run": "a run from an earlier day cannot be re-run; add the re-review label again",
 }
 REASONS = {**CAP_REASONS, **RETRY_REASONS}
+# Reasons a model job's record gives that need a word of explanation.
+RUN_REASONS = {
+    "head_in_base": "the head commit is already in main, so there is no change left to review",
+}
+
+
+def reason_text(reason: str, caps: Caps | None = None) -> str:
+    """What a reason means, with the caps' real numbers; an unknown reason as it is."""
+    template = REASONS.get(reason) or RUN_REASONS.get(reason)
+    if template is None:
+        return reason
+    caps = caps or Caps()
+    return template.format(max_rounds=caps.max_rounds, max_daily=caps.max_daily)
+
+
 # Markdown that could render as HTML, a mention or a table break; "&" first, so
 # text written as an entity (&#64;) shows as typed and is not rendered.
 CELL_ESCAPES = (
@@ -123,11 +149,11 @@ def _place(finding: dict[str, Any]) -> str:
     return f"{finding.get('path', '')}:{line}" if line else str(finding.get("path", ""))
 
 
-def summary(record: RunRecord) -> str:
+def summary(record: RunRecord, caps: Caps | None = None) -> str:
     verdict = record.outcome.value.replace("_", " ")
     head = f"**Verdict: {verdict}**"
     if record.reason:
-        head += f" ({_cell(REASONS.get(record.reason, record.reason))})"
+        head += f" ({_cell(reason_text(record.reason, caps))})"
     lines = [head, "", SHADOW_NOTE]
     if record.outcome is Outcome.INCOMPLETE or record.reason in ("round_cap", "too_many_commits"):
         lines += ["", OWNER_NOTE]
@@ -217,7 +243,11 @@ def line_annotations(record: RunRecord) -> list[dict[str, Any]]:
 
 
 def check_run(
-    record: RunRecord, head_sha: str, run_id: int, model_attempt: int = 0
+    record: RunRecord,
+    head_sha: str,
+    run_id: int,
+    model_attempt: int = 0,
+    caps: Caps | None = None,
 ) -> dict[str, Any]:
     """The body of POST /repos/{owner}/{repo}/check-runs."""
     return {
@@ -228,7 +258,7 @@ def check_run(
         "external_id": external_id(record, run_id, model_attempt),
         "output": {
             "title": title(record),
-            "summary": summary(record),
+            "summary": summary(record, caps),
             "text": text(record),
             "annotations": line_annotations(record),
         },

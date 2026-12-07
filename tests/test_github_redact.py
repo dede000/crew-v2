@@ -5,6 +5,7 @@ import pytest
 
 from crew_v2.github.check import check_run
 from crew_v2.github.redact import (
+    PRIVATE_DROPS,
     SCANNER_MISSING,
     SECRET_RULE,
     RecordError,
@@ -274,3 +275,27 @@ def test_an_address_escaped_in_the_table_and_cut_from_the_text_is_still_found() 
     # Found both ways: in the payload as GitHub renders it, and in the raw record.
     assert rule in screen(payload, [], load_scanner())
     assert rule in screen(payload, [], load_scanner(), record)
+
+
+LEAKED_HOST = "reach build-box." + "internal now"
+
+
+def test_the_private_profile_drops_only_addresses_and_hosts() -> None:
+    strict, private = load_scanner(), load_scanner("private")
+    assert strict is not None and private is not None
+    dropped = set(strict(LEAKED_MAIL)) | set(strict(LEAKED_IP)) | set(strict(LEAKED_HOST))
+    assert dropped == PRIVATE_DROPS  # the names still match privacy_check's rules
+    for text in (LEAKED_MAIL, LEAKED_IP, LEAKED_HOST):
+        assert private(text) == []
+    assert private(LEAKED_KEY) == strict(LEAKED_KEY) != []
+
+
+def test_the_private_profile_keeps_local_paths_and_own_secrets() -> None:
+    payload = payload_with(error="see /home/runner/x with s3cr3t-value-1234")
+    rules = screen(payload, ["s3cr3t-value-1234"], load_scanner("private"))
+    assert rules == sorted([SECRET_RULE, "a local file path"])
+
+
+def test_an_unknown_profile_is_refused() -> None:
+    with pytest.raises(ValueError, match="profile"):
+        load_scanner("lenient")

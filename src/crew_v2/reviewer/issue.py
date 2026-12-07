@@ -1,11 +1,13 @@
 """The one non-file tool: the linked issue, treated as data (0007).
 
-Step 2 backs it with a file or a fixed text; the GitHub fetcher, limited to the
-current repository, comes with the app in step 3.
+The model job reads it from a file the workflow writes: the pull request's text
+on this repository, or on a consumer the issue its branch names, fetched from
+the same repository by `crew-v2 fetch-issue` (step 4, 0020).
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -13,6 +15,16 @@ from typing import Any, Protocol
 from claude_agent_sdk import McpSdkServerConfig, create_sdk_mcp_server, tool
 
 NO_ISSUE = "No issue is linked to this change."
+# A closing tag inside the text would end the quoted issue early.
+CLOSE_TAG_RE = re.compile(r"<\s*/\s*issue\s*>", re.IGNORECASE)
+
+
+def quote_issue(text: str | None) -> str:
+    """The issue as the tool returns it: inside <issue> tags it cannot close."""
+    if not text or not text.strip():
+        return NO_ISSUE
+    quoted = CLOSE_TAG_RE.sub(r"<\\/issue>", text)
+    return f"<issue>\n{quoted}\n</issue>"
 
 
 class IssueSource(Protocol):
@@ -43,8 +55,7 @@ def issue_server(source: IssueSource) -> McpSdkServerConfig:
         {},
     )
     async def get_issue(args: dict[str, Any]) -> dict[str, Any]:
-        text = source.issue_text()
-        body = f"<issue>\n{text}\n</issue>" if text else NO_ISSUE
+        body = quote_issue(source.issue_text())
         return {"content": [{"type": "text", "text": body}]}
 
     return create_sdk_mcp_server("crew", tools=[get_issue])

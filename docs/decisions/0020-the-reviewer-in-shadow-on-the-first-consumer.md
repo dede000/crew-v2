@@ -1,6 +1,6 @@
 # 0020 The reviewer in shadow on the first consumer, as built
 
-- Status: decided; the as-built parts are added as they land (the spike now; the code, the consumer's side and the trial later)
+- Status: decided; the as-built parts are added as they land (the spike and the code so far; `reviewer.yml`, the consumer's side and the trial later)
 - Date: 2026-12-07
 
 ## Context
@@ -33,6 +33,7 @@ The first consumer is a private repository of a personal account on GitHub Pro, 
 | `re-review` on an open pull request, then on a merged one | A full run; every job skipped |
 | The app's token posts the check; the raw record is deleted on a private repository | Both |
 | A repository Actions policy (`pull_request_target`, owner only, for the caller's file) | Accepted on a private repository under Pro, and the owner's run still passes. Whether it refuses another event or actor there was not tested |
+| Billed minutes per review, from the billing usage | 3 on a refused run: one per job (gate, model, post), each rounded up to a whole minute. The spike's extra probe job made it 4. Refused and skipped runs billed nothing. A floor: a real review's model job runs longer |
 
 The spike also showed that admin bypass on an environment of a private Pro repository was on by default, and the owner found no checkbox for it on the settings page. It was turned off through the API (`can_admins_bypass: false`).
 
@@ -43,7 +44,15 @@ The spike also showed that admin bypass on an environment of a private Pro repos
 - The gate counts `<caller job id> / review: model` and reads runs of the caller's workflow file.
 - The model job checks out the consumer into a subfolder as data and runs this repository's code from its own folder.
 
-**Still to be recorded here:** the code (caps as parameters, the issue fetcher, the screening profile for private repositories, the empty-diff guard), `reviewer.yml` as built and its pin, the consumer's side in general terms, billed minutes per review, and the trial.
+**The code, as built (step 4, part B1).** Nothing here changes `review.yml`'s shape; `reviewer.yml` passes the consumer's values.
+- **Caps as parameters.** `crew-v2 gate` takes `--max-rounds`, `--max-daily` and `--workflow-file`, and `post-check` takes the same caps, so a capped check states the caps that applied. The defaults stay this repository's: 3 rounds, 10 runs a day, `review.yml`. The gate counts a model job named `review: model` or `<caller job id> / review: model`, and reads the runs of the named workflow file.
+- **One rule for both caps.** The model job's "the model was called" mark, which the daily count reads, comes from `crew-v2 record-called`. It reads the record with the posting job's own rule, the one the round count uses: a record that fails the checks counts as a model run, unless the review step never ran. Before, the mark read the record's `model_called` field as written, so a record could count for one cap and not the other.
+- **The linked issue.** `crew-v2 fetch-issue` takes the issue number from the branch name with a pattern the workflow passes; the default, `^[A-Za-z0-9_-]+/([0-9]+)-`, names no consumer. It reads the issue from the same repository, refuses a pull request and keeps at most 20,000 characters. Any failure (no number, a bad pattern, an API error, no token) writes an empty file, which the model reads as "no issue". A closing `</issue>` in the text, in any case or spacing, is escaped, so the text cannot end its own quote.
+- **A head that main already holds.** `review --diff-base` names the pull request's base. When `--base` (main, where config and instructions are read) already holds the head, the diff is taken against `--diff-base`, with every gate applied to it. With no diff base, or one that holds the head too, the run ends `cannot_run: head_in_base` with no model call, never "no reviewable changes".
+- **A screening profile for private repositories.** `post-check --screen private` drops the e-mail, IP address and hostname rules, which would withhold most verdicts on a private repository. Secret shapes, the job's own credentials and local paths still withhold. The profile applies only when the event GitHub wrote for the run says the repository is private and names the same repository; otherwise the check is screened strictly, and the log says so.
+- **The issue artifact** is deleted with the raw record.
+
+**Still to be recorded here:** `reviewer.yml` as built and its pin, the consumer's side in general terms, and the trial.
 
 ## Alternatives rejected
 - **Opening the pull request at the coding agent's first push.** The verdict comes earlier, but the merge step later merges main in, so the commit that lands usually differs from the reviewed one.

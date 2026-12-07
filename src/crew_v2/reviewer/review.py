@@ -38,6 +38,7 @@ from crew_v2.reviewer.workspace import (
     changed_paths,
     diff_text,
     export_tree,
+    is_ancestor,
     load_config,
     resolve,
 )
@@ -56,6 +57,8 @@ class ReviewRequest:
     model: str = DEFAULT_MODEL
     max_budget_usd: float | None = LIVE_BUDGET_USD
     base_url: str = DEFAULT_BASE_URL
+    # The pull request's own base, for a head that main already holds (0020).
+    diff_base: str = ""
 
 
 @dataclass
@@ -135,7 +138,16 @@ async def _review(request: ReviewRequest, record: RunRecord, environ: Mapping[st
     record.base = base = resolve(repo, request.base)
     record.head = head = resolve(repo, request.head)
     config = load_config(repo, base)
-    touched = changed_paths(repo, base, head)
+    diff_from = base
+    if is_ancestor(repo, head, base):
+        # Main already holds the head (merged before the run began): base...head
+        # is empty. Diff against the pull request's base instead; without one that
+        # still lacks the head there is nothing to review, which is not a pass.
+        diff_from = resolve(repo, request.diff_base) if request.diff_base else ""
+        if not diff_from or is_ancestor(repo, head, diff_from):
+            record.outcome, record.reason = Outcome.CANNOT_RUN, "head_in_base"
+            return
+    touched = changed_paths(repo, diff_from, head)
 
     record.protected = protected_hits(touched, config)
     if record.protected:
@@ -145,7 +157,7 @@ async def _review(request: ReviewRequest, record: RunRecord, environ: Mapping[st
     if not paths:
         record.outcome, record.reason = Outcome.PASS, "no reviewable changes"
         return
-    diff = diff_text(repo, base, head, paths)
+    diff = diff_text(repo, diff_from, head, paths)
     record.diff_lines = diff_lines(diff)
     if record.diff_lines > config.max_diff_lines:
         record.outcome, record.reason = Outcome.INCOMPLETE, "too_large"

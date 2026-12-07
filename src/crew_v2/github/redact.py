@@ -53,6 +53,18 @@ LOCAL_PATH_RE = re.compile(
     r"|\b[A-Za-z]:\\{1,2}(?i:Users|Windows|Temp|ProgramData|Program Files|actions-runner)\b"
 )
 SECRET_RULE = "a value of the posting job's own credentials"
+STRICT, PRIVATE = "strict", "private"
+# The rules the private profile drops: on a private repository its own addresses,
+# hosts and e-mails are expected in a review and would withhold most verdicts.
+# Secret shapes, the job's own secrets and local paths still withhold (0020).
+# Exact names, so a renamed rule is kept rather than dropped.
+PRIVATE_DROPS = frozenset(
+    {
+        "e-mail address outside the allowed domains",
+        "IP address outside the documentation ranges",
+        "local hostname",
+    }
+)
 SCANNER_MISSING = "the privacy scanner could not be loaded"
 
 
@@ -228,8 +240,13 @@ def _strings(value: object) -> Iterator[str]:
 Scanner = Callable[[str], list[str]]
 
 
-def load_scanner() -> Scanner | None:
-    """The generic rules of scripts/privacy_check.py, imported from main's checkout."""
+def load_scanner(profile: str = STRICT) -> Scanner | None:
+    """The generic rules of scripts/privacy_check.py, imported from main's checkout.
+
+    The private profile, for a private repository only, leaves out PRIVATE_DROPS.
+    """
+    if profile not in (STRICT, PRIVATE):
+        raise ValueError(f"unknown screening profile: {profile}")
     try:
         import privacy_check
     except ImportError:
@@ -237,7 +254,8 @@ def load_scanner() -> Scanner | None:
     terms = privacy_check.Terms((), None)  # no private terms: they stay in privacy-main
 
     def scan(text: str) -> list[str]:
-        return [finding.rule for finding in privacy_check.scan_text("output", text, terms)]
+        rules = [finding.rule for finding in privacy_check.scan_text("output", text, terms)]
+        return rules if profile == STRICT else [r for r in rules if r not in PRIVATE_DROPS]
 
     return scan
 
