@@ -414,8 +414,38 @@ def test_the_pin_is_checked_before_uv_runs(called: dict[str, Any], job: str) -> 
 def test_uv_runs_only_from_crew_v2(called: dict[str, Any], job: str) -> None:
     # Never from the caller's checkout, whose uv.toml or pyproject.toml uv would read.
     for step in steps(called, job):
-        if re.search(r"\buv (run|sync)\b", str(step.get("run", ""))):
-            assert step["working-directory"] == "crew-v2", step.get("name")
+        run = flat(step.get("run", ""))
+        for command in re.findall(r"\buv (?:run|sync)\b[^|;&]*", run):
+            assert step.get("working-directory") == "crew-v2" or "--directory crew-v2" in command, (
+                step.get("name")
+            )
+
+
+@pytest.mark.parametrize(
+    ("job", "name"),
+    [
+        ("model", "Read whether the model was called"),
+        ("post", "Delete the raw record and the issue (the check holds what may be shown)"),
+    ],
+)
+def test_steps_that_run_after_a_failed_setup_need_no_checkout(
+    called: dict[str, Any], job: str, name: str
+) -> None:
+    # They run always(): a failed checkout leaves no crew-v2/ to start in.
+    step = next(s for s in steps(called, job) if s.get("name") == name)
+    assert "working-directory" not in step
+
+
+def test_the_record_is_deleted_even_without_crew_v2(called: dict[str, Any]) -> None:
+    step = step_running(called, "post", "drop-record")
+    assert step["shell"] == "bash"  # -eo pipefail: a failed listing is not a silent success
+    drop = flat(step["run"])
+    _, fallback = drop.split(" || ", 1)
+    assert fallback.startswith(
+        'gh api --paginate "repos/$REPO/actions/runs/$GITHUB_RUN_ID/artifacts"'
+    )
+    assert 'startswith("review-record-")' in fallback and 'startswith("review-issue-")' in fallback
+    assert fallback.endswith('| xargs -r -I{} gh api -X DELETE "repos/$REPO/actions/artifacts/{}"')
 
 
 def test_the_head_fetch_leaves_no_credential(called: dict[str, Any]) -> None:
