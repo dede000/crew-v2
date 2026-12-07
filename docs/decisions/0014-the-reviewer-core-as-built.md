@@ -2,6 +2,7 @@
 
 - Status: decided
 - Date: 2026-12-01
+- Amended: 2026-12-07, when the GitHub issue fetcher came (0020)
 
 ## Context
 0007 names the SDK options for the reviewer. Building the core and running the bundled CLI (Claude Code 2.1.332, Python SDK 0.2.189) against a scripted fake of the Messages API on 127.0.0.1 showed what that list leaves open:
@@ -37,7 +38,7 @@
 
 **The config** is TOML at `.crew-v2/reviewer.toml` in the consumer, read from the base commit. Without it, the defaults apply.
 
-**The issue tool** sits behind an interface. Step 2 backs it with a file; the GitHub fetcher comes with the app (0012 step 3).
+**The issue tool** sits behind an interface. Step 2 backs it with a file. The GitHub fetcher came in step 4, not with the app in step 3 as first planned; `reviewer.yml` uses it (0020).
 
 **Cost.** Each model is priced separately, from the result's per-model usage and the service's own price table. Per-request prompt sizes, counted once per message id, decide Haiku 5.5's long-prompt tier. Unknown models and anything not billed at first-party list price are flagged.
 

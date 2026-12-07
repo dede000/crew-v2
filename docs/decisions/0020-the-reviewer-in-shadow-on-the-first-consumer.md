@@ -1,6 +1,6 @@
 # 0020 The reviewer in shadow on the first consumer, as built
 
-- Status: decided; the as-built parts are added as they land (the spike and the code so far; `reviewer.yml`, the consumer's side and the trial later)
+- Status: decided; the as-built parts are added as they land (the spike, the code and `reviewer.yml` so far; the pin, the consumer's side and the trial later)
 - Date: 2026-12-07
 
 ## Context
@@ -52,7 +52,18 @@ The spike also showed that admin bypass on an environment of a private Pro repos
 - **A screening profile for private repositories.** `post-check --screen private` drops the e-mail, IP address and hostname rules, which would withhold most verdicts on a private repository. Secret shapes, the job's own credentials and local paths still withhold. The profile applies only when the event GitHub wrote for the run says the repository is private and names the same repository; otherwise the check is screened strictly, and the log says so.
 - **The issue artifact** is deleted with the raw record.
 
-**Still to be recorded here:** `reviewer.yml` as built and its pin, the consumer's side in general terms, and the trial.
+**The reusable workflow, as built (step 4, part B2).** `.github/workflows/reviewer.yml` (`on: workflow_call`) runs `review.yml`'s three jobs for a caller. `tests/test_review_workflow.py` checks both files for the same properties, and a parity test holds them in step, with a short list of the differences allowed. `docs/caller/review.yml` is the reference caller.
+- **This repository's code at the pin.** Every job checks out this repository into `crew-v2/` at `job.workflow_sha` from `job.workflow_repository`. Before uv runs, a step checks that the checkout is that 40-character SHA: an empty value would check out the default branch instead. uv runs only from `crew-v2/`.
+- **The gate and posting jobs never check out the caller.** So none of the caller's code runs beside the gate's token or the app's key, and the screen's rules come from this repository's `scripts/`. The model job checks the caller out into `target/`, as data, with full history and no credentials. Fetching the head by SHA with a one-off header is only the fallback, and the job fails if a credential is left in `.git/config`. The key is in the review step's environment only.
+- **Inputs:** the app's slug (required), the model, the budget per run, the round and daily caps, the issue pattern and the screening profile. The defaults are this repository's own: Sonnet 5.5, $0.75, 3 rounds, 10 runs a day, the generic pattern and the strict profile. Inputs reach scripts only through env. The gate and the posting job get the same caps.
+- **The workflow file the gate counts is not an input,** as planned. The gate takes it from `GITHUB_WORKFLOW_REF`, which in a called workflow names the caller's file (seen in the spike). So a caller cannot name the wrong file and make the daily count read 0.
+- **One more guard.** Each job, and the concurrency group, also requires the event to be `pull_request_target`. `review.yml`'s trigger guarantees that; a called workflow's does not. A branch's `pull_request` workflow that called it would otherwise pass every other guard where the coding agents act with the owner's login, though the environments would still refuse its model and posting jobs.
+- **The linked issue.** Only on a "review" decision, the gate job (with `issues: read`) runs `fetch-issue` on the head branch and hands the text to the model job as an artifact kept for a day. The posting job deletes it with the record. Neither step can cost the review: a failure leaves the model an empty issue, which it reads as "no issue". `review.yml` still gives the model the pull request's own text.
+- **The concurrency group** is `review.yml`'s, named `reviewer-`; the caller has none.
+- **The reference caller** runs on `pull_request_target` with `permissions: {}`. Its one job's condition is the kill switch plus the guards. Its permissions are the union of the called jobs' (contents, checks and pull requests read, actions write, issues read), since a called job cannot exceed them. It passes the three secrets by name, never `inherit`, and its inputs are 30 runs a day, $0.75 and the private profile. Its pin names no commit: a consumer pins a commit of main once this is merged.
+- **Not yet exercised on GitHub:** `job.workflow_sha` as a checkout's ref (the spike read it through `toJSON(job)`), `issues: read` granted through a caller, and number inputs as the commands receive them. The trial on the consumer exercises all three. actionlint 1.x does not know the `job.workflow_*` properties and flags them.
+
+**Still to be recorded here:** the pin, the consumer's side in general terms, and the trial.
 
 ## Alternatives rejected
 - **Opening the pull request at the coding agent's first push.** The verdict comes earlier, but the merge step later merges main in, so the commit that lands usually differs from the reviewed one.
