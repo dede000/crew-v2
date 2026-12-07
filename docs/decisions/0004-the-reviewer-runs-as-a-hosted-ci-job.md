@@ -3,6 +3,7 @@
 - Status: decided
 - Date: 2026-12-01
 - Amended: 2026-12-01, after a design audit
+- Amended: 2026-12-07, with the step-4 spike's results on secrets and minutes (0020)
 
 ## Context
 The reviewer and the groomer react to events. Neither needs a process that stays up. The reviewer must run somewhere the agent under review cannot reach.
@@ -14,7 +15,7 @@ The reviewer runs on GitHub-hosted runners. Its code lives in this repository an
 
 It runs as two jobs. The model job holds only the model API key. The posting job holds only the app key and posts the result (0007).
 
-The consumer calls the reviewer's workflow pinned to a full commit SHA. Secrets are passed by name, never inherited. Every action in both jobs is pinned by full SHA.
+The consumer calls the reviewer's workflow pinned to a full commit SHA. Secrets are passed by name, never inherited. The step-4 spike found that passing by name is also the only way an environment's secret reaches a called job (0020). Every action in both jobs is pinned by full SHA.
 
 Runs use the included pool only. No paid minutes are bought. Running out of minutes is a cannot-run case (0008), with a pause threshold that leaves enough for the alarms.
 
@@ -32,7 +33,7 @@ No server exists until a job needs a reliable schedule or state between runs, wh
 
 ## Consequences
 - The reviewer shares the pool with the consumer's alarms. In a fully active month the projection plus the alarms can exceed the pool, so reviews may hit the pause threshold before the month ends.
-- To verify before the reviewer runs on the consumer (0012 step 4): the consumer's current minutes use, on the account's billing page, and minutes per review run, measured in shadow on this repository (step 3).
+- To verify before the reviewer runs on the consumer (0012 step 4): the consumer's current minutes use, on the account's billing page, and minutes per review run. A public repository is billed no minutes, so the shadow run on this repository (step 3) could not measure them. The step-4 spike measured them on a private repository instead: 3 billed minutes per review on a run the API refused, one per job, each rounded up to a whole minute. That is a floor: a real review's model job runs longer. The pause point is set after the trial's first real reviews (0020).
 - A change to the reviewer reaches the consumer only when the pin is moved.
 - "Always on" means "available whenever GitHub is".
 - Nothing persists between runs, so run records live on GitHub (0009).
