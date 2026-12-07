@@ -1,0 +1,48 @@
+name: Review
+
+# The reference caller of crew-v2's reviewer (0020). A consumer copies this file to
+# .github/workflows/review.yml in its own repository, sets the pin to a commit of
+# crew-v2's main and the slug to its own reviewer app's, and passes its own caps.
+# tests/test_review_workflow.py holds this copy to reviewer.yml.
+#
+# pull_request_target runs main's copy of this file, never a branch's. The called
+# workflow repeats every guard in each job and holds the concurrency group, so this file
+# has none. The repository variable CREW_V2_REVIEW is the kill switch: create it "off",
+# because an unset variable means on.
+
+on:
+  pull_request_target:
+    types: [opened, ready_for_review, labeled]
+
+permissions: {}
+
+jobs:
+  review:
+    if: >-
+      vars.CREW_V2_REVIEW != 'off'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.base.ref == github.event.repository.default_branch
+      && github.actor == github.repository_owner
+      && github.triggering_actor == github.repository_owner
+      && github.event.pull_request.draft == false
+      && github.event.pull_request.state == 'open'
+      && (github.event.action != 'labeled' || github.event.label.name == 're-review')
+    # The union of what the called jobs need: a called job cannot exceed it.
+    permissions:
+      contents: read
+      checks: read
+      actions: write
+      pull-requests: read
+      issues: read
+    # Pin a full commit SHA of crew-v2's main; this placeholder names no commit.
+    uses: dede000/crew-v2/.github/workflows/reviewer.yml@0000000000000000000000000000000000000000
+    with:
+      app_slug: your-reviewer-app
+      max_daily: 30
+      max_budget_usd: 0.75
+      screen: private # only on a private repository; leave it out on a public one
+    # By name: a called job reads an environment's secret only when the caller passes it.
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      REVIEW_APP_CLIENT_ID: ${{ secrets.REVIEW_APP_CLIENT_ID }}
+      REVIEW_APP_PRIVATE_KEY: ${{ secrets.REVIEW_APP_PRIVATE_KEY }}
