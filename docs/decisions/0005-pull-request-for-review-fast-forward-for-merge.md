@@ -3,7 +3,7 @@
 - Status: decided
 - Date: 2026-12-01
 - Amended: 2026-12-01, after a design audit
-- Results: 2026-12-03, the enforcement spike (below)
+- Results: 2026-12-03, the enforcement spike (below); 2026-12-07, the step-4 spike (below, and 0020)
 - Partly superseded: 2026-12-03, item 5 on this repository, by 0018
 
 ## Context
@@ -48,6 +48,15 @@ All six pushed as the owner, on one commit, with no merge of main. Still to test
 | Fast-forward push of a pull request's head: "Closes #N" in its body, "Fixes #M" in a commit message | Recorded | The pull request is marked merged with the same SHA; both issues close |
 
 GitHub holds a merge commit to the required check only through its parents, so a merge's own content is not checked. 0018 records what changes.
+
+**Tested in the step-4 spike, 7 December 2026** (0012 step 4; the full table is in 0020). Venue: a new private scratch repository of a personal account on GitHub Pro, whose `pull_request_target` workflow called this repository's reviewer workflow, pinned by SHA. Actor: the owner's own login.
+
+| Test | Expected | Result |
+|---|---|---|
+| A branch's `pull_request` and `on: push` jobs that name an environment admitting only main, on a private repository | Refused | Refused before any step, with no runner |
+| Fast-forward push of an open pull request's head to main; its body `Issue #N`, with no closing keyword | Merged; the issue stays open | Marked merged by the pusher, same SHA; the issue stays open; the branch is kept |
+| Main fast-forwarded to the head 5 s after the pull request opened, before the review job started | Recorded | The job saw the event's base as `GITHUB_SHA` and the payload's "open", reviewed base...head and posted its check on the head |
+| `re-review` added to a merged pull request | Every job skipped | Every job skipped; no check |
 
 ## Decision
 1. The coding agent opens a pull request for its branch. The pull request is the review surface.
