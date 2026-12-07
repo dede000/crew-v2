@@ -1,6 +1,6 @@
 # 0020 The reviewer in shadow on the first consumer, as built
 
-- Status: decided; the as-built parts are added as they land (the spike, the code and `reviewer.yml` so far; the pin, the consumer's side and the trial later)
+- Status: decided; the as-built parts are added as they land (the spike, the code, `reviewer.yml` and its pin so far; the consumer's side and the trial later)
 - Date: 2026-12-07
 
 ## Context
@@ -61,9 +61,19 @@ The spike also showed that admin bypass on an environment of a private Pro repos
 - **The linked issue.** Only on a "review" decision, the gate job (with `issues: read`) runs `fetch-issue` on the head branch and hands the text to the model job as an artifact kept for a day. The posting job deletes it with the record. The issue is read whoever opened it; on a private repository only people with access can open one, and on a public one a stranger's issue text would reach the reviewer as data. Neither step can cost the review. When there is no issue (a branch name without a number, or any failure), the model reads the pull request's own text instead, as with `review.yml`. A clean record whose post failed is kept for its day so the posting job can be re-run, and its issue stays with it.
 - **The concurrency group** is `review.yml`'s, named `reviewer-`; the caller has none.
 - **The reference caller** runs on `pull_request_target` with `permissions: {}`. Its one job's condition is the kill switch plus the guards. Its permissions are the union of the called jobs' (contents, checks and pull requests read, actions write, issues read), since a called job cannot exceed them. It passes the three secrets by name, never `inherit`, and its inputs are 30 runs a day, $0.75 and the private profile. Its pin names no commit: a consumer pins a commit of main once this is merged.
-- **Not yet exercised on GitHub:** `job.workflow_sha` as a checkout's ref (the spike read it through `toJSON(job)`), `issues: read` granted through a caller, and number inputs as the commands receive them. The trial on the consumer exercises all three. actionlint 1.x does not know the `job.workflow_*` properties and flags them.
+- actionlint 1.x does not know the `job.workflow_*` properties and flags them.
 
-**Still to be recorded here:** the pin, the consumer's side in general terms, and the trial.
+**The pin, 7 December 2026.** The consumer pins `reviewer.yml` at `b5f324404b1bf05e3ab2e0b0d7f922537aa594d5`, the last commit of part B2 on main. The spike's scratch repository then ran the reference caller at that pin, with its own app's slug, on a new pull request whose branch named an open issue. The key was the made-up one again, so the run cost nothing. All three jobs passed. The run exercised the three things the draft had not:
+- **The pin:** every job checked out this repository at the pin through `job.workflow_sha`, and the pin check passed.
+- **Issues through a caller:** the gate job read the issue through the caller's `issues: read` and handed it to the model job, which downloaded it.
+- **Number inputs:** the caps reached the commands as 30, 3 and 0.75. The gate counted runs of the caller's file and read "0 of 3 rounds, 0 of 30 today".
+
+The rest behaved as built:
+- The review ended `cannot_run: api_error`, so "The model was called" was skipped and the run counted as no daily run.
+- The private screen reached the posting job, which posted the check from the scratch app.
+- The raw record and the issue were deleted.
+
+**Still to be recorded here:** the consumer's side in general terms, and the trial.
 
 ## Alternatives rejected
 - **Opening the pull request at the coding agent's first push.** The verdict comes earlier, but the merge step later merges main in, so the commit that lands usually differs from the reviewed one.
