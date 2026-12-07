@@ -346,6 +346,33 @@ def test_a_refused_run_uses_no_round_only_without_tokens_or_cost(
     assert poster.posts[0][1]["external_id"] == f"crew-v2:cannot_run:{ran}:42:1"
 
 
+@pytest.mark.parametrize(
+    ("reason", "served", "counted"),
+    [
+        ("api_error", ["<synthetic>"], False),  # the trial's refused run
+        ("credit_low", [], False),
+        ("api_error", ["claude-sonnet-5-5"], True),  # a model answered
+        ("round_cap", [], True),  # not a refusal the model job records
+    ],
+)
+def test_a_free_refusal_needs_a_refusal_reason_and_no_real_model(
+    tmp_path: Path, reason: str, served: list[str], counted: bool
+) -> None:
+    record = RunRecord(
+        outcome=Outcome.CANNOT_RUN,
+        reason=reason,
+        head=SHA,
+        model_called=False,
+        served_models=served,
+        cost_usd=0.0,
+        cost_sdk_usd=0.0,
+    )
+    (tmp_path / "record.json").write_text(record.to_json())
+    _, poster = post(tmp_path, "--decision", "review")
+    ran = "model" if counted else "nomodel"
+    assert poster.posts[0][1]["external_id"] == f"crew-v2:cannot_run:{ran}:42:1"
+
+
 class FakeArtifacts:
     def __init__(self, token: str) -> None:
         self.deleted: list[str] = []

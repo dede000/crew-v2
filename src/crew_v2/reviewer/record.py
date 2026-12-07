@@ -34,6 +34,12 @@ def classify_error(text: str) -> str:
     return "api_error"
 
 
+# What settle() records when the API refuses a run: classify_error's answers.
+REFUSAL_REASONS = frozenset({"api_error", *(kind for kind, _ in BUDGET_ERRORS)})
+# The model name the CLI gives its own stand-in reply for an API error.
+SYNTHETIC_MODEL = "<synthetic>"
+
+
 MAX_LIST = 500  # any one list field; the posting job refuses longer ones
 # 2: the shadow check's records (model_called, checkout-relative paths, trimmed lists);
 # the 2026-12-02 eval records are version 1.
@@ -78,7 +84,9 @@ class RunRecord:
     cost_sdk_usd: float | None = None
     priced_at_list: bool = False
     cost_notes: list[str] = field(default_factory=_strs)
-    model_called: bool = False  # the model was started: the run counts as a round (0008)
+    # The model was started and may have charged: the run counts as a round and a
+    # daily run (0008). False for a run the API refused before any token (0019).
+    model_called: bool = False
 
     @property
     def conclusion(self) -> str:
@@ -87,12 +95,18 @@ class RunRecord:
 
     @property
     def spent_nothing(self) -> bool:
-        """No tokens, and both the recomputed and the SDK's cost are known and $0.
+        """No tokens, both the recomputed and the SDK's cost known and $0, no real model.
 
         The recomputed cost comes from the token counts, so the SDK's own figure is
-        what shows a charge the counts miss.
+        what shows a charge the counts miss. A refused run still lists the CLI's
+        stand-in reply as a served model; any other model answered.
         """
-        return not self.tokens and self.cost_usd == 0 and self.cost_sdk_usd == 0
+        return (
+            not self.tokens
+            and self.cost_usd == 0
+            and self.cost_sdk_usd == 0
+            and set(self.served_models) <= {SYNTHETIC_MODEL}
+        )
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), indent=2, sort_keys=False)

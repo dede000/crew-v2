@@ -183,8 +183,13 @@ def gather(
     old_run = run_attempt > 1 and not created.startswith(today)
     daily = 0
     for run in runs:
-        if not isinstance(run.get("id"), int) or run.get("conclusion") == "skipped":
-            continue  # a run whose every job was skipped (another label, a draft) ran none
+        if not isinstance(run.get("id"), int):
+            continue
+        if run.get("conclusion") == "skipped" and run.get("run_attempt") == 1:
+            # Every job skipped (another label, a draft): none ran. A run's conclusion
+            # is its latest attempt's, so a skipped re-run is read job by job: an
+            # earlier attempt may have called the model.
+            continue
         jobs = dicts(
             api.paged(f"/repos/{repo}/actions/runs/{run['id']}/jobs", {"filter": "all"}, key="jobs")
         )

@@ -36,6 +36,24 @@ def settled(run: ModelRun, budget_hit: bool = False) -> RunRecord:
     return record
 
 
+@pytest.mark.parametrize(
+    ("served", "called"),
+    [
+        (set[str](), False),
+        ({"<synthetic>"}, False),  # the trial's refused run: the CLI's stand-in reply
+        ({"<synthetic>", "claude-sonnet-5-5"}, True),  # a model answered first
+    ],
+)
+def test_a_refused_run_is_free_only_if_no_real_model_answered(
+    served: set[str], called: bool
+) -> None:
+    record = RunRecord(model_called=True)
+    refused = result(is_error=True, api_error_status=529, result="Overloaded", total_cost_usd=0.0)
+    settle(record, ModelRun(result=refused, served=served), False)
+    assert record.outcome is Outcome.CANNOT_RUN
+    assert record.model_called is called
+
+
 def test_pass_and_fail() -> None:
     assert settled(ModelRun(result=result())).outcome is Outcome.PASS
     finding = {

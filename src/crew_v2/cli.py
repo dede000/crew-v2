@@ -25,7 +25,7 @@ from crew_v2.github.redact import (
     withhold,
 )
 from crew_v2.reviewer.issue import FileIssueSource, IssueSource, StaticIssueSource
-from crew_v2.reviewer.record import MIN_SECRET, Outcome, RunRecord
+from crew_v2.reviewer.record import MIN_SECRET, REFUSAL_REASONS, Outcome, RunRecord
 from crew_v2.reviewer.review import DEFAULT_MODEL, LIVE_BUDGET_USD, ReviewRequest, review
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -206,7 +206,8 @@ def _record_for(args: argparse.Namespace) -> RunRecord:
             record = invalid_record(args.sha, "invalid_record", "the record is not UTF-8")
         else:
             # The record cannot say it skipped the model unless its outcome is one
-            # that never calls it: the model job ran, so count the round.
+            # that never calls it, or the API refused it before any token: the model
+            # job ran, so count the round.
             record.model_called = record.model_called or not _no_model_outcome(record)
             return record
     # The model job may have paid for a run even though its record is unusable:
@@ -229,7 +230,11 @@ def _no_model_outcome(record: RunRecord) -> bool:
     # review() sets model_called just before the call. The daily count reads the same flag.
     if record.outcome in (Outcome.PROTECTED, Outcome.CRASHED):
         return True
-    if record.outcome is Outcome.CANNOT_RUN and record.spent_nothing:
+    if (
+        record.outcome is Outcome.CANNOT_RUN
+        and record.reason in REFUSAL_REASONS
+        and record.spent_nothing
+    ):
         return True  # the API refused the run before any token: nothing was spent
     return (record.outcome, record.reason) in NO_MODEL_OUTCOMES
 
