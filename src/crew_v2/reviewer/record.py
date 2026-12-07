@@ -85,6 +85,15 @@ class RunRecord:
         """The check conclusion: only a pass is a success (0008)."""
         return "success" if self.outcome is Outcome.PASS else "failure"
 
+    @property
+    def spent_nothing(self) -> bool:
+        """No tokens, and both the recomputed and the SDK's cost are known and $0.
+
+        The recomputed cost comes from the token counts, so the SDK's own figure is
+        what shows a charge the counts miss.
+        """
+        return not self.tokens and self.cost_usd == 0 and self.cost_sdk_usd == 0
+
     def to_json(self) -> str:
         return json.dumps(asdict(self), indent=2, sort_keys=False)
 

@@ -314,16 +314,22 @@ def test_a_record_cannot_claim_it_skipped_the_model(
 
 
 @pytest.mark.parametrize(
-    ("tokens", "cost", "counted"),
+    ("tokens", "cost", "sdk_cost", "counted"),
     [
-        ({}, 0.0, False),  # refused before any token: a bad key, a rate limit
-        ({"claude-sonnet-5-5": {"input": 10}}, 0.0, True),
-        ({}, 0.01, True),
-        ({}, None, True),
+        ({}, 0.0, 0.0, False),  # refused before any token: a bad key, a rate limit
+        ({"claude-sonnet-5-5": {"input": 10}}, 0.0, 0.0, True),
+        ({}, 0.01, 0.0, True),
+        ({}, None, 0.0, True),
+        ({}, 0.0, 0.01, True),  # the SDK saw a charge the token counts miss
+        ({}, 0.0, None, True),
     ],
 )
 def test_a_refused_run_uses_no_round_only_without_tokens_or_cost(
-    tmp_path: Path, tokens: dict[str, dict[str, int]], cost: float | None, counted: bool
+    tmp_path: Path,
+    tokens: dict[str, dict[str, int]],
+    cost: float | None,
+    sdk_cost: float | None,
+    counted: bool,
 ) -> None:
     record = RunRecord(
         outcome=Outcome.CANNOT_RUN,
@@ -332,6 +338,7 @@ def test_a_refused_run_uses_no_round_only_without_tokens_or_cost(
         model_called=False,
         tokens=tokens,
         cost_usd=cost,
+        cost_sdk_usd=sdk_cost,
     )
     (tmp_path / "record.json").write_text(record.to_json())
     _, poster = post(tmp_path, "--decision", "review")

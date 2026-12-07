@@ -52,16 +52,16 @@ def test_pass_and_fail() -> None:
     assert failing.conclusion == "failure"
 
 
-def test_a_run_refused_before_any_token_did_not_call_the_model() -> None:
+@pytest.mark.parametrize(("sdk_cost", "called"), [(0.0, False), (0.01, True), (None, True)])
+def test_a_run_refused_before_any_token_did_not_call_the_model(
+    sdk_cost: float | None, called: bool
+) -> None:
     record = RunRecord(model_called=True)
-    settle(
-        record,
-        ModelRun(result=result(is_error=True, api_error_status=401, result="bad key")),
-        False,
-    )
+    refused = result(is_error=True, api_error_status=401, result="bad key", total_cost_usd=sdk_cost)
+    settle(record, ModelRun(result=refused), False)
     assert record.outcome is Outcome.CANNOT_RUN
     assert record.cost_usd == 0 and not record.tokens
-    assert not record.model_called
+    assert record.model_called is called  # an SDK charge the token counts miss still counts
 
 
 @pytest.mark.parametrize(
