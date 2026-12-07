@@ -656,7 +656,7 @@ def test_the_caller_grants_what_the_called_jobs_need(
 
 def test_the_caller_has_the_kill_switch_and_the_guards(caller: dict[str, Any]) -> None:
     condition = flat(jobs(caller)["review"]["if"])
-    # An unset variable means on: the consumer creates it "off" (0020).
-    assert condition.startswith("vars.CREW_V2_REVIEW != 'off' && ")
+    # Opt-in: an unset or mistyped variable means off (0020).
+    assert condition.startswith("vars.CREW_V2_REVIEW == 'on' && ")
     for guard in GUARDS:
         assert guard in condition
