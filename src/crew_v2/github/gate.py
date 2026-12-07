@@ -65,8 +65,9 @@ def model_job_ran(job: dict[str, Any]) -> bool:
 
     A job counts while it runs, not while it is queued (its gate may yet skip it).
     A finished job counts only if its "model was called" step ran: a protected,
-    too large or empty change ends before the model and costs nothing, and a job
-    with no steps never got a runner.
+    too large or empty change ends before the model, and a run the API refused
+    before any token spent nothing (0019); both cost nothing. A job with no steps
+    never got a runner.
     """
     if job.get("name") != MODEL_JOB:
         return False
