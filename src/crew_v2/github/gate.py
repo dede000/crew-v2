@@ -1,8 +1,9 @@
 """The trusted workflow's run caps (0008, 0009, 0019): pure decisions over API lists.
 
 Order: no run on a commit that already has a verdict (skip, nothing posted);
-then at most three model rounds per pull request; then at most ten model runs
-a day. A capped run still gets a check, posted as cannot_run.
+then at most max_rounds model rounds per pull request; then at most max_daily
+model runs a day (by default 3 and 10, this repository's; a consumer's workflow
+passes its own). A capped run still gets a check, posted as cannot_run.
 """
 
 from __future__ import annotations
@@ -14,8 +15,10 @@ from typing import Any, NamedTuple, Protocol, cast
 
 from crew_v2.github.check import CHECK_NAME, MAX_DAILY, MAX_ROUNDS, VERDICTS, parse_external_id
 
-WORKFLOW_FILE = "review.yml"
+WORKFLOW_FILE = "review.yml"  # the file whose runs are counted: the caller's, when called
 MODEL_JOB = "review: model"
+# A called workflow's jobs are named "<caller job id> / <job name>" (0020).
+CALLED_SUFFIX = " / " + MODEL_JOB
 MODEL_STEP = "The model was called"  # skipped when the run ended before the model
 # GitHub lists at most 250 of a pull request's commits; the gate walks at most 100,
 # one API call each, and a longer pull request goes to the owner.
@@ -67,9 +70,11 @@ def model_job_ran(job: dict[str, Any]) -> bool:
     A finished job counts only if its "model was called" step ran: a protected,
     too large or empty change ends before the model, and a run the API refused
     before any token spent nothing (0019); both cost nothing. A job with no steps
-    never got a runner.
+    never got a runner. The job is this workflow's own, or the reusable workflow's
+    as a caller lists it (0020).
     """
-    if job.get("name") != MODEL_JOB:
+    name = job.get("name")
+    if not isinstance(name, str) or not (name == MODEL_JOB or name.endswith(CALLED_SUFFIX)):
         return False
     if job.get("status") != "completed":
         return job.get("status") == "in_progress"
@@ -144,6 +149,8 @@ def gather(
     run_id: int,
     run_attempt: int,
     today: str,
+    max_rounds: int = MAX_ROUNDS,
+    workflow_file: str = WORKFLOW_FILE,
 ) -> Facts:
     """What the gate decides on, read from GitHub.
 
@@ -152,7 +159,8 @@ def gather(
     jobs are counted by the day they started, over every attempt of the runs
     created since yesterday; for this run, only its earlier attempts. A re-run
     keeps its run's creation date, so a re-run of an older run is refused
-    rather than counted (0019).
+    rather than counted (0019). Runs are read from workflow_file: the workflow
+    that calls the reviewer, on a consumer (0020).
     """
     head_checks = _checks(api, repo, sha, app_slug)
     commits = api.paged(f"/repos/{repo}/pulls/{pr}/commits", {})
@@ -168,13 +176,13 @@ def gather(
         if isinstance(commit_sha, str):
             checks = head_checks if commit_sha == sha else _checks(api, repo, commit_sha, app_slug)
             pr_checks.extend(checks)
-            if model_rounds(pr_checks) >= MAX_ROUNDS:
+            if model_rounds(pr_checks) >= max_rounds:
                 break
     rounds = model_rounds(pr_checks)
     yesterday = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
     runs = dicts(
         api.paged(
-            f"/repos/{repo}/actions/workflows/{WORKFLOW_FILE}/runs",
+            f"/repos/{repo}/actions/workflows/{workflow_file}/runs",
             {"created": f">={yesterday}"},
             key="workflow_runs",
         )

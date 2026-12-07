@@ -32,6 +32,17 @@ def resolve(repo: Path, rev: str) -> str:
     return out.decode().strip()
 
 
+def is_ancestor(repo: Path, ancestor: str, rev: str) -> bool:
+    """Whether ancestor is rev or one of its ancestors."""
+    command = ["git", "-C", str(repo), "merge-base", "--is-ancestor", ancestor, rev]
+    result = subprocess.run(command, capture_output=True)
+    if result.returncode not in (0, 1):
+        raise subprocess.CalledProcessError(
+            result.returncode, command, result.stdout, result.stderr
+        )
+    return result.returncode == 0
+
+
 def read_at(repo: Path, rev: str, path: str) -> str | None:
     """A file's text at a commit, or None when it does not exist there."""
     spec = f"{rev}:{path}"

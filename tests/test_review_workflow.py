@@ -204,7 +204,11 @@ def test_the_model_job_marks_whether_it_called_the_model(flow: dict[str, Any]) -
     # A review step that never ran (setup failed) called no model: no daily run.
     called = steps(flow, "model")[names.index("Read whether the model was called")]
     assert called["env"]["REVIEW_STEP"] == "${{ steps.review.outcome }}"
-    assert called["run"].startswith('if [ "$REVIEW_STEP" = skipped ]; then echo "called=false";')
+    assert called["run"].startswith('if [ "$REVIEW_STEP" = skipped ]; then echo "called=false"')
+    # Otherwise the record is read by post-check's own rule, so both caps agree.
+    assert "crew-v2 record-called" in called["run"] and "jq" not in called["run"]
+    assert '--sha "$HEAD_SHA"' in called["run"]
+    assert called["env"]["HEAD_SHA"] == "${{ github.event.pull_request.head.sha }}"
     review = next(s for s in steps(flow, "model") if "crew-v2 review" in str(s.get("run", "")))
     assert review["id"] == "review"
     assert jobs(flow)["model"]["outputs"]["review"] == "${{ steps.review.outcome }}"
